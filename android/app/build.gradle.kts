@@ -17,6 +17,13 @@ android {
         // Avoid compressing binary assets used by ML Kit OCR models
         noCompress += listOf("bin", "json", "otf", "frag", "tflite", "binarypb", "pb")
     }
+    packaging {
+        jniLibs {
+            // Compress native .so libraries inside the universal APK without
+            // excluding any ABI or native dependency.
+            useLegacyPackaging = true
+        }
+    }
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
