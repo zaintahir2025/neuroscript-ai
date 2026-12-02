@@ -294,27 +294,6 @@ class LessonOverviewScreen extends ConsumerWidget {
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
-                                    )
-                                  else if (card.groundingScore != null)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: colorScheme.primary.withValues(
-                                          alpha: 0.12,
-                                        ),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        'Grounding: ${(card.groundingScore! * 100).toStringAsFixed(0)}%',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w600,
-                                          color: colorScheme.primary,
-                                        ),
-                                      ),
                                     ),
                                 ],
                               ),
@@ -332,7 +311,6 @@ class LessonOverviewScreen extends ConsumerWidget {
                                     sourceLines: card.sourceLines,
                                     rawNoteLines: rawLines,
                                     source: lesson.meta.source,
-                                    groundingScore: card.groundingScore,
                                   );
                                 },
                                 icon: const Icon(Icons.help_outline, size: 16),

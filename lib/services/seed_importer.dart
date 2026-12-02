@@ -118,8 +118,6 @@ class SeedImporter {
                   question: card.question,
                   answer: card.answer,
                   sourceLineReference: jsonEncode(card.sourceLines),
-                  groundingScore: Value(card.groundingScore),
-                  verified: const Value(false),
                 ),
               );
 

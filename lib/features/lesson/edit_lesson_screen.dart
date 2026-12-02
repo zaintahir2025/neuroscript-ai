@@ -5,6 +5,12 @@
 // Description:
 //   Interactive flashcard set editor. Allows learners to edit the lesson title,
 //   modify question and answer text, delete cards, and add new flashcards.
+//
+// Key Concepts:
+//   - Atomic Lesson Updates: Persists edited titles and flashcards via
+//     `LessonRepository` into the encrypted Drift database in a transaction.
+//   - Reactive Cache Invalidation: Invalidates `allLessonsProvider` and
+//     `schedulerMetricsProvider` upon save so the dashboard updates immediately.
 // ============================================================================
 
 import 'package:flutter/material.dart';

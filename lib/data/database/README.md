@@ -96,8 +96,7 @@ Stores line-grounded active recall study cards synthesized for a lesson.
 * **`question` (TEXT, Not Null):** The prompt displayed on the front face of the 3D flip card.
 * **`answer` (TEXT, Not Null):** The explanation revealed on the back face of the card.
 * **`sourceLineReference` (TEXT, Not Null):** JSON array of 1-based source lines in the original lecture note that justify this card (e.g., `"[3, 4]"`).
-* **`groundingScore` (REAL, Nullable):** Verification score $G \in [0.0, 1.0]$ quantifying lexical and semantic alignment with student notes.
-* **`verified` (BOOLEAN, Default `TRUE`):** Boolean gate indicating whether the card satisfied grounding criteria.
+* **`groundingScore` (REAL, Nullable) and `verified` (BOOLEAN):** Legacy compatibility columns retained for existing encrypted databases. The M1–M3 runtime does not calculate or populate them.
 
 ### 2.5. `ReviewProgress` Table
 Tracks Leitner Spaced Repetition System (SRS) state and longitudinal mastery metrics for each card.

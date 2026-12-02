@@ -6,7 +6,7 @@ This document describes the architectural topology, data boundaries, state manag
 
 ## 1. System Context Diagram
 
-NeuroScript AI employs an offline-first, hybrid cloud architecture. The Flutter client manages all user interactions, local encryption, optical character recognition, and spaced repetition scheduling on the student's mobile device. The cloud proxy acts as an ephemeral, rate-limiting boundary to upstream language models.
+The M1–M3 Flutter client manages user interactions, local encryption, optical character recognition, and spaced repetition scheduling on the student's mobile device. The ASP.NET Core proxy applies request validation and rate limiting, then returns deterministic mock lesson data. The current runtime does not call an upstream language model.
 
 ```mermaid
 flowchart TB
@@ -21,19 +21,13 @@ flowchart TB
         ClientApp --> MLKit
     end
 
-    subgraph Cloud["Backend Gateway (Self-Hosted / Cloud)"]
+    subgraph ProxyHost["ASP.NET Core Proxy Host"]
         Proxy["ASP.NET Core Proxy Gateway\n(.NET 10 LTS)\nserver/NeuroScriptProxy"]
-        AuditDB[("Stateless Audit Log\n(SQLite Metadata Only)")]
-
-        Proxy --> AuditDB
-    end
-
-    subgraph External["Upstream AI Provider"]
-        Gemini["Google Gemini API\n(Configurable Model)"]
+        Mock["Deterministic M3 Mock Generator"]
+        Proxy --> Mock
     end
 
     ClientApp == "HTTPS + X-Api-Key\n(Only Confirmed Line Transcripts)" ==> Proxy
-    Proxy == "HTTPS TLS 1.3\n(Server GEMINI_API_KEY)" ==> Gemini
 ```
 
 ---
@@ -102,7 +96,7 @@ classDiagram
 
 ## 3. Sequence Diagrams
 
-### 3.1 Standard Note Capture to Study Unit Generation
+### 3.1 M3 Note Capture to Proxy Demo
 
 ```mermaid
 sequenceDiagram
@@ -112,7 +106,7 @@ sequenceDiagram
     participant Isolate as Image Preprocessor (Isolate)
     participant MLKit as ML Kit OCR Engine
     participant Proxy as ASP.NET Core Proxy
-    participant Gemini as Google Gemini API
+    participant Mock as M3 Mock Generator
     participant DB as Encrypted Database (sqlite3mc)
 
     Student->>UI: Capture document / select gallery photos
@@ -126,15 +120,15 @@ sequenceDiagram
     Student->>UI: Edit text, merge split lines, confirm
     UI->>Proxy: POST /api/v1/lessons/generate (Lines, Title, Profile)
     Note over Proxy: Validate token bucket & API key
-    Proxy->>Gemini: Closed-book structured prompt
-    Gemini-->>Proxy: Validated JSON Lesson Contract
+    Proxy->>Mock: Create deterministic demo response
+    Mock-->>Proxy: Lesson JSON Contract
     Proxy-->>UI: HTTP 200 (Lesson JSON)
     UI->>DB: Atomic Transaction: Insert Note, Lesson, Flashcards, Initial SRS
     DB-->>UI: Transaction Committed
     UI->>Student: Navigate to Lesson Overview / Flashcard Review
 ```
 
-### 3.2 Error & Offline Failure Path (Current Implementation)
+### 3.2 Proxy Error Path (Current Implementation)
 
 ```mermaid
 sequenceDiagram
@@ -155,9 +149,9 @@ sequenceDiagram
     else Invalid Request Payload (HTTP 400)
         Proxy-->>UI: HTTP 400 Bad Request (Validation ProblemDetails)
         UI->>Student: Display validation error (e.g., "Note exceeds 200 lines limit")
-    else Upstream Gemini Error (HTTP 502 / 503)
+    else Mock Provider Error (HTTP 502 / 503)
         Proxy-->>UI: HTTP 502 Bad Gateway (Service Unavailable)
-        UI->>Student: Display "AI service temporarily unavailable. Saved locally."
+        UI->>Student: Display proxy error; transcript remains saved locally
     end
 ```
 
@@ -225,7 +219,7 @@ neuroscript-ai/
 ├── server/
 │   ├── NeuroScriptProxy/            # ASP.NET Core .NET 10 LTS proxy service
 │   │   ├── Controllers/             # REST API controllers
-│   │   ├── Services/                # Gemini client, rate limiter, audit store
+│   │   ├── Services/                # M3 mock generator and rate limiter
 │   │   ├── Dockerfile               # Production container definition
 │   │   └── Program.cs               # Service startup, CORS, and middleware configuration
 │   └── NeuroScriptProxy.Tests/      # xUnit integration & rate limiter test suites

@@ -1,4 +1,18 @@
-// On-device Latin text recognition for captured note pages (Milestone 3).
+// ============================================================================
+// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// File: lib/services/ocr_service.dart
+//
+// Description:
+//   On-device Latin text recognition service for captured note pages (FR-03).
+//
+// Key Concepts:
+//   - On-Device ML Kit CNN: Uses `google_mlkit_text_recognition` locally so
+//     raw handwritten note images never leave the student's device.
+//   - 1-Based Line Provenance: Assigns deterministic 1-based line numbers
+//     (L1, L2, ...) across multi-page captures for flashcard/map citations.
+//   - Dependency Injection Seam: Exposes `OcrPageRecognizer` interface so
+//     automated tests can inject deterministic fixture recognizers.
+// ============================================================================
 
 import 'dart:io';
 

@@ -1,10 +1,24 @@
+// ============================================================================
+// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// File: server/NeuroScriptProxy/Services/MockLessonGenerator.cs
+//
+// Description:
+//   Deterministic Milestone 3 baseline lesson generator (`ILessonGenerator`).
+//
+// Key Concepts:
+//   - Rule-Based Line Extraction: Parses `Term: Definition` and `Term - Def`
+//     patterns from 1-based OCR lines into flashcards and concept map nodes.
+//   - 1-Based Source Provenance: Links every generated card and graph node
+//     back to its exact `sourceLines` index for "Where is this from?" checks.
+// ============================================================================
+
 using NeuroScriptProxy.Models;
 
 namespace NeuroScriptProxy.Services;
 
 public class MockLessonGenerator : ILessonGenerator
 {
-    public string ProviderName => "Mock Generator (Phase 3 Baseline)";
+    public string ProviderName => "Mock Generator (M3 Baseline)";
 
     public Task<LessonDto> GenerateLessonAsync(GenerateLessonRequest request, CancellationToken cancellationToken = default)
     {
@@ -64,9 +78,7 @@ public class MockLessonGenerator : ILessonGenerator
                 Question: question,
                 Answer: answer,
                 SourceLines: new List<int> { lineNum },
-                Chunks: new List<string> { question, answer },
-                GroundingScore: null,
-                Verified: false
+                Chunks: new List<string> { question, answer }
             ));
 
             var nodeId = $"n{lineNum}";

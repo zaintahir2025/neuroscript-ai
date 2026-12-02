@@ -116,8 +116,6 @@ void main() {
       );
       expect(fetchedLesson, isNotNull);
       expect(fetchedLesson!.flashcards.length, equals(2));
-      expect(fetchedLesson.flashcards.first.groundingScore, isNull);
-      expect(fetchedLesson.flashcards.first.verified, isFalse);
       expect(fetchedLesson.conceptMap.nodes.length, equals(1));
     });
 

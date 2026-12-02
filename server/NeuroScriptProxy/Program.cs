@@ -1,3 +1,21 @@
+// ============================================================================
+// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// File: server/NeuroScriptProxy/Program.cs
+//
+// Description:
+//   ASP.NET Core (.NET 10 LTS) minimal-API proxy gateway for Milestone 3.
+//
+// Key Concepts:
+//   - Constant-Time Auth Guard: Validates `X-Api-Key` using
+//     `CryptographicOperations.FixedTimeEquals` to prevent timing side-channels.
+//   - Sliding-Window Rate Limiting: Enforces 20 req/min per `X-Install-Id`
+//     with `X-RateLimit-*` and `Retry-After` headers.
+//   - Payload & Transport Hardening: 256 KB Kestrel body cap, 200-line /
+//     25k-char input limits, HTTPS/HSTS, restricted CORS, and RFC 7807 errors.
+//   - Zero-Plaintext Audit Logging: Logs only masked install IDs and counts,
+//     never raw note transcripts or flashcard contents.
+// ============================================================================
+
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Cryptography;
 using System.Text;
@@ -27,16 +45,11 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Fail startup in production if required API keys are missing
-var geminiApiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+// Fail startup in production if the proxy client key is missing.
 var proxyApiKey = builder.Configuration["NEUROSCRIPT_PROXY_API_KEY"] ?? Environment.GetEnvironmentVariable("NEUROSCRIPT_PROXY_API_KEY");
 
 if (builder.Environment.IsProduction())
 {
-    if (string.IsNullOrWhiteSpace(geminiApiKey))
-    {
-        throw new InvalidOperationException("Fatal startup failure: GEMINI_API_KEY environment variable is missing in production.");
-    }
     if (string.IsNullOrWhiteSpace(proxyApiKey))
     {
         throw new InvalidOperationException("Fatal startup failure: NEUROSCRIPT_PROXY_API_KEY configuration or environment variable is missing in production.");
@@ -44,17 +57,8 @@ if (builder.Environment.IsProduction())
 }
 
 // Register dependencies
-builder.Services.AddHttpClient();
 builder.Services.AddSingleton<RateLimiter>();
-
-if (!string.IsNullOrWhiteSpace(geminiApiKey))
-{
-    builder.Services.AddSingleton<ILessonGenerator, GeminiLessonGenerator>();
-}
-else
-{
-    builder.Services.AddSingleton<ILessonGenerator, MockLessonGenerator>();
-}
+builder.Services.AddSingleton<ILessonGenerator, MockLessonGenerator>();
 
 var app = builder.Build();
 

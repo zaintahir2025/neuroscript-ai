@@ -3,9 +3,18 @@
 // File: lib/data/database/connection/connection_native.dart
 //
 // Description:
-//   Configures native SQLite/SQLCipher connection for Android, iOS, Windows,
-//   macOS, and Linux platforms. Enforces AES-256 encryption at rest with
-//   keys stored securely via FlutterSecureStorage.
+//   Configures native SQLite/SQLCipher connection for Android and iOS
+//   platforms. Enforces AES-256 encryption at rest with keys stored securely
+//   via FlutterSecureStorage.
+//
+// Key Concepts:
+//   - SQLite3MultipleCiphers (`sqlite3mc`) in SQLCipher Mode: Applies
+//     `PRAGMA cipher = 'sqlcipher'` and a 256-bit AES key on every DB open.
+//   - Hardware-Backed Key Management: Stores the generated 256-bit key in
+//     Android KeyStore / iOS Keychain via `FlutterSecureStorage`.
+//   - Fail-Closed Security: Verifies `SELECT sqlite3mc_version()` and throws
+//     `DatabaseEncryptionException` if encryption is inactive, preventing
+//     accidental plaintext writes.
 // ============================================================================
 
 import 'dart:convert';

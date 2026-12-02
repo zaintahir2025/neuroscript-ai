@@ -7,6 +7,14 @@
 //   Features comprehensive search, multi-criteria filtering, sorting,
 //   review due metrics, note provenance & transcript details sheet,
 //   concept map launcher, and soft-delete/recovery workflows.
+//
+// Key Concepts:
+//   - Reactive Dashboard State: Watches `allLessonsProvider`,
+//     `schedulerMetricsProvider`, and `deletedLessonsProvider` via Riverpod.
+//   - Soft-Delete & Recovery: Moves lessons to Recently Deleted (`isDeleted`)
+//     with instant badge updates, restore, or permanent cascading purge.
+//   - Note Provenance Inspection: Exposes raw OCR transcript and SHA-256
+//     document hash directly from each study unit card.
 // ============================================================================
 
 import 'dart:async';
@@ -1631,8 +1639,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     answer: a,
                     sourceLines: [lineNum],
                     chunks: [q, a],
-                    groundingScore: null,
-                    verified: false,
                   ),
                 );
 

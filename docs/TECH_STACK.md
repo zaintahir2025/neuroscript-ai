@@ -22,7 +22,7 @@ Authoritative inventory of technologies, frameworks, libraries, and tools utiliz
 | **HTTP Client (App)** | `http` | `^1.6.0` | Implemented (M3) | REST client communicating with the ASP.NET Core proxy endpoint. |
 | **Backend Web Framework** | ASP.NET Core (.NET 10 LTS) | `.NET 10.0` (C# 14) | Implemented (M3) | Ephemeral rate-limiting reverse proxy with 256 KB body cap, HSTS, HTTPS redirection, and restricted CORS. |
 | **Backend Testing Suite** | `xUnit` + `Microsoft.AspNetCore.Mvc.Testing` | `2.9.3` / `10.0.0` | Implemented (M3) | Integration and unit testing for proxy endpoints, sliding-window rate limiter, and authentication guards. |
-| **Cloud AI Lesson Generator** | Google Gemini API (Proxy-Only) | `gemini-2.5-flash` (configurable) | Implemented (M3/M4A) | Called strictly through ASP.NET Core proxy (`GeminiLessonGenerator`). Model name in configuration; API key only in environment variables. |
+| **Cloud AI Lesson Generator** | Google Gemini API (Proxy-Only) | *Planned* | Planned for M4A | Not included in the M1–M3 runtime. The M3 proxy currently uses its deterministic mock generator. |
 | **On-Device Small Language Model (SLM)** | `llamadart` | *Planned* | Planned for M4C | On-device SLM inference runtime (e.g., Gemma 2B / SmolLM 135M) for zero-network, fully private study compilation. |
 | **On-Device Embedding & Semantic Grounding** | `all-MiniLM-L6-v2` via ONNX Runtime / TFLite | *Planned* | Planned for M4B | Sentence embedding cosine similarity validator to cross-check flashcard Q&A against source OCR lines for hallucination prevention. |
 | **Text-To-Speech (TTS) Engine** | `flutter_tts` | *Planned* | Planned for M5 | Native speech synthesis engine providing dyslexia audio read-aloud support. |

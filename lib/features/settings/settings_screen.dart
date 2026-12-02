@@ -7,6 +7,12 @@
 //   Enables profile switching, typography scaling (1.0x - 2.0x) with live preview,
 //   sensory reduced-motion toggle, high-contrast toggle, academic project metadata,
 //   and atomic zero-retention database wipe.
+//
+// Key Concepts:
+//   - Dynamic Accessibility Overrides: Updates `accessibilityPreferencesProvider`
+//     (text scale up to 2.0x, reduced motion, high contrast) in real time.
+//   - Cryptographic Zero-Retention Wipe: Deletes all encrypted database rows
+//     and purges the 256-bit key from hardware-backed secure storage.
 // ============================================================================
 
 import 'package:flutter/material.dart';

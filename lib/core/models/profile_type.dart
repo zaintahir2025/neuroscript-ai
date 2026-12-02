@@ -6,6 +6,12 @@
 //   Core domain model representing supported neurodivergent learner profiles.
 //   Decoupled from presentation and UI theme tokens so data and service layers
 //   can utilize profile logic without importing Flutter theme packages.
+//
+// Key Concepts:
+//   - Clean Architecture / Layer Isolation: Keeps domain enums independent of
+//     Flutter UI widgets, enabling pure-Dart unit testing and repository sharing.
+//   - Profile-Adaptive Pacing: Maps each enum value to its cognitive profile
+//     name and default study session cap (e.g., 5 cards for ADHD vs. 10 cards).
 // ============================================================================
 
 /// Supported neurodivergent learner profiles.

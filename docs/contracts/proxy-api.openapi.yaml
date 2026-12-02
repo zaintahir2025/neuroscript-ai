@@ -2,8 +2,8 @@ openapi: 3.0.3
 info:
   title: NeuroScript AI Proxy & Validation Service
   description: >
-    ASP.NET Core proxy routing handwritten OCR notes to Google Gemini 2.5 Flash,
-    validating line-level grounding, and shielding client apps with rate limiting.
+    M3 ASP.NET Core proxy validating OCR note requests, applying rate limits,
+    and returning deterministic mock lesson data.
   version: 1.0.0-m1
 servers:
   - url: https://api.neuroscript.uet.edu.pk
@@ -15,7 +15,7 @@ paths:
   /health:
     get:
       summary: Health check endpoint
-      description: Returns service availability status and current LLM provider health.
+      description: Returns service availability and the active M3 mock provider.
       responses:
         '200':
           description: Service is healthy.
@@ -32,12 +32,12 @@ paths:
                     format: date-time
                   provider:
                     type: string
-                    example: Gemini 2.5 Flash
+                    example: Mock Generator (M3 Baseline)
 
   /api/v1/lessons/generate:
     post:
-      summary: Generate structured study lesson from OCR notes
-      description: Compiles numbered OCR lines into a verified lesson contract with flashcards and concept maps.
+      summary: Return an M3 mock lesson for reviewed OCR notes
+      description: Returns deterministic demonstration data matching the lesson contract. This endpoint does not call an AI provider or verify grounding.
       parameters:
         - in: header
           name: X-Api-Key
@@ -128,7 +128,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '502':
-          description: Upstream Gemini API failure or timeout.
+          description: The M3 mock provider failed.
           content:
             application/problem+json:
               schema:

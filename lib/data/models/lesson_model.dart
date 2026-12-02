@@ -8,10 +8,9 @@
 //   Rule 3 of the Demoability Rules ("One data contract from day one").
 //
 // Architectural Invariants:
-//   - Schema Immutability: Frozen in Milestone 1. All sources (bundled seed JSON,
-//     ASP.NET Core mock generators, Google Gemini 2.5 Flash, and on-device SLMs)
-//     produce this exact JSON structure.
-//   - Source Line Citation Grounding: Every concept node and flashcard cites 1-based
+//   - Schema Immutability: Frozen in Milestone 1. Seed lessons and the M3 proxy
+//     mock use this JSON structure.
+//   - Source Line Provenance: Every concept node and flashcard cites 1-based
 //     line references [sourceLines] mapped directly to student handwritten notes,
 //     enabling instant "Where is this from?" provenance inspections.
 // ============================================================================
@@ -221,8 +220,6 @@ class FlashcardModel {
     required this.answer,
     required this.sourceLines,
     this.chunks = const [],
-    this.groundingScore,
-    this.verified = false,
   });
 
   /// Unique card identifier (e.g., 'c1').
@@ -240,12 +237,6 @@ class FlashcardModel {
   /// Optional bite-sized sentence chunks tailored for ADHD micro-reading.
   final List<String> chunks;
 
-  /// Calculated grounding score G (0.0 to 1.0).
-  final double? groundingScore;
-
-  /// Verification status determined by the grounding gate.
-  final bool verified;
-
   factory FlashcardModel.fromJson(Map<String, dynamic> json) {
     return FlashcardModel(
       id: json['id'] as String? ?? '',
@@ -257,8 +248,6 @@ class FlashcardModel {
       chunks: (json['chunks'] as List<dynamic>? ?? [])
           .map((chunk) => chunk as String)
           .toList(),
-      groundingScore: (json['groundingScore'] as num?)?.toDouble(),
-      verified: json['verified'] as bool? ?? false,
     );
   }
 
@@ -268,8 +257,6 @@ class FlashcardModel {
     'answer': answer,
     'sourceLines': sourceLines,
     if (chunks.isNotEmpty) 'chunks': chunks,
-    if (groundingScore != null) 'groundingScore': groundingScore,
-    'verified': verified,
   };
 }
 

@@ -226,10 +226,7 @@ void main() {
         );
 
         // Verify Generate button is present
-        expect(
-          find.textContaining('Confirm & Generate Lesson'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Confirm Transcript'), findsOneWidget);
       },
     );
   });

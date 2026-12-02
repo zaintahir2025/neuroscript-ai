@@ -92,16 +92,9 @@ The ASP.NET Core proxy gateway (`server/NeuroScriptProxy/`) adheres to strict da
 
 ---
 
-## 5. Third-Party Interactions (Google Gemini API)
+## 5. Third-Party Interactions
 
-The backend proxy communicates with the Google Gemini API to compile structured lessons.
-
-### Google Gemini API Terms of Service & Privacy Terms
-
-* Under the [Google Generative AI Developer Terms of Service](https://ai.google.dev/terms):
-  * **Paid Tier (Vertex AI / Pay-as-you-go):** Google states: *"Google does not use your customer data (prompts, completions, or embeddings) to train Google products or foundational models without your explicit permission."*
-  * **Free / Unpaid Tier:** Google's terms indicate that prompt and response data may be reviewed by human reviewers and used to train Google products unless configured otherwise or when using commercial enterprise agreements.
-* **NeuroScript AI Recommendation:** In production deployments handling confidential student records, universities should configure paid enterprise project API credentials to guarantee non-training covenants.
+The current M1–M3 runtime does not call a third-party AI provider. The ASP.NET Core proxy uses a deterministic mock lesson generator. A future AI integration requires a privacy and data-handling review before activation.
 
 ---
 
@@ -111,5 +104,5 @@ The backend proxy communicates with the Google Gemini API to compile structured 
    * If a student uninstalls the mobile app, Android KeyStore and iOS Keychain entries for the application are purged by the operating system. Because the database master key is lost, previously stored local encrypted databases cannot be decrypted upon reinstallation.
 2. **Proxy Rate Limiting Scope:**
    * The proxy's sliding-window token bucket currently operates in-memory (and in local SQLite). In horizontally scaled multi-instance proxy deployments, a shared Redis cache would be required for global rate enforcement.
-3. **Model Memorization Risk:**
-   * While the proxy prompt instructs Gemini in a closed-book manner to synthesize exclusively from provided lines, foundational cloud LLMs operate beyond the local trust boundary. Local SLM execution (M4C) will eliminate this third-party dependency.
+3. **Proxy Demo Payload:**
+   * When the learner requests the M3 proxy demo, confirmed text lines leave the device and are processed in memory by the proxy. The current mock provider does not forward them to a third party.

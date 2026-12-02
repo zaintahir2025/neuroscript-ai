@@ -6,7 +6,7 @@ This document specifies the REST API endpoints exposed by the NeuroScript AI bac
 
 ## 1. Overview & Authentication
 
-The proxy gateway serves as a rate-limiting, stateless security boundary between the offline-first Flutter mobile client and upstream foundational LLMs (Google Gemini API).
+The proxy gateway provides rate limiting and a stateless API boundary for the M1–M3 Flutter mobile client. Its current lesson endpoint returns deterministic mock data; cloud AI is not part of the current runtime.
 
 * **Base URL:** `http://localhost:5000` (development) or `https://neuroscript.uet.edu.pk` (production).
 * **OpenAPI Specification:** Frozen contract located at [`docs/contracts/proxy-api.openapi.yaml`](contracts/proxy-api.openapi.yaml).
@@ -45,7 +45,7 @@ Returns the operational status of the proxy gateway and the active lesson genera
 {
   "status": "Healthy",
   "timestamp": "2026-11-19T09:30:00.000Z",
-  "provider": "Gemini-1.5-Flash"
+  "provider": "Mock Generator (M3 Baseline)"
 }
 ```
 
@@ -90,7 +90,7 @@ Generates a structured, line-grounded study unit (concept map and active-recall 
   "title": "Photosynthesis Fundamentals",
   "meta": {
     "profile": "Dyslexia",
-    "source": "cloud",
+    "source": "mock",
     "promptVersion": "v1"
   },
   "conceptMap": {
@@ -109,17 +109,13 @@ Generates a structured, line-grounded study unit (concept map and active-recall 
       "id": "c1",
       "question": "Where do light-dependent reactions take place?",
       "answer": "Inside the thylakoid membranes of plant chloroplasts.",
-      "sourceLines": [1, 2],
-      "groundingScore": 0.94,
-      "verified": true
+      "sourceLines": [1, 2]
     },
     {
       "id": "c2",
       "question": "What is the primary product of the Calvin cycle?",
       "answer": "Glucose synthesized inside the chloroplast stroma.",
-      "sourceLines": [3],
-      "groundingScore": 0.91,
-      "verified": true
+      "sourceLines": [3]
     }
   ]
 }
@@ -150,7 +146,7 @@ All non-200 responses return standard RFC 7807 Problem Details objects:
 | **413 Payload Too Large** | `LINE_LIMIT_EXCEEDED` | Request contains more than 200 lines. |
 | **413 Payload Too Large** | `CHAR_LIMIT_EXCEEDED` | Cumulative text exceeds 25,000 characters. |
 | **429 Too Many Requests** | `RATE_LIMITED` | Install ID exceeded 20 requests in 60 seconds. |
-| **502 Bad Gateway** | `UPSTREAM_ERROR` | Upstream Gemini API unreachable or returned invalid JSON. |
+| **502 Bad Gateway** | `UPSTREAM_ERROR` | The configured mock lesson provider failed. |
 | **503 Service Unavailable** | `PROXY_NOT_CONFIGURED` | Server missing `NEUROSCRIPT_PROXY_API_KEY` configuration. |
 
 ---
@@ -161,5 +157,5 @@ All non-200 responses return standard RFC 7807 Problem Details objects:
    * The proxy never persists student notes, transcripts, or flashcard contents in any database or file system.
 2. **Metadata Audit Logging:**
    * Audit logs record only: timestamp, masked install ID (e.g. `1a2b...9z8y`), line count, total characters, status code, and latency in milliseconds.
-3. **Secret Isolation:**
-   * `GEMINI_API_KEY` is loaded from server environment variables; it is never transmitted to or embedded inside the mobile application binary.
+3. **M3 Provider Scope:**
+   * The current proxy uses a deterministic mock provider and does not call a third-party AI service.

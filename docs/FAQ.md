@@ -6,17 +6,13 @@ This document answers common architectural, privacy, clinical, and operational q
 
 ## 1. Architecture & Design Decisions
 
-### Why use a hybrid architecture instead of a pure cloud service?
+### Why does the app process notes on-device?
 
-A pure cloud architecture requires sending every handwritten image, transcript, and flashcard review log to remote servers, violating student privacy and failing when internet connectivity is absent in university lecture halls. NeuroScript AI performs optical scanning, OCR, encrypted persistence, and Leitner spaced repetition entirely on-device. The cloud proxy is contacted only on demand when compiling raw notes into structured study sets.
+The M1–M3 app performs image preprocessing and OCR on-device, stores study data in its encrypted database, and runs review scheduling locally. Camera images and gallery images are not sent to the proxy.
 
-### Why is an ASP.NET Core proxy used instead of calling Gemini directly from Flutter?
+### What does the ASP.NET Core proxy do in the current app?
 
-Calling an external LLM API directly from a mobile client requires embedding secret API keys inside the client binary or reverse-engineering APK packages. The proxy:
-
-1. **Isolates Secrets:** The `GEMINI_API_KEY` remains securely stored in the server's environment.
-2. **Enforces Abuse Limits:** Applies token-bucket rate limiting per device installation ID.
-3. **Guarantees Schema Compliance:** Sanitizes prompts and verifies JSON schema adherence before sending responses to the mobile app.
+The M3 proxy authenticates and rate-limits requests. Its mock endpoint is exercised separately by API tests and does not call Gemini or another AI provider. The M1–M3 mobile capture flow does not submit notes to it.
 
 ### Why did you migrate from sqlcipher_flutter_libs to sqlite3mc?
 
@@ -32,11 +28,11 @@ All raw note transcripts, SHA-256 document hashes, lesson titles, concept map gr
 
 ### What leaves my phone and goes to the server?
 
-Only confirmed text lines from your notes (sent as a JSON array), the active profile type, and an anonymous device installation UUID are transmitted to the backend proxy over HTTPS when you tap "Generate Lesson". Raw camera photos, gallery images, and Leitner review intervals never leave your device.
+The M1–M3 mobile capture flow keeps confirmed transcript text on the device. Raw camera photos, gallery images, and Leitner review intervals also remain on your device.
 
 ### Does Google train foundational models on my lecture notes?
 
-The proxy transmits note lines to the Google Gemini API. Under Google's Developer Terms, enterprise and paid-tier API calls are not used to train Google products. In the free/unpaid tier, prompts may be logged for quality improvement unless enterprise covenants apply. We strongly recommend deploying the proxy with paid enterprise credentials for institutional student deployments ([docs/PRIVACY_AND_SECURITY.md](PRIVACY_AND_SECURITY.md)).
+The current M1–M3 runtime does not send note lines to Google. The M3 proxy returns mock lesson data. Any future external AI integration will need a separate privacy review before it is enabled.
 
 ---
 
@@ -63,7 +59,7 @@ The Dyslexia profile replaces stark white backgrounds (`#FFFFFF`) with a warm, a
 **Yes for existing sets; partially for new sets:**
 
 * **Offline Capabilities:** You can open your library, study existing flashcards, flip cards, advance through Leitner boxes, explore concept maps, and adjust settings with zero internet connectivity.
-* **Online Requirement (Today):** Generating a new study set from raw note lines currently requires reaching the backend proxy. Milestone 4C will introduce an on-device SLM fallback for fully offline lesson compilation.
+* **M3 Demo Requirement:** Requesting a demo study set from reviewed note lines requires reaching the backend proxy. The current runtime does not generate lessons offline.
 
 ### What happens if I uninstall the app?
 

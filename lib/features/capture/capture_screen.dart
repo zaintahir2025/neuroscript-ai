@@ -7,6 +7,14 @@
 //   Enables multi-page burst capture (1 to 5 pages), provides visual framing
 //   guide overlays, ambient light metering warnings, flash toggle control,
 //   and distinct Camera Scan vs. Gallery Import mode workflows.
+//
+// Key Concepts:
+//   - Multi-Page Burst Acquisition: Buffers up to 5 raw page `Uint8List`
+//     captures in memory with thumbnail preview and per-page removal.
+//   - Camera Hardware Lifecycle: Initializes `CameraController` safely with
+//     permission handling and disposes resources on route exit.
+//   - Gallery & Demo Seeding: Supports multi-image import via `ImagePicker`
+//     and synthetic demo note pages for emulator/desktop evaluation.
 // ============================================================================
 
 import 'package:camera/camera.dart';

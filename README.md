@@ -20,12 +20,7 @@ NeuroScript AI is an offline-first, privacy-preserving study application enginee
 | **On-Device OCR & Review** | M1–M3 | **Implemented** | Google ML Kit Text Recognition with 1-based line numbering (`L1`, `L2`, ...) & full editor. |
 | **Encrypted Database** | M1–M3 | **Implemented** | Drift ORM on SQLite with `sqlite3mc` (SQLCipher AES-256 mode), key in `FlutterSecureStorage`. |
 | **Spaced Repetition & Maps** | M1–M3 | **Implemented** | Deterministic 5-box Leitner scheduler, interactive canvas concept map with pinch-to-zoom. |
-| **Backend AI Proxy** | M1–M3 | **Implemented** | ASP.NET Core (.NET 10 LTS) rate-limiting proxy with constant-time API key verification. |
-| **Gemini Lesson Generator** | M4A | **Implemented** | Server-side structured lesson generation calling Google Gemini API with fallback handling. |
-| **Grounding Verification** | M4B | **Planned** | Deterministic line-citation verification engine against source transcript (`docs/ROADMAP.md`). |
-| **On-Device SLM (Offline)** | M4C | **Planned** | Local GGUF small language model execution via `llamadart` (`docs/TECH_STACK.md`). |
-| **Semantic Embedding** | M5 | **Planned** | Vector clustering for related notes via `all-MiniLM-L6-v2` (`docs/TECH_STACK.md`). |
-| **Text-to-Speech (TTS)** | M6 | **Planned** | Dyslexia auditory narration via `flutter_tts` (`docs/TECH_STACK.md`). |
+| **M3 Proxy** | M3 | **Implemented** | ASP.NET Core rate-limiting gateway returning deterministic mock lesson data. No cloud AI provider is included in the current app. |
 
 ---
 
@@ -50,9 +45,9 @@ flowchart LR
     A["Photo / Gallery"] --> B["Image Preprocessing\n(Dart Isolate)"]
     B --> C["On-Device OCR\n(Google ML Kit)"]
     C --> D["Line Review & Edit\n(1-Based Line Transcripts)"]
-    D --> E["AI Lesson Synthesis\n(ASP.NET Core Proxy)"]
+    D --> E["Confirmed Transcript\n(SHA-256 Deduplication)"]
     E --> F["Encrypted SQLite\n(AES-256 sqlite3mc)"]
-    F --> G["Active Recall Flashcards\n(5-Box Leitner Engine)"]
+    F --> G["Seed Study Sets\n(5-Box Leitner Engine)"]
     F --> H["Concept Maps\n(Interactive Canvas)"]
 ```
 
@@ -70,7 +65,7 @@ flowchart LR
 | **OCR Engine** | ML Kit Text Recognition | `1.0.3` | Sole optical character recognition engine (on-device CNN). |
 | **Image Pipeline** | Pure-Dart `image` | `4.13.1` | Bounded resize, grayscale, dynamic contrast, spatial smoothing, deskew. |
 | **Backend Gateway** | ASP.NET Core | `.NET 10 LTS` | Rate-limiting proxy gateway (`server/NeuroScriptProxy/`). |
-| **AI Synthesis** | Google Gemini API | Configurable | Structured lesson compilation called solely via the backend proxy. |
+| **Lesson Response** | ASP.NET Core proxy | .NET 10 LTS | M3 demo uses a deterministic mock response; cloud AI is outside the current app scope. |
 
 *For complete details, package dependencies, and future packages, see [docs/TECH_STACK.md](docs/TECH_STACK.md).*
 
@@ -105,9 +100,6 @@ flutter run
 # Navigate to proxy project
 cd server/NeuroScriptProxy
 
-# Set your Gemini API key (required in production)
-export GEMINI_API_KEY="your-gemini-api-key-here"
-
 # Run the ASP.NET Core service
 dotnet run
 ```
@@ -126,16 +118,15 @@ dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln
 
 ---
 
-## Project Roadmap (Milestones M1–M6)
+## Current Scope (Milestones M1–M3)
 
 | Milestone | Target | Description | Status | Reference |
 | :--- | :--- | :--- | :--- | :--- |
 | **M1** | Month 1 | Architecture, Requirements, Contracts & Seed Units | **Completed** | [docs/ROADMAP.md](docs/ROADMAP.md#m1-foundations--core-data-contracts) |
 | **M2** | Month 2 | Encrypted Database (sqlite3mc) & Spaced Repetition | **Completed** | [docs/ROADMAP.md](docs/ROADMAP.md#m2-encrypted-persistence--spaced-repetition) |
 | **M3** | Month 3 | Optical Capture, Isolate Preprocessing & OCR Editor | **Completed** | [docs/ROADMAP.md](docs/ROADMAP.md#m3-optical-capture-preprocessing--transcription-editor) |
-| **M4** | Month 4 | Hybrid AI Generation (Proxy Gemini + Local SLM fallback) | **In Progress (M4A Done)** | [docs/ROADMAP.md](docs/ROADMAP.md#m4-hybrid-ai-synthesis--grounding-verification) |
-| **M5** | Month 5 | Semantic Note Clustering & Vector Embeddings | **Planned** | [docs/ROADMAP.md](docs/ROADMAP.md#m5-semantic-embeddings--cross-note-synthesis) |
-| **M6** | Month 6 | Assistive Audio (TTS) & Clinical Psychologist Evaluation | **Planned** | [docs/ROADMAP.md](docs/ROADMAP.md#m6-assistive-audio-tts--evaluation) |
+
+Later milestones are not included in the current app runtime. Future technologies are tracked in [docs/TECH_STACK.md](docs/TECH_STACK.md).
 
 ---
 
@@ -144,7 +135,7 @@ dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln
 * **Local-First Encrypted Storage:** All student notes, transcripts, lessons, and flashcards are encrypted on disk with AES-256 via `sqlite3mc` in SQLCipher-compatible mode. Verified in `test/encryption_verification_test.dart`.
 * **Hardware-Backed Keystore:** The 256-bit database key is stored in Android KeyStore / iOS Keychain via `flutter_secure_storage`.
 * **Zero Note Persistence on Server:** The ASP.NET Core proxy is stateless regarding user notes. It logs only anonymous operational metadata (install ID hash, line count, status code, latency) to enforce rate limits.
-* **Controlled Cloud Transmission:** Note lines leave the device only when the user explicitly requests lesson generation. Upstream Google Gemini API calls are made exclusively through the proxy; API keys are never embedded in the mobile binary.
+* **Transcript Confirmation:** Confirmed text is stored locally with a SHA-256 document hash. Lesson generation is not part of the M1–M3 mobile flow.
 
 *For comprehensive architecture and threat analysis, see [docs/PRIVACY_AND_SECURITY.md](docs/PRIVACY_AND_SECURITY.md).*
 
@@ -165,7 +156,7 @@ NeuroScript AI provides three evidence-informed profiles created from neurodiver
 ## Known Limitations
 
 1. **Hardware OCR Benchmarks:** Automated tests execute in CI and emulators, but physical hardware execution benchmarks across consumer device matrices are **NOT MEASURED YET** ([docs/DEVICE_VERIFICATION_MATRIX.md](docs/DEVICE_VERIFICATION_MATRIX.md)).
-2. **On-Device SLM:** Local offline generation (M4C) is planned for Month 4; the current release requires network connectivity to the proxy for generating new lessons from raw notes.
+2. **Proxy Demo:** New study sets from scanned notes require the configured M3 proxy; its response is deterministic mock data, not AI generated.
 3. **Clinical Validation:** Profiles follow published accessibility design principles, but formal psychological efficacy trials are **NOT COMPLETED YET**.
 
 ---

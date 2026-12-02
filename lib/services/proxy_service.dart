@@ -3,10 +3,14 @@
 // File: lib/services/proxy_service.dart
 //
 // Description:
-//   HTTP client for the ASP.NET Core rate-limited proxy gateway (Stage 4, FR-05).
-//   Sends confirmed OCR lines to the backend proxy compiler (Stage 4),
-//   enforcing authentication, handling token bucket rate limits, and deserializing
-//   the lesson schema contract.
+//   M3 HTTP client for the ASP.NET Core rate-limiting proxy gateway.
+//
+// Key Concepts:
+//   - Authenticated Proxy Gateway: Sends `X-Api-Key` and `X-Install-Id`
+//     headers over HTTPS and deserializes the canonical `LessonModel` JSON.
+//   - Typed Error Handling: Surfaces HTTP 429 `RateLimitException` (with
+//     `Retry-After`) and `ProxyException` without silent failures.
+//   - Typed Error Handling: Surfaces proxy errors without silent fallback.
 // ============================================================================
 
 import 'dart:async';
@@ -41,7 +45,7 @@ class ProxyException implements Exception {
   String toString() => 'ProxyException ($statusCode, $errorCode): $message';
 }
 
-/// Client service communicating with the ASP.NET Core gateway.
+/// Client service communicating with the M3 ASP.NET Core proxy.
 class ProxyService {
   ProxyService({
     required this.config,
@@ -53,7 +57,7 @@ class ProxyService {
   final http.Client _client;
   final String installId;
 
-  /// Checks proxy gateway availability and LLM provider status.
+  /// Checks proxy gateway availability.
   Future<Map<String, dynamic>> checkHealth() async {
     final uri = Uri.parse('${config.proxyBaseUrl}/health');
     try {
@@ -77,26 +81,13 @@ class ProxyService {
     }
   }
 
-  /// Sends 1-based ordered OCR lines to the proxy to generate a verified study lesson.
-  /// If [allowOfflineFallback] is false, network outages throw a typed [ProxyException]
-  /// so that the user interface can inform the student transparently rather than silently masking failure.
+  /// Sends the reviewed OCR transcript to the configured M3 proxy.
   Future<LessonModel> generateLesson({
     required String noteHash,
     required List<OcrLine> ocrLines,
     required String profileName,
     String mode = 'standard',
-    bool allowOfflineFallback = false,
   }) async {
-    // If configured for offline/seed generator mode, synthesize on-device directly
-    if (config.generatorMode == GeneratorMode.seed) {
-      return generateLocalFallback(
-        noteHash: noteHash,
-        ocrLines: ocrLines,
-        profileName: profileName,
-      );
-    }
-
-    final lines = ocrLines.map((l) => l.text).toList();
     final uri = Uri.parse('${config.proxyBaseUrl}/api/v1/lessons/generate');
 
     if (config.apiKey.isEmpty) {
@@ -109,7 +100,7 @@ class ProxyService {
 
     final payload = {
       'noteHash': noteHash,
-      'lines': lines,
+      'lines': ocrLines.map((line) => line.text).toList(),
       'profile': profileName,
       'mode': mode,
       'clientVersion': '0.3.0-m3',
@@ -131,156 +122,52 @@ class ProxyService {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         return LessonModel.fromJson(data);
-      } else if (response.statusCode == 429) {
+      }
+      if (response.statusCode == 429) {
         final retryAfter =
             int.tryParse(response.headers['retry-after'] ?? '60') ?? 60;
         throw RateLimitException(
-          'Generation rate limit exceeded. Please wait.',
+          'Proxy rate limit exceeded. Please wait.',
           retryAfterSeconds: retryAfter,
         );
-      } else {
-        String errorDetail = 'Status ${response.statusCode}';
-        String? errCode;
-        try {
-          final errJson = jsonDecode(response.body) as Map<String, dynamic>;
-          errorDetail = errJson['detail'] as String? ?? errorDetail;
-          errCode = errJson['errorCode'] as String?;
-        } on FormatException catch (e) {
-          debugPrint('Could not parse error JSON payload: $e');
-        } on Exception catch (e) {
-          debugPrint('Failed to extract error detail: $e');
-        }
+      }
 
-        throw ProxyException(
-          errorDetail,
-          statusCode: response.statusCode,
-          errorCode: errCode,
-        );
+      var errorDetail = 'Status ${response.statusCode}';
+      String? errorCode;
+      try {
+        final body = jsonDecode(response.body) as Map<String, dynamic>;
+        errorDetail = body['detail'] as String? ?? errorDetail;
+        errorCode = body['errorCode'] as String?;
+      } on FormatException catch (e) {
+        debugPrint('Could not parse proxy error JSON: $e');
+      } on Exception catch (e) {
+        debugPrint('Could not read proxy error details: $e');
       }
-    } on http.ClientException catch (e) {
-      debugPrint('Proxy HTTP client exception: $e');
-      if (allowOfflineFallback) {
-        return generateLocalFallback(
-          noteHash: noteHash,
-          ocrLines: ocrLines,
-          profileName: profileName,
-        );
-      }
+
       throw ProxyException(
-        'Cannot reach cloud lesson generator: Network connection error ($e).',
+        errorDetail,
+        statusCode: response.statusCode,
+        errorCode: errorCode,
+      );
+    } on http.ClientException catch (e) {
+      throw ProxyException(
+        'Cannot reach the M3 proxy: $e',
         statusCode: 503,
         errorCode: 'NETWORK_ERROR',
       );
     } on TimeoutException {
-      debugPrint('Proxy timed out.');
-      if (allowOfflineFallback) {
-        return generateLocalFallback(
-          noteHash: noteHash,
-          ocrLines: ocrLines,
-          profileName: profileName,
-        );
-      }
       throw const ProxyException(
-        'Cloud lesson generator connection timed out (30s).',
+        'The M3 proxy connection timed out.',
         statusCode: 504,
         errorCode: 'TIMEOUT',
       );
     } on Object catch (e) {
-      if (e is RateLimitException || e is ProxyException) {
-        rethrow;
-      }
-      debugPrint('Proxy connection failed: $e');
-      if (allowOfflineFallback) {
-        return generateLocalFallback(
-          noteHash: noteHash,
-          ocrLines: ocrLines,
-          profileName: profileName,
-        );
-      }
+      if (e is RateLimitException || e is ProxyException) rethrow;
       throw ProxyException(
-        'Cannot connect to proxy gateway: $e',
+        'Cannot connect to the M3 proxy: $e',
         statusCode: 503,
         errorCode: 'UNREACHABLE',
       );
     }
-  }
-
-  /// Explicit on-device rule-based lesson synthesis when proxy server is unreachable or offline.
-  /// Clearly flagged as 'offline-basic' to ensure transparency.
-  LessonModel generateLocalFallback({
-    required String noteHash,
-    required List<OcrLine> ocrLines,
-    required String profileName,
-  }) {
-    final flashcards = <FlashcardModel>[];
-    final nodes = <ConceptNodeModel>[];
-    final edges = <ConceptEdgeModel>[];
-
-    final firstLine = ocrLines.isNotEmpty ? ocrLines.first.text : 'Study Notes';
-    final title = firstLine.length > 40
-        ? '${firstLine.substring(0, 37)}...'
-        : firstLine;
-
-    for (var i = 0; i < ocrLines.length; i++) {
-      final line = ocrLines[i];
-      final lineNum = line.lineNumber;
-      final text = line.text;
-
-      String q;
-      String a;
-      if (text.contains(':')) {
-        final parts = text.split(':');
-        q = 'What is ${parts[0].trim()}?';
-        a = parts.sublist(1).join(':').trim();
-      } else if (text.contains(' - ')) {
-        final parts = text.split(' - ');
-        q = 'What defines ${parts[0].trim()}?';
-        a = parts.sublist(1).join(' - ').trim();
-      } else {
-        q = 'Key concept from line $lineNum';
-        a = text;
-      }
-
-      flashcards.add(
-        FlashcardModel(
-          id: 'c$lineNum',
-          question: q,
-          answer: a,
-          sourceLines: [lineNum],
-          chunks: [q, a],
-          // This deterministic fallback is a demo scaffold, not grounding validation.
-          groundingScore: null,
-          verified: false,
-        ),
-      );
-
-      final label = text.length > 28 ? '${text.substring(0, 25)}...' : text;
-      nodes.add(
-        ConceptNodeModel(id: 'n$lineNum', label: label, sourceLines: [lineNum]),
-      );
-    }
-
-    for (var i = 0; i < nodes.length - 1; i++) {
-      edges.add(
-        ConceptEdgeModel(
-          from: nodes[i].id,
-          to: nodes[i + 1].id,
-          label: i % 2 == 0 ? 'leads to' : 'requires',
-        ),
-      );
-    }
-
-    return LessonModel(
-      schemaVersion: 1,
-      title: title,
-      meta: LessonMeta(
-        profile: profileName,
-        source: 'offline-basic',
-        promptVersion: 'v1',
-      ),
-      conceptMap: ConceptMapModel(nodes: nodes, edges: edges),
-      flashcards: flashcards,
-      rawNotes: ocrLines.map((l) => l.text).join('\n'),
-    );
   }
 }

@@ -1,3 +1,18 @@
+// ============================================================================
+// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// File: server/NeuroScriptProxy/Models/LessonContracts.cs
+//
+// Description:
+//   Immutable C# record DTOs matching the canonical Lesson JSON Contract and
+//   OpenAPI 3.0 proxy specification (`docs/contracts/`).
+//
+// Key Concepts:
+//   - Contract Parity: Mirrors `LessonModel` in Flutter so client and server
+//     share a single validated schema (`schemaVersion: 1`).
+//   - RFC 7807 Problem Details: `ProblemDetailsDto` standardizes 400/401/413/
+//     429/502/503 error payloads without leaking internal stack traces.
+// ============================================================================
+
 using System.Text.Json.Serialization;
 
 namespace NeuroScriptProxy.Models;
@@ -62,9 +77,7 @@ public record FlashcardDto(
     [property: JsonPropertyName("question")] string Question,
     [property: JsonPropertyName("answer")] string Answer,
     [property: JsonPropertyName("sourceLines")] List<int> SourceLines,
-    [property: JsonPropertyName("chunks")] List<string>? Chunks = null,
-    [property: JsonPropertyName("groundingScore")] double? GroundingScore = null,
-    [property: JsonPropertyName("verified")] bool Verified = false
+    [property: JsonPropertyName("chunks")] List<string>? Chunks = null
 );
 
 public record VerificationQuestionDto(

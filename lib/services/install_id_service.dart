@@ -7,6 +7,12 @@
 //   Ensures each device has a unique, pseudonymous installation UUID stored
 //   in hardware-backed secure storage. Prevents multiple devices from sharing
 //   a single rate-limit bucket on the cloud proxy.
+//
+// Key Concepts:
+//   - Pseudonymous Device Identity: Generates a UUIDv4 via `package:uuid`
+//     without collecting PII (no email, phone, or hardware serials).
+//   - Secure Persistence: Stores the ID in Android KeyStore / iOS Keychain
+//     via `FlutterSecureStorage` so it survives app restarts.
 // ============================================================================
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';

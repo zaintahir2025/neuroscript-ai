@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "NeuroScriptLesson",
-  "description": "Standard Lesson JSON contract across seed, mock, Gemini, and on-device SLM generators.",
+  "description": "Standard Lesson JSON contract for the M1–M3 seed curriculum and mock proxy response.",
   "type": "object",
   "required": ["schemaVersion", "title", "meta", "conceptMap", "flashcards"],
   "properties": {

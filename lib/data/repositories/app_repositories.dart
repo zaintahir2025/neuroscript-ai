@@ -220,8 +220,6 @@ class AppLessonRepository implements LessonRepository {
         question: c.question,
         answer: c.answer,
         sourceLines: lines,
-        groundingScore: c.groundingScore,
-        verified: c.verified,
       );
     }).toList();
 
@@ -281,8 +279,6 @@ class AppLessonRepository implements LessonRepository {
                 question: card.question,
                 answer: card.answer,
                 sourceLineReference: jsonEncode(card.sourceLines),
-                groundingScore: Value(card.groundingScore),
-                verified: Value(card.verified),
               ),
             );
 
@@ -447,8 +443,6 @@ class AppLessonRepository implements LessonRepository {
                   question: card.question,
                   answer: card.answer,
                   sourceLineReference: jsonEncode(card.sourceLines),
-                  groundingScore: Value(card.groundingScore ?? 0.95),
-                  verified: Value(card.verified),
                 ),
               );
           await db
@@ -519,8 +513,6 @@ class AppReviewRepository implements ReviewRepository {
         question: c.question,
         answer: c.answer,
         sourceLines: lines,
-        groundingScore: c.groundingScore,
-        verified: c.verified,
       );
 
       final reviewItem = ReviewItem(

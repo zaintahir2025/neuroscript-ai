@@ -13,16 +13,13 @@ import 'package:neuro_script/data/models/ocr_models.dart';
 import 'package:neuro_script/services/proxy_service.dart';
 
 void main() {
-  group('Phase 3 - Proxy Gateway Service (Stage 4 / FR-05)', () {
+  group('M3 - Proxy Gateway Service', () {
     test(
       'remote requests fail clearly when no API key is configured',
       () async {
         var sentRequest = false;
         final service = ProxyService(
-          config: const AppConfig(
-            generatorMode: GeneratorMode.remote,
-            proxyBaseUrl: 'http://localhost:5000',
-          ),
+          config: const AppConfig(proxyBaseUrl: 'http://localhost:5000'),
           httpClient: MockClient((request) async {
             sentRequest = true;
             return http.Response('', 200);
@@ -59,7 +56,7 @@ void main() {
             'title': 'Photosynthesis Synthesis',
             'meta': {
               'profile': 'Dyslexia',
-              'source': 'cloud',
+              'source': 'mock',
               'promptVersion': 'v1',
             },
             'conceptMap': {
@@ -89,8 +86,6 @@ void main() {
                   'Where does photosynthesis occur?',
                   'Inside chloroplasts.',
                 ],
-                'groundingScore': 0.95,
-                'verified': true,
               },
             ],
             'verificationQuestion': {
@@ -114,7 +109,6 @@ void main() {
 
       final service = ProxyService(
         config: const AppConfig(
-          generatorMode: GeneratorMode.remote,
           proxyBaseUrl: 'http://localhost:5000',
           apiKey: 'test-api-key',
         ),
@@ -171,7 +165,6 @@ void main() {
 
       final service = ProxyService(
         config: const AppConfig(
-          generatorMode: GeneratorMode.remote,
           proxyBaseUrl: 'http://localhost:5000',
           apiKey: 'test-api-key',
         ),
@@ -194,42 +187,43 @@ void main() {
       );
     });
 
-    test('ProxyService falls back to local synthesis when offline', () async {
-      // Mock client that throws SocketException (simulating airplane mode / proxy offline)
-      final mockHttpClient = MockClient((request) async {
-        throw http.ClientException('Connection refused');
-      });
+    test(
+      'ProxyService reports failure instead of local synthesis when offline',
+      () async {
+        final mockHttpClient = MockClient((request) async {
+          throw http.ClientException('Connection refused');
+        });
 
-      final service = ProxyService(
-        config: const AppConfig(proxyBaseUrl: 'http://unreachable-proxy:5000'),
-        httpClient: mockHttpClient,
-      );
+        final service = ProxyService(
+          config: const AppConfig(
+            proxyBaseUrl: 'http://unreachable-proxy:5000',
+            apiKey: 'test-api-key',
+          ),
+          httpClient: mockHttpClient,
+        );
 
-      final ocrLines = [
-        const OcrLine(
-          lineNumber: 1,
-          text: 'Operating Systems: Manages hardware resources.',
-        ),
-        const OcrLine(
-          lineNumber: 2,
-          text: 'Virtual memory - Provides process isolation.',
-        ),
-      ];
-
-      final lesson = await service.generateLesson(
-        noteHash: 'offline_hash',
-        ocrLines: ocrLines,
-        profileName: 'Autism',
-        allowOfflineFallback: true,
-      );
-
-      expect(lesson.title, isNotEmpty);
-      expect(lesson.flashcards.length, equals(2));
-      expect(lesson.flashcards[0].sourceLines, equals([1]));
-      expect(lesson.flashcards[1].sourceLines, equals([2]));
-      expect(lesson.conceptMap.nodes.length, equals(2));
-      expect(lesson.conceptMap.edges.length, equals(1));
-      expect(lesson.meta.source, equals('offline-basic'));
-    });
+        await expectLater(
+          service.generateLesson(
+            noteHash: 'offline_hash',
+            ocrLines: [
+              const OcrLine(
+                lineNumber: 1,
+                text: 'Operating Systems: Manages hardware resources.',
+              ),
+            ],
+            profileName: 'Autism',
+          ),
+          throwsA(
+            isA<ProxyException>()
+                .having((error) => error.statusCode, 'statusCode', 503)
+                .having(
+                  (error) => error.errorCode,
+                  'errorCode',
+                  'NETWORK_ERROR',
+                ),
+          ),
+        );
+      },
+    );
   });
 }

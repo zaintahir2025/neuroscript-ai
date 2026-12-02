@@ -103,10 +103,10 @@ class Flashcards extends Table {
   /// JSON-encoded array of 1-based source OCR line numbers supporting this card (e.g., '[3, 4]').
   TextColumn get sourceLineReference => text()();
 
-  /// Mathematical grounding verification score G (normalized 0.0 to 1.0).
+  /// Legacy compatibility column. M1–M3 does not calculate or populate scores.
   RealColumn get groundingScore => real().nullable()();
 
-  /// Boolean flag indicating whether this card passed the grounding verification gate.
+  /// Legacy compatibility column. M1–M3 does not perform verification.
   BoolColumn get verified => boolean().withDefault(const Constant(false))();
 
   @override

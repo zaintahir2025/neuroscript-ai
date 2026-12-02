@@ -14,7 +14,7 @@ timeline
         M2 : Encrypted Persistence : sqlite3mc AES-256, Drift ORM & 5-Box Leitner SRS
         M3 : Optical Ingestion : Camera Viewfinder, Isolate Image Preprocessing & OCR Editor
     section Active
-        M4 : Hybrid AI Synthesis : Proxy Gemini Compiler (Done) : Grounding & On-Device SLM (Next)
+        M4 : AI Synthesis and Grounding : Planned
     section Future
         M5 : Semantic Synthesis : all-MiniLM-L6-v2 Embeddings : Vector Clustering
         M6 : Clinical Evaluation : flutter_tts Audio Narration : Psychologist Clinical Trials
@@ -79,18 +79,17 @@ timeline
 ## M4: Hybrid AI Synthesis & Grounding Verification
 
 * **Target Window:** Month 4
-* **Status:** **In Progress (M4A Implemented; M4B & M4C Planned)**
+* **Status:** **Planned (not included in the current M1–M3 app)**
 * **Sub-Milestone Breakdown:**
-  * **M4A — ASP.NET Core Proxy Gateway & Gemini Compiler (Completed):**
-    * .NET 10 LTS proxy service (`server/NeuroScriptProxy/`) with sliding-window rate limiter (20 req/min).
-    * Constant-time `X-Api-Key` verification, sanitized problem details, and stateless metadata audit logging.
-    * Gemini lesson compiler calling Google Gemini API in a closed-book manner.
+  * **M4A — Gemini Compiler (Planned):**
+    * Add a Gemini lesson compiler behind the existing M3 ASP.NET Core proxy.
+    * Keep Gemini credentials in server environment variables.
   * **M4B — Deterministic Grounding Verification Engine (Planned):**
     * Mathematical citation verification ($G \ge 0.80$) checking that every card answer is factually grounded in cited source note lines.
   * **M4C — On-Device SLM Offline Fallback (Planned):**
     * Local quantized language model execution via `llamadart` running GGUF models on-device without cloud dependency.
-* **Demonstration Statement (Today):**
-  * *"Confirmed note lines are submitted to the ASP.NET Core proxy over HTTPS; the proxy rate-limits requests, validates keys, prompts Gemini, and returns structured lesson JSON validating against the schema."*
+* **Demonstration Statement (when implemented):**
+  * *"Confirmed note lines are submitted to the ASP.NET Core proxy over HTTPS; the proxy rate-limits requests, validates keys, calls Gemini, and returns structured lesson JSON validating against the schema."*
 * **What Remains:**
   * Land M4B on-device lexical grounding engine in `lib/services/grounding_validator.dart`.
   * Benchmark local GGUF execution on Android NDK via `llamadart` (`docs/TECH_STACK.md`).

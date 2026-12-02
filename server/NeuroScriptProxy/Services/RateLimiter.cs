@@ -1,3 +1,17 @@
+// ============================================================================
+// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// File: server/NeuroScriptProxy/Services/RateLimiter.cs
+//
+// Description:
+//   In-memory per-device sliding-window rate limiter for the proxy gateway.
+//
+// Key Concepts:
+//   - Thread-Safe Sliding Window: Uses `ConcurrentDictionary` with per-key
+//     locking to prune timestamps older than 60 seconds and prevent boundary bursts.
+//   - Exact `Retry-After` Calculation: Computes remaining seconds until the
+//     oldest in-window request expires.
+// ============================================================================
+
 using System.Collections.Concurrent;
 
 namespace NeuroScriptProxy.Services;

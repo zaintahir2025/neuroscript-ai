@@ -3,18 +3,14 @@
 // File: lib/features/common/where_is_this_from_sheet.dart
 //
 // Description:
-//   Line-Level Grounding Provenance modal bottom sheet (WP2.4).
+//   Line-level source provenance modal bottom sheet (M2).
 //   Displays the complete original handwritten note transcription lines,
 //   visually highlighting the exact 1-based source lines cited by a flashcard
 //   or concept map node.
 //
 // Key Concepts:
-//   - Hallucination Auditing: Empowers students to immediately verify whether
-//     a generated fact came from their own notes, establishing trust.
 //   - Line Highlighting: Cited line numbers are rendered with a prominent outline
 //     and tinted background, while non-cited lines remain legible in the background.
-//   - High-Contrast Badging: Displays the calculated mathematical grounding score G
-//     and verification status with clear explanation.
 // ============================================================================
 
 import 'package:flutter/material.dart';
@@ -26,14 +22,12 @@ class WhereIsThisFromSheet extends StatelessWidget {
     required this.sourceLines,
     required this.rawNoteLines,
     this.source,
-    this.groundingScore,
   });
 
   final String title;
   final List<int> sourceLines;
   final List<String> rawNoteLines;
   final String? source;
-  final double? groundingScore;
 
   static void show(
     BuildContext context, {
@@ -41,7 +35,6 @@ class WhereIsThisFromSheet extends StatelessWidget {
     required List<int> sourceLines,
     required List<String> rawNoteLines,
     String? source,
-    double? groundingScore,
   }) {
     showModalBottomSheet<void>(
       context: context,
@@ -52,7 +45,6 @@ class WhereIsThisFromSheet extends StatelessWidget {
         sourceLines: sourceLines,
         rawNoteLines: rawNoteLines,
         source: source,
-        groundingScore: groundingScore,
       ),
     );
   }
@@ -230,49 +222,10 @@ class WhereIsThisFromSheet extends StatelessWidget {
                     vertical: 8,
                   ),
                   child: Text(
-                    'Demo generated content. Grounding has not been checked.',
+                    'M3 demo content. Citation quality has not been evaluated.',
                     style: TextStyle(color: colorScheme.onSurfaceVariant),
                   ),
-                )
-              else if (groundingScore != null)
-                Container(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 4,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: colorScheme.primary.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.verified,
-                        size: 18,
-                        color: colorScheme.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Grounding Score: ${(groundingScore! * 100).toStringAsFixed(0)}%',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.onSurface,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
-
               const Divider(height: 24),
 
               // Note lines list

@@ -91,8 +91,6 @@ void main() {
 
       final allCards = await db.select(db.flashcards).get();
       expect(allCards.length, equals(1));
-      expect(allCards.first.groundingScore, isNull);
-      expect(allCards.first.verified, isFalse);
 
       final allProgress = await db.select(db.reviewProgress).get();
       expect(allProgress.length, equals(1));

@@ -5,7 +5,13 @@
 // Description:
 //   OCR Line Review and Editing Screen (FR-04).
 //   Permits students to inspect, edit, merge, insert, delete, and reorder
-//   1-based numbered lines before compiling into a study lesson.
+//   1-based numbered lines before confirming the transcript.
+//
+// Key Concepts:
+//   - Isolate Preprocessing & ML Kit Pipeline: Runs `ImagePreprocessor` in a
+//     background isolate and `OcrService` on-device to produce 1-based lines.
+//   - SHA-256 Deduplication: Computes `DocumentHash.compute` on the confirmed
+//     transcript and checks `NoteRepository` to avoid duplicate storage.
 // ============================================================================
 
 import 'package:flutter/foundation.dart';
@@ -15,11 +21,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/document_hash.dart';
 import '../../core/widgets/app_button.dart';
-import '../../data/models/lesson_model.dart';
 import '../../data/models/ocr_models.dart';
 import '../../services/image_preprocessor.dart';
 import '../../services/ocr_service.dart';
-import '../../services/proxy_service.dart';
 import '../providers.dart';
 
 class OcrReviewScreen extends ConsumerStatefulWidget {
@@ -44,7 +48,7 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
   bool _isLoading = true;
   String _statusMessage = 'Enhancing images and transcribing handwriting...';
   String? _processingError;
-  bool _isGenerating = false;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -355,202 +359,54 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
     );
   }
 
-  Future<void> _confirmAndGenerate() async {
-    if (_lines.isEmpty) {
+  Future<void> _confirmTranscript() async {
+    if (_lines.isEmpty || _lines.every((line) => line.text.trim().isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cannot generate lesson from 0 lines.')),
+        const SnackBar(content: Text('Add transcript text before confirming.')),
       );
       return;
     }
 
-    setState(() => _isGenerating = true);
-
+    setState(() => _isSaving = true);
     try {
-      final rawNoteText = _lines.map((l) => l.text).join('\n');
+      final rawNoteText = _lines.map((line) => line.text.trim()).join('\n');
       final noteHash = DocumentHash.compute(rawNoteText);
+      final noteRepository = ref.read(noteRepositoryProvider);
+      final existingNoteId = await noteRepository.getNoteIdByHash(noteHash);
 
-      final noteRepo = ref.read(noteRepositoryProvider);
-      final lessonRepo = ref.read(lessonRepositoryProvider);
-      final config = ref.read(appConfigProvider);
-
-      final activeProfile = await ref
-          .read(profileRepositoryProvider)
-          .getActiveProfile();
-      final profileName = activeProfile?.displayName ?? 'Dyslexia';
-
-      // 1. Check if source note and study set already exist
-      final existingNoteId = await noteRepo.getNoteIdByHash(noteHash);
-      if (existingNoteId != null) {
-        final existingLessons = await lessonRepo.getLessonsByNoteId(
-          existingNoteId,
+      if (existingNoteId == null) {
+        await noteRepository.saveNote(
+          rawOcrText: rawNoteText,
+          documentHash: noteHash,
         );
-        if (existingLessons.isNotEmpty && mounted) {
-          final choice = await showDialog<String>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Row(
-                children: [
-                  Icon(Icons.history_edu, color: Colors.blue),
-                  SizedBox(width: 8),
-                  Text('Existing Study Set Found'),
-                ],
-              ),
-              content: Text(
-                'A study set already exists for this exact note:\n\n'
-                '• "${existingLessons.first.title}" (${existingLessons.first.cardCount} cards)\n\n'
-                'Would you like to open the existing set or generate a new version?',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop('cancel'),
-                  child: const Text('Cancel'),
-                ),
-                OutlinedButton(
-                  onPressed: () => Navigator.of(ctx).pop('open'),
-                  child: const Text('Open Existing Set'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.of(ctx).pop('new'),
-                  child: const Text('Generate New Version'),
-                ),
-              ],
-            ),
-          );
-
-          if (choice == 'open') {
-            if (mounted) {
-              final router = GoRouter.maybeOf(context);
-              if (router != null) {
-                context.go('/lesson/${existingLessons.first.lessonId}');
-              }
-            }
-            return;
-          } else if (choice != 'new') {
-            return;
-          }
-        }
       }
-
-      final noteId =
-          existingNoteId ??
-          await noteRepo.saveNote(
-            rawOcrText: rawNoteText,
-            documentHash: noteHash,
-          );
-
-      // 2. Synthesize Lesson (via Proxy Service with unique installId or transparent local fallback)
-      final installId = await ref.read(installIdProvider.future);
-      final proxyService = ProxyService(config: config, installId: installId);
-
-      LessonModel? lesson;
-      try {
-        lesson = await proxyService.generateLesson(
-          noteHash: noteHash,
-          ocrLines: _lines,
-          profileName: profileName,
-        );
-      } on ProxyException catch (e) {
-        if (!mounted) return;
-        final useOffline = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Row(
-              children: [
-                Icon(Icons.cloud_off, color: Colors.amber),
-                SizedBox(width: 8),
-                Text('Cloud Gateway Offline'),
-              ],
-            ),
-            content: Text(
-              'Could not reach the cloud lesson compiler:\n${e.message}\n\n'
-              'Would you like to generate basic flashcards offline using on-device rules instead?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton.icon(
-                icon: const Icon(Icons.offline_bolt, size: 18),
-                onPressed: () => Navigator.of(ctx).pop(true),
-                label: const Text('Generate Offline Cards'),
-              ),
-            ],
-          ),
-        );
-
-        if (useOffline == true) {
-          lesson = proxyService.generateLocalFallback(
-            noteHash: noteHash,
-            ocrLines: _lines,
-            profileName: profileName,
-          );
-        } else {
-          return;
-        }
-      }
-
-      // 3. Persist lesson and flashcards in encrypted Drift database
-      final createdLessonId = await lessonRepo.saveLesson(
-        noteId: noteId,
-        lesson: lesson,
-      );
-
-      // Invalidate providers
-      ref.invalidate(allLessonsProvider);
-      ref.invalidate(schedulerMetricsProvider);
 
       if (!mounted) return;
-
-      // Navigate back to library with success snackbar
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Generated "${lesson.title}" with ${lesson.flashcards.length} cards!',
+            existingNoteId == null
+                ? 'Transcript confirmed and saved.'
+                : 'This transcript was already saved.',
           ),
         ),
       );
 
       final router = GoRouter.maybeOf(context);
       if (router != null) {
-        context.go('/lesson/$createdLessonId');
+        context.go('/library');
       } else if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
       }
-    } on RateLimitException catch (e) {
+    } on Exception catch (error) {
+      debugPrint('Transcript save failed: $error');
       if (mounted) {
-        await showDialog<void>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Row(
-              children: [
-                Icon(Icons.hourglass_top, color: Colors.orange),
-                SizedBox(width: 8),
-                Text('Rate Limit Exceeded'),
-              ],
-            ),
-            content: Text(
-              '${e.message}\nPlease wait ${e.retryAfterSeconds} seconds before requesting another generation.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('OK'),
-              ),
-            ],
-          ),
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save transcript: $error')),
         );
       }
-    } on Exception catch (e) {
-      debugPrint('Generation error: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Generation failed: $e')));
-      }
     } finally {
-      if (mounted) {
-        setState(() => _isGenerating = false);
-      }
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
@@ -846,12 +702,12 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
                     ],
                   ),
                   child: AppButton(
-                    label: _isGenerating
-                        ? 'Synthesizing Lesson & Flashcards...'
-                        : 'Confirm & Generate Lesson (${_lines.length} lines)',
-                    isLoading: _isGenerating,
-                    onPressed: _lines.isNotEmpty && !_isGenerating
-                        ? _confirmAndGenerate
+                    label: _isSaving
+                        ? 'Saving Transcript...'
+                        : 'Confirm Transcript (${_lines.length} lines)',
+                    isLoading: _isSaving,
+                    onPressed: _lines.isNotEmpty && !_isSaving
+                        ? _confirmTranscript
                         : null,
                   ),
                 ),

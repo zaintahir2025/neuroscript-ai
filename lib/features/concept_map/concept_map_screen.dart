@@ -12,7 +12,7 @@
 //     to 3.0x) over an expansive concept graph canvas.
 //   - CustomPainter Graph Layout: Evaluates node coordinates and paints smooth
 //     cubic bezier curved edges with directional arrowheads and relationship labels.
-//   - Node Provenance Grounding: Tapping any concept node opens the 'Where is this from?'
+//   - Node Provenance: Tapping any concept node opens the 'Where is this from?'
 //     modal sheet, highlighting the exact lines from the original notes that justify
 //     the concept.
 // ============================================================================
