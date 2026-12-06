@@ -60,25 +60,11 @@ void main() {
         // Verify ambient lighting banner
         expect(find.textContaining('Use even lighting'), findsOneWidget);
 
-        // Verify viewfinder and sample note buttons
-        expect(find.text('Demo: Biology Scan'), findsOneWidget);
-        expect(find.text('Demo: CS Scan'), findsOneWidget);
-
         // Verify shutter button
         expect(find.byIcon(Icons.camera_alt), findsOneWidget);
 
         // Verify initial empty pages state
         expect(find.text('Pages\n(0/5)'), findsOneWidget);
-
-        // Tap sample note button to simulate page capture
-        await tester.tap(find.text('Demo: Biology Scan'));
-        await tester.pumpAndSettle();
-
-        // Pages counter should increment to 1/5
-        expect(find.text('Pages\n(1/5)'), findsOneWidget);
-        expect(find.text('P. 1'), findsOneWidget);
-
-        // Review OCR button is now active
         expect(find.text('Review OCR'), findsOneWidget);
       },
     );

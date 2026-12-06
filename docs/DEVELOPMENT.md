@@ -12,7 +12,7 @@ Ensure your local workstation has the required SDK versions installed:
 * **Dart SDK:** `^3.13.4`
 * **.NET SDK:** `10.0 LTS` (Required for building and testing the ASP.NET Core proxy)
 * **Android Development:** Android Studio with Android SDK Platform 34+, Android SDK Build-Tools 34.0.0+, and NDK installed. Minimum supported deployment target is **API 24 (Android 7.0)**.
-* **iOS Development (macOS host only):** Xcode 15+ with CocoaPods installed. Minimum supported deployment target is **iOS 14.0**.
+* **iOS Development (macOS host only):** Xcode 15+ with CocoaPods installed. `ios/Podfile` currently sets a **15.5** deployment target for pods.
 * **Node.js & npm (optional):** Node 20+ for executing `markdownlint-cli` and `markdown-link-check`.
 
 ---
@@ -47,7 +47,7 @@ dart format .
 # Static code analysis (enforces zero issues under strict rules)
 flutter analyze
 
-# Run the complete Flutter test suite (110 automated tests)
+# Run the complete Flutter test suite
 flutter test
 
 # Build and test the backend ASP.NET Core proxy
@@ -118,7 +118,7 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every push and 
   2. Sets up Flutter SDK `>=3.47.5` with caching.
   3. Validates formatting (`dart format --output=none --set-exit-if-changed .`).
   4. Runs static analysis (`flutter analyze --fatal-infos`).
-  5. Runs all 110 Flutter unit, widget, and contract tests (`flutter test`).
+  5. Runs the Flutter unit, widget, and contract test suite (`flutter test`).
 * **`dotnet-check` Job (Ubuntu):**
   1. Sets up .NET 10.0 SDK.
   2. Restores and builds `server/NeuroScriptProxy/NeuroScriptProxy.sln`.

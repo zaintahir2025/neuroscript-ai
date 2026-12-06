@@ -111,80 +111,66 @@ void main() {
       expect(await noteRepo.getNoteIdByHash(docHash), equals(noteId));
       expect(await lessonRepo.getLessonsByNoteId(noteId), isEmpty);
     });
-    testWidgets(
-      'M3 UI Workflow: Capture -> Review OCR -> Edit -> Confirm Transcript',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(800, 1200));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgets('M3 UI Workflow: Review OCR -> Edit -> Confirm Transcript', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-        final testApp = ProviderScope(
-          overrides: [
-            appDatabaseProvider.overrideWithValue(db),
-            profileRepositoryProvider.overrideWithValue(profileRepo),
-            noteRepositoryProvider.overrideWithValue(noteRepo),
-          ],
-          child: const MaterialApp(home: CaptureScreen()),
-        );
+      final testApp = ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          profileRepositoryProvider.overrideWithValue(profileRepo),
+          noteRepositoryProvider.overrideWithValue(noteRepo),
+        ],
+        child: const MaterialApp(home: CaptureScreen()),
+      );
 
-        await tester.pumpWidget(testApp);
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(testApp);
+      await tester.pumpAndSettle();
 
-        // Verify Capture UI
-        expect(find.text('Scan Handwritten Note'), findsOneWidget);
-        expect(find.text('Demo: Biology Scan'), findsOneWidget);
+      // Mount OCR review with a transcript supplied by the test fixture.
+      final sampleOcrLines = [
+        const OcrLine(
+          lineNumber: 1,
+          text: 'Photosynthesis occurs inside chloroplasts.',
+        ),
+        const OcrLine(
+          lineNumber: 2,
+          text: 'Chlorophyll pigments absorb blue light.',
+        ),
+      ];
 
-        // Tap sample to simulate burst acquisition
-        await tester.tap(find.text('Demo: Biology Scan'));
-        await tester.pumpAndSettle();
+      final ocrReviewApp = ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          profileRepositoryProvider.overrideWithValue(profileRepo),
+          noteRepositoryProvider.overrideWithValue(noteRepo),
+        ],
+        child: MaterialApp(home: OcrReviewScreen(initialLines: sampleOcrLines)),
+      );
 
-        expect(find.text('Pages\n(1/5)'), findsOneWidget);
-        expect(find.text('Review OCR'), findsOneWidget);
+      await tester.pumpWidget(ocrReviewApp);
+      await tester.pumpAndSettle();
 
-        // Mount OCR Review Screen with sample lines
-        final sampleOcrLines = [
-          const OcrLine(
-            lineNumber: 1,
-            text: 'Photosynthesis occurs inside chloroplasts.',
-          ),
-          const OcrLine(
-            lineNumber: 2,
-            text: 'Chlorophyll pigments absorb blue light.',
-          ),
-        ];
+      // Verify line inspection
+      expect(find.text('2 Numbered Lines Transcribed'), findsOneWidget);
+      expect(find.text('L1'), findsOneWidget);
+      expect(find.text('L2'), findsOneWidget);
 
-        final ocrReviewApp = ProviderScope(
-          overrides: [
-            appDatabaseProvider.overrideWithValue(db),
-            profileRepositoryProvider.overrideWithValue(profileRepo),
-            noteRepositoryProvider.overrideWithValue(noteRepo),
-          ],
-          child: MaterialApp(
-            home: OcrReviewScreen(initialLines: sampleOcrLines),
-          ),
-        );
+      // Confirm and save the transcript without generating a study set.
+      final confirmButton = find.textContaining('Confirm Transcript');
+      expect(confirmButton, findsOneWidget);
 
-        await tester.pumpWidget(ocrReviewApp);
-        await tester.pumpAndSettle();
+      await tester.tap(confirmButton);
+      await tester.pumpAndSettle();
 
-        // Verify line inspection
-        expect(find.text('2 Numbered Lines Transcribed'), findsOneWidget);
-        expect(find.text('L1'), findsOneWidget);
-        expect(find.text('L2'), findsOneWidget);
-
-        // Confirm and save the transcript without generating a study set.
-        final confirmButton = find.textContaining('Confirm Transcript');
-        expect(confirmButton, findsOneWidget);
-
-        await tester.tap(confirmButton);
-        await tester.pumpAndSettle();
-
-        final rawText = sampleOcrLines.map((line) => line.text).join('\n');
-        final savedNoteId = await noteRepo.getNoteIdByHash(
-          DocumentHash.compute(rawText),
-        );
-        expect(savedNoteId, isNotNull);
-        expect(await lessonRepo.getAllLessons(), isEmpty);
-      },
-    );
+      final rawText = sampleOcrLines.map((line) => line.text).join('\n');
+      final savedNoteId = await noteRepo.getNoteIdByHash(
+        DocumentHash.compute(rawText),
+      );
+      expect(savedNoteId, isNotNull);
+      expect(await lessonRepo.getAllLessons(), isEmpty);
+    });
   });
 }

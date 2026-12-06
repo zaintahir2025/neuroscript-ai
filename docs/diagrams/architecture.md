@@ -1,6 +1,6 @@
 # M1–M3 System Architecture
 
-This diagram describes the functionality included in the current app. Future milestone features are not part of the M1–M3 runtime.
+This diagram describes the current M1–M3 app. Future milestone features are not part of this runtime.
 
 ```mermaid
 flowchart TB
@@ -27,4 +27,4 @@ flowchart TB
     Mock -. "M3 demonstration response" .-> UI
 ```
 
-The current proxy does not call a cloud AI provider. The mobile OCR flow stores the confirmed transcript locally and does not request a study lesson. The mock endpoint remains available for proxy integration tests.
+The proxy uses a deterministic mock provider and is not called by the current mobile capture/review flow. The mobile app stores confirmed transcripts locally.

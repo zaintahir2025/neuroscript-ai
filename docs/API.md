@@ -6,7 +6,7 @@ This document specifies the REST API endpoints exposed by the NeuroScript AI bac
 
 ## 1. Overview & Authentication
 
-The proxy gateway provides rate limiting and a stateless API boundary for the M1–M3 Flutter mobile client. Its current lesson endpoint returns deterministic mock data; cloud AI is not part of the current runtime.
+The proxy gateway provides rate limiting and a stateless M3 API scaffold. Its lesson endpoint returns deterministic mock data and is not called by the current Flutter capture/review flow.
 
 * **Base URL:** `http://localhost:5000` (development) or `https://neuroscript.uet.edu.pk` (production).
 * **OpenAPI Specification:** Frozen contract located at [`docs/contracts/proxy-api.openapi.yaml`](contracts/proxy-api.openapi.yaml).
@@ -157,5 +157,5 @@ All non-200 responses return standard RFC 7807 Problem Details objects:
    * The proxy never persists student notes, transcripts, or flashcard contents in any database or file system.
 2. **Metadata Audit Logging:**
    * Audit logs record only: timestamp, masked install ID (e.g. `1a2b...9z8y`), line count, total characters, status code, and latency in milliseconds.
-3. **M3 Provider Scope:**
-   * The current proxy uses a deterministic mock provider and does not call a third-party AI service.
+3. **Mock provider scope:**
+   * The lesson endpoint uses `MockLessonGenerator`; it does not call Gemini or another AI provider. The proxy processes request content in memory and does not persist it.

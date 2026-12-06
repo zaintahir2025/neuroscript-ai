@@ -54,6 +54,7 @@ if (builder.Environment.IsProduction())
     {
         throw new InvalidOperationException("Fatal startup failure: NEUROSCRIPT_PROXY_API_KEY configuration or environment variable is missing in production.");
     }
+
 }
 
 // Register dependencies
@@ -90,7 +91,8 @@ app.MapPost("/api/v1/lessons/generate", async (
     RateLimiter rateLimiter,
     ILessonGenerator generator,
     ILogger<Program> logger,
-    HttpContext httpContext) =>
+    HttpContext httpContext,
+    CancellationToken cancellationToken) =>
 {
     var sw = System.Diagnostics.Stopwatch.StartNew();
 
@@ -185,7 +187,7 @@ app.MapPost("/api/v1/lessons/generate", async (
 
     try
     {
-        var lesson = await generator.GenerateLessonAsync(request);
+        var lesson = await generator.GenerateLessonAsync(request, cancellationToken);
         sw.Stop();
 
         // Privacy-first audit logging: metadata only, never raw notes, titles, or card contents.

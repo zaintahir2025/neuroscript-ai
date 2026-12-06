@@ -3,16 +3,14 @@
 // File: lib/services/install_id_service.dart
 //
 // Description:
-//   Hardware-isolated, persistent installation identifier generator.
-//   Ensures each device has a unique, pseudonymous installation UUID stored
-//   in hardware-backed secure storage. Prevents multiple devices from sharing
-//   a single rate-limit bucket on the cloud proxy.
+//   Pseudonymous installation identifier used by the proxy client for
+//   per-install rate limiting. If secure storage is unavailable, the service
+//   falls back to an in-memory ID that will not survive an app restart.
 //
 // Key Concepts:
 //   - Pseudonymous Device Identity: Generates a UUIDv4 via `package:uuid`
 //     without collecting PII (no email, phone, or hardware serials).
-//   - Secure Persistence: Stores the ID in Android KeyStore / iOS Keychain
-//     via `FlutterSecureStorage` so it survives app restarts.
+//   - Secure Persistence: Attempts to store the ID through `FlutterSecureStorage`.
 // ============================================================================
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -23,7 +21,7 @@ class InstallIdService {
   static String? _cachedMemoryId;
 
   /// Retrieves the existing device install ID or generates a fresh cryptographically
-  /// secure UUID v4, persisting it to hardware-backed secure storage.
+  /// secure UUID v4, attempting to persist it through platform secure storage.
   static Future<String> getOrCreateInstallId({
     FlutterSecureStorage? secureStorage,
   }) async {

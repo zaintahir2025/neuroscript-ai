@@ -1,108 +1,53 @@
-# Privacy Architecture & Security Guarantees
+# Privacy and Security
 
-This document details the data boundaries, local encryption, cloud telemetry policies, and third-party interactions governing the NeuroScript AI platform.
+This page describes the M1–M3 mobile app and its separately runnable ASP.NET Core proxy scaffold.
 
----
+## Mobile app data flow
 
-## 1. Threat Model & Design Principles
+Capture, preprocessing, and OCR run on the device. The app computes a normalized SHA-256 hash and stores the reviewed transcript locally. The current capture/review flow does not submit text, image, or hash to a server. Existing study units are bundled JSON seeds.
 
-University students studying lecture notes frequently transcribe course materials that may contain personal academic reflections or proprietary institutional intellectual property. NeuroScript AI enforces a strict **Zero-Trust, Local-First** data isolation model:
+The separately runnable M3 proxy endpoint accepts note data from API callers, validates it, and returns a deterministic mock lesson. The current app UI does not call this endpoint. Proxy request content is processed in memory and is not persisted by the service.
 
-1. **Local-First Sovereign Storage:** The mobile device is the primary source of truth. All notes, transcripts, lessons, concept maps, and spaced repetition review logs are encrypted at rest.
-2. **Stateless Ephemeral Cloud Processing:** The backend proxy acts solely as an authorized gateway. It processes note text in memory during structured compilation and immediately discards the content once the response is emitted.
-3. **No Ambient Surveillance:** No background telemetry, crash reporters, or third-party advertising SDKs are included in the mobile client or server.
+## On-device database encryption
 
----
+On Android and iOS, `lib/data/database/connection/connection_native.dart`:
 
-## 2. On-Device Storage Architecture
+1. Reads a database key from `FlutterSecureStorage`, or creates 32 random bytes and stores their Base64 representation.
+2. Opens the SQLite database with sqlite3mc in SQLCipher-compatible mode.
+3. Applies the key and checks that `sqlite3mc_version()` returns a value.
+4. Throws `DatabaseEncryptionException` if configuration or verification fails.
 
-### 2.1 Database Encryption (`sqlite3mc`)
+This prevents the app from silently continuing when the configured encryption library is unavailable. It does not establish that every user device has hardware-backed storage; key protection is provided by the platform/plugin implementation. `test/encryption_verification_test.dart` contains automated key and encrypted-file checks. Real-device extraction testing is NOT TESTED YET.
 
-* **Cryptographic Engine:** SQLite3MultipleCiphers (`3.9.1`) operating in SQLCipher-compatible mode.
-* **Cipher Suite:** AES-256 in CBC mode with PBKDF2 HMAC-SHA512 key derivation.
-* **Initialization Pragmas:**
+`AppDatabase.clearAllData()` removes local rows and then deletes the stored database key. Losing that key makes the encrypted database unreadable. Backups and key recovery are not implemented in this scope.
 
-  ```sql
-  PRAGMA cipher = 'sqlcipher';
-  PRAGMA key = '<256-bit-base64-key>';
-  ```
+## Proxy security boundary
 
-* **Fail-Closed Guarantee:**
-  * When opening the database (`lib/data/database/connection/connection_native.dart`), the connection initializes the cipher and verifies the key by querying `sqlite_master`.
-  * If the cipher is inactive or the key is invalid, the operation throws a fatal `DatabaseEncryptionException`, aborting initialization and preventing plaintext file generation.
+The standalone proxy code:
 
-### 2.2 Key Management Lifecycle (`FlutterSecureStorage`)
+- Expects `NEUROSCRIPT_PROXY_API_KEY` in server configuration/environment for lesson requests and uses a fixed-time comparison for the supplied key.
+- Applies a per-install in-memory rolling-window rate limit (default 20 requests per 60 seconds).
+- Limits request body size, line count, and total line characters.
+- Returns structured error responses and logs operational metadata such as masked install ID, profile, counts, status, and elapsed time.
+- Does not contain a database or persistent request-log store. Rate-limit timestamps are held in process memory.
+- Uses `MockLessonGenerator` to return deterministic test/demo lessons.
 
-* **Key Generation:** A cryptographically secure 256-bit random key is generated using `Random.secure()` on first application launch.
-* **Storage Location:**
-  * **Android:** AES-encrypted storage using the Android KeyStore provider (`EncryptedSharedPreferences`).
-  * **iOS:** Hardware-backed Keychain Services with accessibility flag `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`.
-* **Key Isolation:** The master key is never written to regular shared preferences, logs, or unencrypted local files.
+For local Docker use, copy `server/.env.example` to `server/.env` and provide a proxy key. The example file contains a placeholder, not a credential. A deployed service must use independently provisioned secrets and reviewed network settings.
 
-### 2.3 Automated Cryptographic Evidence
+## Data inventory
 
-The encryption implementation is verified by automated integration tests in `test/encryption_verification_test.dart`:
+| Data | Current mobile app | Separate proxy endpoint |
+| --- | --- | --- |
+| Camera/gallery image bytes | Processed locally; not submitted by capture/review UI | Not expected by the endpoint |
+| Confirmed OCR transcript | Saved in local encrypted database | Request body field for callers that use the proxy endpoint; not sent by current app UI |
+| SHA-256 document hash | Saved locally for duplicate detection | Request body field for callers that use the proxy endpoint |
+| Lesson, flashcards, review state | Local database; current scan flow creates no new lesson | Deterministic mock response; not persisted by proxy code |
+| Learner profile | Stored locally | Request field for callers that use the proxy endpoint |
+| Install ID | Stored through `FlutterSecureStorage` when proxy client needs it; memory fallback exists | Used for per-install rate limiting and masked operational logs |
+| Review history | Local database | Not included in the current proxy request |
 
-| Test Name | Verification Method | Result |
-| :--- | :--- | :--- |
-| **Header Inspection** | Inspects the first 16 bytes of the on-disk `.db` file; asserts bytes do **NOT** match the standard plaintext SQLite magic header `SQLite format 3\0`. | **Verified Passing** |
-| **Wrong Key Rejection** | Attempts to reopen an encrypted database file with an altered key; asserts that the operation throws and fails closed. | **Verified Passing** |
-| **Secure Key Generation** | Asserts that `KeyStorageService` creates and retrieves a valid 256-bit base64-encoded key across app launches. | **Verified Passing** |
+## Limits and items not verified
 
----
-
-## 3. Data Transmission & Cloud Boundary
-
-### 3.1 What Leaves the Device and When
-
-Data leaves the user's mobile device **only** when the user explicitly triggers AI lesson generation by tapping "Generate Lesson" on the OCR Review screen.
-
-| Data Item | Transmitted? | Destination | Protocol | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| **Raw Camera Images** | **No** | None (Local only) | N/A | Processed and discarded on-device. |
-| **Confirmed Note Text Lines** | **Yes** (on demand) | Backend Proxy | HTTPS TLS 1.3 | Sent as JSON array for lesson compilation. |
-| **SHA-256 Note Hash** | **Yes** (on demand) | Backend Proxy | HTTPS TLS 1.3 | Included in request body for idempotent validation. |
-| **Active Profile Type** | **Yes** (on demand) | Backend Proxy | HTTPS TLS 1.3 | Tailors lesson chunking (`ADHD`, `Dyslexia`, `Autism`). |
-| **Installation UUID** | **Yes** (on demand) | Backend Proxy | HTTPS TLS 1.3 | Sent via `X-Install-Id` for rate limiting. |
-| **Flashcard Review History** | **No** | None (Local only) | N/A | SRS intervals remain private on-device. |
-
----
-
-## 4. Backend Proxy Server Data Policy
-
-The ASP.NET Core proxy gateway (`server/NeuroScriptProxy/`) adheres to strict data minimization:
-
-1. **Stateless Operations:**
-   * The proxy maintains no database of user notes, study units, or student text.
-   * Note contents exist strictly in volatile RAM for the duration of the HTTP request.
-2. **Anonymous Metadata Audit Logging:**
-   * To monitor rate limits and service health, the proxy writes structured audit logs to an internal SQLite store:
-
-     ```text
-     Timestamp: 2026-11-19T09:30:00Z
-     ClientId: 1a2b...9z8y (Masked Install ID)
-     Profile: Dyslexia
-     LineCount: 15
-     CharCount: 1240
-     Status: 200
-     Latency: 1420ms
-     ```
-
-   * Notice: Student note lines, card questions, answers, and concepts are **never logged**.
-
----
-
-## 5. Third-Party Interactions
-
-The current M1–M3 runtime does not call a third-party AI provider. The ASP.NET Core proxy uses a deterministic mock lesson generator. A future AI integration requires a privacy and data-handling review before activation.
-
----
-
-## 6. Known Security Limitations & Gaps
-
-1. **Keystore Loss on Application Uninstall:**
-   * If a student uninstalls the mobile app, Android KeyStore and iOS Keychain entries for the application are purged by the operating system. Because the database master key is lost, previously stored local encrypted databases cannot be decrypted upon reinstallation.
-2. **Proxy Rate Limiting Scope:**
-   * The proxy's sliding-window token bucket currently operates in-memory (and in local SQLite). In horizontally scaled multi-instance proxy deployments, a shared Redis cache would be required for global rate enforcement.
-3. **Proxy Demo Payload:**
-   * When the learner requests the M3 proxy demo, confirmed text lines leave the device and are processed in memory by the proxy. The current mock provider does not forward them to a third party.
+- Physical-device encryption, keystore/keychain behavior, and proxy network round-trips are NOT TESTED YET.
+- Security testing of a deployed proxy, TLS configuration, backups, key rotation, and multi-instance rate limiting is NOT TESTED YET.
+- OCR text is sensitive learner data. The current mobile flow keeps it on device. A future remote-generation feature would require separate consent and privacy review.

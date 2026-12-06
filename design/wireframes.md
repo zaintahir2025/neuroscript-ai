@@ -1,6 +1,6 @@
 # Screen Wireframes and Interaction Architecture
 
-This document records the screen hierarchy and interaction flows used by NeuroScript AI across mobile, tablet, desktop, and web layouts.
+This document records the screen hierarchy and interaction flows used by NeuroScript AI for the supported Android and iOS mobile layouts.
 
 ---
 
@@ -58,7 +58,7 @@ Supporting sheets include source evidence, recently deleted sets, concept map se
 ### 2.2 Flashcard Review with Line-Level Provenance Sheet
 ```text
 +-------------------------------------------------------+
-| <- Lesson Overview               Card 2 of 5   [TTS]  |
+| <- Lesson Overview               Card 2 of 5   [Audio support planned for a later milestone]  |
 | ===================================================== |
 | Progress: [====                ] 40% Completed        |
 |                                                       |

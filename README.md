@@ -4,10 +4,10 @@
 [![Flutter](https://img.shields.io/badge/Flutter-%3E%3D3.47.5-blue.svg)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-%5E3.13.4-blue.svg)](https://dart.dev)
 [![.NET](https://img.shields.io/badge/.NET-10.0%20LTS-purple.svg)](https://dotnet.microsoft.com)
-[![Tests](https://img.shields.io/badge/Tests-110%20Flutter%20%7C%209%20C%23-brightgreen.svg)](docs/TESTING.md)
+[![Tests](https://img.shields.io/badge/Automated-Test%20Suites-brightgreen.svg)](docs/TESTING.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-NeuroScript AI is an offline-first, privacy-preserving study application engineered for university students with ADHD, Dyslexia, and Autism Spectrum conditions. University lecture notes often cause cognitive overload, scotopic visual fatigue, and executive dysfunction. NeuroScript AI addresses this by transforming photos of handwritten or printed notes into structured, accessible study units—featuring 1-based line provenance, active-recall flashcards scheduled via a 5-box Leitner spaced repetition engine, 2D interactive concept maps, and three dedicated accessibility profiles adhering to WCAG 2.1 AA standards.
+NeuroScript AI is an offline-first study app for university learners who want adjustable reading and study layouts. The current M1–M3 build has ADHD, Dyslexia, and Autism presentation profiles; encrypted local storage; three bundled study units with flashcards and concept maps; Leitner review scheduling; and camera/gallery capture with on-device OCR and transcript editing. Confirmed scans are saved locally as transcripts.
 
 ---
 
@@ -20,7 +20,7 @@ NeuroScript AI is an offline-first, privacy-preserving study application enginee
 | **On-Device OCR & Review** | M1–M3 | **Implemented** | Google ML Kit Text Recognition with 1-based line numbering (`L1`, `L2`, ...) & full editor. |
 | **Encrypted Database** | M1–M3 | **Implemented** | Drift ORM on SQLite with `sqlite3mc` (SQLCipher AES-256 mode), key in `FlutterSecureStorage`. |
 | **Spaced Repetition & Maps** | M1–M3 | **Implemented** | Deterministic 5-box Leitner scheduler, interactive canvas concept map with pinch-to-zoom. |
-| **M3 Proxy** | M3 | **Implemented** | ASP.NET Core rate-limiting gateway returning deterministic mock lesson data. No cloud AI provider is included in the current app. |
+| **M3 Proxy Scaffold** | M3 | **Implemented separately** | ASP.NET Core rate-limiting gateway with deterministic mock response; it is not called by the capture/review UI. |
 
 ---
 
@@ -42,13 +42,14 @@ NeuroScript AI is an offline-first, privacy-preserving study application enginee
 
 ```mermaid
 flowchart LR
-    A["Photo / Gallery"] --> B["Image Preprocessing\n(Dart Isolate)"]
-    B --> C["On-Device OCR\n(Google ML Kit)"]
-    C --> D["Line Review & Edit\n(1-Based Line Transcripts)"]
-    D --> E["Confirmed Transcript\n(SHA-256 Deduplication)"]
-    E --> F["Encrypted SQLite\n(AES-256 sqlite3mc)"]
-    F --> G["Seed Study Sets\n(5-Box Leitner Engine)"]
-    F --> H["Concept Maps\n(Interactive Canvas)"]
+    A["Bundled seed JSON units"] --> B["Encrypted SQLite\n(AES-256 sqlite3mc)"]
+    B --> C["Flashcards & Concept Maps"]
+    C --> D["Leitner Review"]
+    E["Camera / Gallery"] --> F["Image preprocessing\n(Dart isolate)"]
+    F --> G["On-device OCR\n(Google ML Kit)"]
+    G --> H["Editable numbered transcript"]
+    H --> I["Confirm & hash transcript"]
+    I --> B
 ```
 
 ---
@@ -57,17 +58,17 @@ flowchart LR
 
 | Layer | Component | Version | Role & Notes |
 | :--- | :--- | :--- | :--- |
-| **Mobile App** | Flutter SDK | `>=3.47.5` | Cross-platform mobile client (Android API 24+, iOS 14+). |
+| **Mobile App** | Flutter SDK | `>=3.47.5` | Mobile client (Android API 24+, iOS Podfile target 15.5). |
 | **Language** | Dart SDK | `^3.13.4` | Sound null-safe client application logic. |
 | **State & Router** | Riverpod / GoRouter | `3.5.0` / `18.1.4` | Reactive unidirectional data flow and declarative routing. |
 | **Database** | Drift / sqlite3mc | `2.35.4` / `3.9.1` | Encrypted local persistence (`PRAGMA cipher = 'sqlcipher'`). |
-| **Hardware Keystore** | flutter_secure_storage | `11.2.0` | 256-bit AES master key stored in Android KeyStore / iOS Keychain. |
+| **Platform Secure Storage** | flutter_secure_storage | `11.2.0` | Stores the 256-bit database key through the platform secure-storage API; physical hardware backing is NOT TESTED YET. |
 | **OCR Engine** | ML Kit Text Recognition | `1.0.3` | Sole optical character recognition engine (on-device CNN). |
 | **Image Pipeline** | Pure-Dart `image` | `4.13.1` | Bounded resize, grayscale, dynamic contrast, spatial smoothing, deskew. |
 | **Backend Gateway** | ASP.NET Core | `.NET 10 LTS` | Rate-limiting proxy gateway (`server/NeuroScriptProxy/`). |
-| **Lesson Response** | ASP.NET Core proxy | .NET 10 LTS | M3 demo uses a deterministic mock response; cloud AI is outside the current app scope. |
+| **Lesson Response** | ASP.NET Core proxy | .NET 10 LTS | M3 proxy demo uses deterministic mock responses; it is not called by the current mobile flow. |
 
-*For complete details, package dependencies, and future packages, see [docs/TECH_STACK.md](docs/TECH_STACK.md).*
+*For a full explanation and file-by-file index, see [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md). For package details and planned packages, see [docs/TECH_STACK.md](docs/TECH_STACK.md).*
 
 ---
 
@@ -96,20 +97,22 @@ flutter run
 
 ### 2. Run the Backend Proxy Server
 
-```bash
-# Navigate to proxy project
-cd server/NeuroScriptProxy
+Create `server/.env` from the example, then replace its placeholder with a local proxy key:
 
-# Run the ASP.NET Core service
-dotnet run
+```powershell
+Copy-Item server/.env.example server/.env
 ```
 
-The proxy starts listening on `http://localhost:5000` (or `https://localhost:5001`). Verify health at `http://localhost:5000/health`.
+```bash
+docker compose --env-file server/.env -f server/docker-compose.yml up --build
+```
+
+The proxy listens on `http://localhost:5000`. Its endpoint is available for M3 API work and tests; the capture/review UI does not call it.
 
 ### 3. Run Automated Tests
 
 ```bash
-# Run all 110 Flutter unit, widget, and contract tests
+# Run the Flutter unit, widget, and contract test suite
 flutter test
 
 # Run C# backend proxy tests
@@ -118,7 +121,7 @@ dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln
 
 ---
 
-## Current Scope (Milestones M1–M3)
+## Milestone Status
 
 | Milestone | Target | Description | Status | Reference |
 | :--- | :--- | :--- | :--- | :--- |
@@ -126,16 +129,15 @@ dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln
 | **M2** | Month 2 | Encrypted Database (sqlite3mc) & Spaced Repetition | **Completed** | [docs/ROADMAP.md](docs/ROADMAP.md#m2-encrypted-persistence--spaced-repetition) |
 | **M3** | Month 3 | Optical Capture, Isolate Preprocessing & OCR Editor | **Completed** | [docs/ROADMAP.md](docs/ROADMAP.md#m3-optical-capture-preprocessing--transcription-editor) |
 
-Later milestones are not included in the current app runtime. Future technologies are tracked in [docs/TECH_STACK.md](docs/TECH_STACK.md).
+M4 and later milestones remain future project scope. Future technologies are tracked in [docs/TECH_STACK.md](docs/TECH_STACK.md).
 
 ---
 
 ## Privacy & Security Summary
 
 * **Local-First Encrypted Storage:** All student notes, transcripts, lessons, and flashcards are encrypted on disk with AES-256 via `sqlite3mc` in SQLCipher-compatible mode. Verified in `test/encryption_verification_test.dart`.
-* **Hardware-Backed Keystore:** The 256-bit database key is stored in Android KeyStore / iOS Keychain via `flutter_secure_storage`.
-* **Zero Note Persistence on Server:** The ASP.NET Core proxy is stateless regarding user notes. It logs only anonymous operational metadata (install ID hash, line count, status code, latency) to enforce rate limits.
-* **Transcript Confirmation:** Confirmed text is stored locally with a SHA-256 document hash. Lesson generation is not part of the M1–M3 mobile flow.
+* **Platform Secure Storage:** The 256-bit database key is stored through `flutter_secure_storage`; physical hardware backing is NOT TESTED YET.
+* **Transcript Confirmation:** Confirmed text is stored locally with a SHA-256 document hash. The M1–M3 mobile UI does not submit note content to the proxy or generate a study unit from that scan.
 
 *For comprehensive architecture and threat analysis, see [docs/PRIVACY_AND_SECURITY.md](docs/PRIVACY_AND_SECURITY.md).*
 
@@ -156,7 +158,7 @@ NeuroScript AI provides three evidence-informed profiles created from neurodiver
 ## Known Limitations
 
 1. **Hardware OCR Benchmarks:** Automated tests execute in CI and emulators, but physical hardware execution benchmarks across consumer device matrices are **NOT MEASURED YET** ([docs/DEVICE_VERIFICATION_MATRIX.md](docs/DEVICE_VERIFICATION_MATRIX.md)).
-2. **Proxy Demo:** New study sets from scanned notes require the configured M3 proxy; its response is deterministic mock data, not AI generated.
+2. **Scanned-note generation:** The M1–M3 app saves reviewed transcripts only; generated study units from scans are planned for a later milestone.
 3. **Clinical Validation:** Profiles follow published accessibility design principles, but formal psychological efficacy trials are **NOT COMPLETED YET**.
 
 ---
@@ -175,6 +177,7 @@ NeuroScript AI provides three evidence-informed profiles created from neurodiver
 ## Documentation Quick Links
 
 * [Documentation Index](docs/README.md)
+* [Full Project Guide and File Index](docs/PROJECT_GUIDE.md)
 * [System Architecture](docs/ARCHITECTURE.md)
 * [Database Schema & ER Model](docs/DATA_MODEL.md)
 * [Proxy API Specification](docs/API.md)

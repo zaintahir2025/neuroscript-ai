@@ -46,10 +46,10 @@ timeline
   * Implement local relational database with Drift ORM over `sqlite3mc` (SQLite3MultipleCiphers 3.9.1).
   * Enforce SQLCipher-compatible mode (`PRAGMA cipher = 'sqlcipher'`) with fail-closed cryptographic verification.
   * Store 256-bit AES database key securely in Android KeyStore / iOS Keychain via `FlutterSecureStorage`.
-  * Implement deterministic 5-box Leitner spaced repetition scheduler (`lib/services/scheduler_service.dart`).
+  * Implement deterministic 5-box Leitner spaced repetition scheduler (`lib/services/leitner_scheduler.dart`).
   * Implement 2D interactive canvas concept map with pinch-to-zoom gestures.
 * **Demonstration Statement:**
-  * *"The app launches with hardware-backed encryption, loads seed study sets, schedules card reviews with a 5-box Leitner algorithm, and visualizes concepts on a 2D interactive canvas."*
+  * *"The app opens its encrypted local database, loads seed study sets, schedules card reviews with a 5-box Leitner algorithm, and visualizes concepts on a 2D interactive canvas."*
 * **Verification Evidence:**
   * `test/encryption_verification_test.dart` (asserts DB file header is not plaintext and wrong keys fail).
   * `test/cascade_delete_test.dart` (asserts referential integrity and cascading deletes).
@@ -63,63 +63,39 @@ timeline
 * **Goals:**
   * Implement camera viewfinder with rectangular framing guide and multi-page capture counter (up to 5 pages).
   * Implement gallery image picker for importing existing lecture photos.
-  * Build pure-Dart background isolate image preprocessor (`lib/services/image_preprocessor.dart`) performing bounded resizing, continuous grayscale conversion, CLAHE contrast boost, Gaussian spatial smoothing, and projection variance deskew.
+  * Build pure-Dart background-isolate image preprocessor (`lib/services/image_preprocessor.dart`) performing bounded resize, grayscale conversion, contrast adjustment, Gaussian smoothing, and coarse-to-fine horizontal projection tilt estimation with optional deskew. It is not CLAHE.
   * Integrate Google ML Kit Text Recognition (`google_mlkit_text_recognition`) with deterministic 1-based line numbering (`L1`, `L2`, ...).
   * Implement full-screen OCR review editor permitting inline typo corrections, line merging, insertion, and deletion.
-  * Implement SHA-256 document hashing to prevent duplicate lesson compilation.
+  * Implement SHA-256 document hashing to prevent duplicate confirmed transcript storage.
+  * Implement the ASP.NET Core proxy scaffold with authentication, request validation, rate limiting, and a deterministic mock provider. The current mobile capture/review UI does not call it.
+  * **Implementation difference:** The proposal's FR-02 mentions OpenCV/CLAHE/adaptive thresholding; the current code uses the pure-Dart pipeline described above. Comparative OCR results and real-device performance are NOT MEASURED YET.
 * **Demonstration Statement:**
-  * *"The student can photograph up to 5 handwritten pages or import photos from the gallery, watch them preprocess in a background isolate, inspect transcribed text with 1-based line provenance, edit typos, and confirm the transcript."*
+  * *"The student can photograph up to 5 pages or import photos, preprocess them, inspect and edit numbered OCR text, and save the confirmed transcript locally."*
 * **Verification Evidence:**
-  * `test/phase3_widget_test.dart` (18 widget tests verifying capture, gallery, and editor).
+  * `test/phase3_widget_test.dart` (widget tests for capture, gallery, and editor behavior).
   * `test/document_hash_test.dart` (hashing and deduplication tests).
   * Real emulator screenshots captured in `docs/images/`.
 
 ---
 
-## M4: Hybrid AI Synthesis & Grounding Verification
+## M4 — AI Integration and Validation
 
-* **Target Window:** Month 4
-* **Status:** **Planned (not included in the current M1–M3 app)**
-* **Sub-Milestone Breakdown:**
-  * **M4A — Gemini Compiler (Planned):**
-    * Add a Gemini lesson compiler behind the existing M3 ASP.NET Core proxy.
-    * Keep Gemini credentials in server environment variables.
-  * **M4B — Deterministic Grounding Verification Engine (Planned):**
-    * Mathematical citation verification ($G \ge 0.80$) checking that every card answer is factually grounded in cited source note lines.
-  * **M4C — On-Device SLM Offline Fallback (Planned):**
-    * Local quantized language model execution via `llamadart` running GGUF models on-device without cloud dependency.
-* **Demonstration Statement (when implemented):**
-  * *"Confirmed note lines are submitted to the ASP.NET Core proxy over HTTPS; the proxy rate-limits requests, validates keys, calls Gemini, and returns structured lesson JSON validating against the schema."*
-* **What Remains:**
-  * Land M4B on-device lexical grounding engine in `lib/services/grounding_validator.dart`.
-  * Benchmark local GGUF execution on Android NDK via `llamadart` (`docs/TECH_STACK.md`).
+**Status:** Planned; not included in the current M1–M3 runtime.
 
----
+- **M4A: Gemini proxy provider.** Add server-side AI generation behind the M3 proxy. Keep provider credentials in server environment configuration.
+- **M4B: Grounding verification.** Add and measure a source-checking method before presenting generated cards as supported by source lines.
+- **M4C: On-device SLM.** Evaluate a local model runtime and supported model size for offline generation.
 
-## M5: Semantic Embeddings & Cross-Note Synthesis
+## M5 — Accessibility Features and Quality Assurance
 
-* **Target Window:** Month 5
-* **Status:** **Planned**
-* **Goals:**
-  * Integrate on-device sentence embedding model (`all-MiniLM-L6-v2` via ONNX or TFLite).
-  * Generate 384-dimensional dense vectors for individual study units.
-  * Perform cosine similarity clustering to link related lecture notes across semesters.
-  * Build cross-note concept navigation allowing learners to trace ideas spanning multiple lectures.
-* **What Remains:**
-  * Implement on-device vector inference pipeline.
-  * Add vector distance queries to Drift database.
+**Status:** Planned; not included in the current runtime.
 
----
+- Add read-aloud/TTS and Simplify mode as specified by the proposal.
+- Complete the accessibility audit and address findings.
 
-## M6: Assistive Audio (TTS) & Evaluation
+## M6 — Finalisation and Evaluation
 
-* **Target Window:** Month 6
-* **Status:** **Planned**
-* **Goals:**
-  * Integrate Text-to-Speech (TTS) via `flutter_tts` for dyslexia auditory narration with adjustable speech rate.
-  * Administer formal usability evaluation with licensed educational psychologists using the drafted instruments in `docs/evaluation/`.
-  * Conduct semi-structured qualitative interviews with neurodivergent student participants.
-  * Publish final clinical review findings in `docs/EXPERT_REVIEW.md`.
-* **What Remains:**
-  * Implement `flutter_tts` audio playback service and UI controls.
-  * Conduct psychologist evaluations and record feedback.
+**Status:** Planned; not included in the current runtime.
+
+- Complete user acceptance testing, SUS evaluation, final academic documentation, and project handover.
+- Record any psychologist/user evaluation using the prepared instruments. Outcomes remain NOT MEASURED YET until collected.

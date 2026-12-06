@@ -11,8 +11,9 @@
 //   - Relational Schemata:
 //     * UserProfiles: Stores the active neurodivergent profile (ADHD, Dyslexia, Autism).
 //     * SourceNotes: Stores raw OCR transcripts and cryptographic SHA-256 document hashes.
-//     * Lessons: Contains lesson metadata, concept graph JSON, and synthesis source.
-//     * Flashcards: Stores question/answer pairs, source lines, and grounding scores.
+//     * Lessons: Stores study-unit metadata and concept graph JSON.
+//     * Flashcards: Stores question/answer pairs and source lines. Grounding
+//       fields are retained for database compatibility but unused in M1–M3.
 //     * ReviewProgress: Tracks the Leitner spaced repetition box (1-5) and next review dates.
 //   - Referential Integrity: Configured with [KeyAction.cascade] foreign keys so that
 //     deleting a note or lesson automatically cleans up child cards and review metrics,
@@ -29,19 +30,19 @@ class UserProfiles extends Table {
   /// Profile type identifier: 'ADHD', 'Dyslexia', or 'Autism'.
   TextColumn get profileType => text()();
 
-  /// JSON string containing profile-specific fine-tuning (e.g. textScale, speechSpeed).
+  /// Reserved JSON settings slot; currently defaults to an empty object.
   TextColumn get themeSettings => text().withDefault(const Constant('{}'))();
 
   /// Timestamp when the profile was chosen or created.
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
-/// Table storing raw OCR text transcribed from handwritten student lecture notes.
+/// Table storing the transcript confirmed for a source note.
 class SourceNotes extends Table {
   /// Unique identifier (PK) for the source note.
   TextColumn get noteId => text()();
 
-  /// The raw, unformatted OCR text extracted from the handwritten note pages.
+  /// Confirmed transcript text; this may have been edited after OCR.
   TextColumn get rawOcrText => text()();
 
   /// Deterministic SHA-256 hash of normalized note text, used for on-device caching and deduplication.
@@ -54,7 +55,7 @@ class SourceNotes extends Table {
   Set<Column> get primaryKey => {noteId};
 }
 
-/// Table storing structured lessons compiled from source notes.
+/// Table storing structured study units, including the bundled seed lessons.
 class Lessons extends Table {
   /// Unique identifier (PK) for the lesson.
   TextColumn get lessonId => text()();
@@ -69,13 +70,13 @@ class Lessons extends Table {
   /// JSON representation of the visual concept map graph (nodes, edges, and citations).
   TextColumn get conceptMapJson => text()();
 
-  /// Version of the prompt engineering template used for compilation (e.g., 'v1').
+  /// Producer/contract metadata (e.g. 'v1'); it does not indicate AI generation.
   TextColumn get promptVersion => text().withDefault(const Constant('v1'))();
 
-  /// Origin of the lesson content: 'seed', 'mock', 'cloud', or 'device'.
+  /// Content source label; current runtime values include 'seed' and 'mock'.
   TextColumn get source => text().withDefault(const Constant('seed'))();
 
-  /// Timestamp when the lesson was generated and stored.
+  /// Timestamp when the study unit was stored.
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   /// Boolean flag indicating soft deletion, enabling user recovery / undo.
@@ -85,7 +86,7 @@ class Lessons extends Table {
   Set<Column> get primaryKey => {lessonId};
 }
 
-/// Table storing line-grounded study flashcards generated for a lesson.
+/// Table storing question/answer cards belonging to a study unit.
 class Flashcards extends Table {
   /// Unique identifier (PK) for the flashcard.
   TextColumn get cardId => text()();

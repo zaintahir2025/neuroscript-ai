@@ -2,7 +2,7 @@
 
 **Project:** NeuroScript AI  
 **Milestone:** 3  
-**Platforms:** Android (API 24+) & iOS (iOS 14+)  
+**Platforms:** Android (API 24+) & iOS (Podfile target 15.5)
 **Verification Posture:** Honest evaluation status. No dated physical device hardware run logs currently exist in `docs/evidence/`. Capabilities are configured in platform manifests/properties and verified via automated unit and widget test suites. Physical device field testing is scheduled for Milestone 6.
 
 ---
@@ -15,8 +15,8 @@
 | **Photo Gallery Ingestion** | Configured (`READ_MEDIA_IMAGES` / Photo Picker) | Configured (`NSPhotoLibraryUsageDescription`) | **NOT TESTED YET** | Photo picker configured. Multi-image selection tested via mock widgets in CI. Physical hardware testing scheduled for M6. |
 | **On-Device OCR (ML Kit)** | Configured via Google ML Kit Android dependencies | Configured via `Podfile` GoogleMLKit pod bindings | **NOT TESTED YET** | Google ML Kit Latin recognizer integrated. Physical device inference latency NOT MEASURED YET. |
 | **Encrypted Database** | Configured (sqlite3mc SQLCipher-compatible mode) | Configured (sqlite3mc SQLCipher-compatible mode) | **NOT TESTED YET** | AES-256 encryption verified in automated unit tests (`encryption_verification_test.dart`). Physical disk extraction on rooted hardware NOT TESTED YET. |
-| **Per-Device Rate Limiting** | Configured (UUID v4 in `FlutterSecureStorage`) | Configured (UUID v4 in Keychain) | **NOT TESTED YET** | `InstallIdService` logic verified in unit tests. Physical device hardware keystore persistence NOT TESTED YET. |
-| **Network Gateway Security** | Configured (`android.permission.INTERNET`) | Configured (`NSAppTransportSecurity`) | **NOT TESTED YET** | Proxy endpoint and TLS verified via backend test suite. Physical cellular/WiFi gateway round-trip NOT TESTED YET. |
+| **Per-Device Rate Limiting** | Configured (install ID via `FlutterSecureStorage`) | Configured (install ID via secure storage plugin) | **NOT TESTED YET** | Proxy client and server have automated tests. Physical-device persistence and app-to-proxy round-trip NOT TESTED YET. |
+| **Network Gateway Security** | Configured (`android.permission.INTERNET`) | Configured (`NSAppTransportSecurity`) | **NOT TESTED YET** | Proxy has API tests. The current capture/review flow does not call it. Physical cellular/WiFi round-trip NOT TESTED YET. |
 | **Accessibility & Scaling** | Configured (Material 3 high-contrast tokens) | Configured (Dynamic Type scaling) | **NOT TESTED YET** | 1.0x and 2.0x text scaling verified via golden unit tests. Physical device screen reader (TalkBack / VoiceOver) audit NOT TESTED YET. |
 
 ---

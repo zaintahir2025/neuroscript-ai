@@ -1,227 +1,51 @@
-# NeuroScript AI: Local Encrypted Database Architecture
+# Local Database Guide
 
-Comprehensive technical documentation and architectural reference for the local, offline-first persistence layer of **NeuroScript AI**, implemented in accordance with **Milestone 2 (Frontend & Database Initialization)** of the CS-400 Final Year Project proposal.
+This page explains the database used by the current Android/iOS app. The authoritative table definitions are in `tables.dart`; the generated Drift implementation is `database.g.dart`. For the full project flow and all files, see [PROJECT_GUIDE.md](../../../docs/PROJECT_GUIDE.md). For detailed columns and relationships, see [DATA_MODEL.md](../../../docs/DATA_MODEL.md).
 
----
+## What is stored
 
-## 1. Architectural Philosophy & Technology Stack
+The Drift database contains five tables:
 
-NeuroScript AI is engineered from the ground up as a **privacy-first, offline-first** study platform for neurodivergent learners. Students frequently record sensitive, personal handwritten lecture notes and study telemetry. Under no circumstances should raw notes or revision records reside unencrypted on third-party cloud servers or in plaintext on the device filesystem.
+1. `UserProfiles`: selected profile and a JSON settings slot.
+2. `SourceNotes`: confirmed transcript text and a unique SHA-256 hash.
+3. `Lessons`: existing study-unit title, concept-map JSON, source metadata, and soft-delete status.
+4. `Flashcards`: card question/answer and source-line references. Grounding-related columns are legacy compatibility fields, unused by M1–M3.
+5. `ReviewProgress`: Leitner box, interval, due date, last review, and correct-answer streak.
 
-```
-+--------------------------------------------------------------------------+
-|                        Presentation & Riverpod UI                        |
-+--------------------------------------------------------------------------+
-                                    │
-                                    ▼ (Domain Contracts)
-+--------------------------------------------------------------------------+
-|                         Abstract Repositories                            |
-|        (ProfileRepository, NoteRepository, LessonRepository, etc.)       |
-+--------------------------------------------------------------------------+
-                                    │
-                                    ▼ (Type-Safe Dart Operations)
-+--------------------------------------------------------------------------+
-|                        Drift ORM (AppDatabase)                           |
-|             Schema versioning, relational joins, atomic transactions      |
-+--------------------------------------------------------------------------+
-                                    │
-                                    ▼ (Native FFI)
-+--------------------------------------------------------------------------+
-|      sqlite3 with SQLite3MultipleCiphers (SQLCipher-compatible mode)     |
-|      PRAGMA cipher = 'sqlcipher'; PRAGMA key = '<key>';                  |
-|      (Android & iOS Mobile / Tablet Hardware-Backed Keystore)             |
-+--------------------------------------------------------------------------+
-                                    │
-                                    ▼
-+--------------------------------------------------------------------------+
-|                     neuroscript_encrypted.db File                        |
-+--------------------------------------------------------------------------+
-```
+The bundled seed study units populate the local study experience. When a learner confirms an OCR transcript, the app stores the transcript in `SourceNotes`. It does not create a `Lesson` or any flashcards from that transcript in the current scope.
 
-### Core Technologies
-1. **SQLite:** The industry standard, highly reliable, ACID-compliant embedded relational database engine.
-2. **Drift:** A reactive persistence library for Dart and Flutter. Drift translates compile-time table definitions into type-safe queries, eliminating runtime syntax errors and providing compile-time verification for all data operations.
-3. **SQLite3MultipleCiphers (SQLCipher-compatible mode):** Transparent 256-bit AES encryption extension for SQLite. Operates in strict SQLCipher-compatible mode (`PRAGMA cipher = 'sqlcipher'`) encrypting every page of the database file on disk, including data, schema, indexes, and journal files.
+## How encrypted storage opens
 
----
+`database.dart` defines `AppDatabase`, schema version 2, its v1-to-v2 migration (`Lessons.isDeleted`), foreign-key initialization, and `clearAllData()`.
 
-## 2. Relational Database Schema (5 Core Tables)
+On Android and iOS, `connection/connection_native.dart`:
 
-The database schema strictly adheres to **Appendix A** of the *Milestone Execution Plan* and **Section 5.3** of the *Project Proposal*. It comprises five interconnected tables:
+1. Reads the key `neuroscript_master_aes_key` through `FlutterSecureStorage`. If missing, it creates 32 random bytes and stores their Base64 value.
+2. Opens the database file `neuroscript_encrypted.db` in app documents storage.
+3. Configures sqlite3mc with `PRAGMA cipher = 'sqlcipher'` and `PRAGMA key`.
+4. Checks `sqlite3mc_version()` and throws `DatabaseEncryptionException` if encryption setup cannot be verified.
 
-```
-[ UserProfiles ]
-       │
-[ SourceNotes ]
-       │ 1-to-many
-       ▼
-   [ Lessons ]
-       │ 1-to-many
-       ▼
-  [ Flashcards ]
-       │ 1-to-1
-       ▼
-[ ReviewProgress ]
-```
+This is a fail-closed setup: code does not intentionally fall back to a plaintext database if cipher initialization fails. The physical keychain/keystore behavior has not been checked on a handset: **NOT TESTED YET**. Flutter unit tests use `AppDatabase.memory()` and do not represent encrypted on-disk storage.
 
-### 2.1. `UserProfiles` Table
-Stores learner accessibility preferences and the active neurodivergent profile selection.
-* **`id` (INTEGER, Primary Key, Auto-Increment):** Internal surrogate key.
-* **`profileType` (TEXT, Not Null):** Active profile category (`'ADHD'`, `'Dyslexia'`, or `'Autism'`).
-* **`themeSettings` (TEXT, Default `'{}'`):** JSON-encoded object storing learner customizations (e.g. typography scaling factor, text-to-speech speed, sensory toggles).
-* **`createdAt` (DATETIME, Default `currentDateAndTime`):** Timestamp when the profile record was created.
+## Repositories and transactions
 
-### 2.2. `SourceNotes` Table
-Stores the raw, unformatted OCR text transcribed from the student's handwritten lecture notes.
-* **`noteId` (TEXT, Primary Key):** Unique string identifier (e.g., `'note_1730412345678'`).
-* **`rawOcrText` (TEXT, Not Null):** Complete multi-line text extracted from optical note acquisition or manual input.
-* **`documentHash` (TEXT, Not Null, Unique Index):** Deterministic SHA-256 digest of the normalized text.
-  * *Deduplication Role:* If a student re-scans an existing note, the system matches the `documentHash` to instantly reopen the existing lesson rather than recompiling duplicates.
-* **`createdAt` (DATETIME, Default `currentDateAndTime`):** Acquisition timestamp.
+`repository_interfaces.dart` defines interfaces used by screens/providers. `app_repositories.dart` contains Drift-backed implementations:
 
-### 2.3. `Lessons` Table
-Contains structured, multi-modal study units compiled from a source note.
-* **`lessonId` (TEXT, Primary Key):** Unique string identifier (e.g., `'lesson_1730412345678'`).
-* **`noteId` (TEXT, Foreign Key $\rightarrow$ `SourceNotes.noteId`):** References parent source note with **cascading deletion**.
-* **`title` (TEXT, Not Null):** Topic name (e.g., *"Photosynthesis and Cellular Respiration"*).
-* **`conceptMapJson` (TEXT, Not Null):** JSON serialization of the 2D concept graph nodes, directed edges, and relationship labels.
-* **`promptVersion` (TEXT, Default `'v1'`):** Version identifier of the compilation schema template.
-* **`source` (TEXT, Default `'seed'`):** Generator origin (`'seed'`, `'mock'`, `'cloud'`, or `'device'`).
-* **`createdAt` (DATETIME, Default `currentDateAndTime`):** Lesson creation timestamp.
+- `AppProfileRepository` reads and writes the selected profile.
+- `AppNoteRepository` looks up the transcript hash and inserts new confirmed text when it is not already present.
+- `AppLessonRepository` reads/updates seed or existing study units and manages soft deletion. Saving a lesson and its cards/review rows uses a transaction.
+- `AppReviewRepository` loads review items and stores Leitner outcomes.
 
-### 2.4. `Flashcards` Table
-Stores line-grounded active recall study cards synthesized for a lesson.
-* **`cardId` (TEXT, Primary Key):** Unique string identifier (e.g., `'lesson_123_c1'`).
-* **`lessonId` (TEXT, Foreign Key $\rightarrow$ `Lessons.lessonId`):** References parent lesson with **cascading deletion**.
-* **`question` (TEXT, Not Null):** The prompt displayed on the front face of the 3D flip card.
-* **`answer` (TEXT, Not Null):** The explanation revealed on the back face of the card.
-* **`sourceLineReference` (TEXT, Not Null):** JSON array of 1-based source lines in the original lecture note that justify this card (e.g., `"[3, 4]"`).
-* **`groundingScore` (REAL, Nullable) and `verified` (BOOLEAN):** Legacy compatibility columns retained for existing encrypted databases. The M1–M3 runtime does not calculate or populate them.
+`SeedImporter` loads the three bundled JSON files transactionally and checks document hashes so repeating the import does not insert duplicates.
 
-### 2.5. `ReviewProgress` Table
-Tracks Leitner Spaced Repetition System (SRS) state and longitudinal mastery metrics for each card.
-* **`progressId` (INTEGER, Primary Key, Auto-Increment):** Internal tracking key.
-* **`cardId` (TEXT, Foreign Key $\rightarrow$ `Flashcards.cardId`):** References parent card with **cascading deletion**.
-* **`box` (INTEGER, Default `1`):** Current Leitner compartment level (1 through 5).
-* **`spacedRepetitionInterval` (INTEGER, Default `1`):** Current review interval in days (`1`, `3`, `7`, `14`, or `30` days).
-* **`nextReviewDate` (DATETIME, Not Null):** Precise UTC timestamp when this card becomes eligible for daily review.
-* **`lastReviewedAt` (DATETIME, Nullable):** Timestamp of the most recent active recall attempt.
-* **`consecutiveCorrect` (INTEGER, Default `0`):** Streak counter of consecutive "Got it" answers.
+## Deletion and clearing
 
----
+Soft-deleting a lesson sets `isDeleted` so it can be restored. Permanently deleting a lesson relies on foreign-key cascades to remove its cards and review state. Deleting a source note cascades to lessons and their children. `clearAllData()` removes all five tables in a transaction and then deletes the stored database key.
 
-## 3. Referential Integrity & Cascading Deletions
+## Related tests
 
-Relational integrity is enforced at the SQLite engine level via `PRAGMA foreign_keys = ON`. All child relationships define cascading deletions:
-
-```
-SourceNotes (Parent)
-    └── Lessons (onDelete: KeyAction.cascade)
-            └── Flashcards (onDelete: KeyAction.cascade)
-                    └── ReviewProgress (onDelete: KeyAction.cascade)
-```
-
-### Why Cascading Deletion is Essential:
-1. **Zero Data Leakage:** Deleting a lecture note automatically purges all derived lessons, concept graphs, flashcards, and review progress records in a single atomic transaction.
-2. **Orphan Prevention:** Eliminates disconnected records that would otherwise consume storage and skew mastery analytics.
-3. **GDPR / Privacy Compliance:** When a user requests "Delete Note" or "Clear All Study Data", no fragmented user text remains stored in the database.
-
----
-
-## 4. Cryptographic Security & Hardware Key Storage
-
-Native database files (`neuroscript_encrypted.db`) are encrypted at rest using **SQLCipher AES-256 in CBC mode** with PBKDF2 key derivation.
-
-```
-+--------------------------------------------------------------------------+
-| 1. App Launch: FlutterSecureStorage.read(key: 'neuroscript_db_key')       |
-+--------------------------------------------------------------------------+
-                                    │
-                  ┌─────────────────┴─────────────────┐
-                  ▼ (Key exists)                      ▼ (First Run / Key is null)
-       [ Read 256-bit Key ]             [ Random.secure() generates 32 bytes ]
-                  │                                   │
-                  │                     [ FlutterSecureStorage.write(...) ]
-                  │                                   │
-                  └─────────────────┬─────────────────┘
-                                    │
-                                    ▼
-+--------------------------------------------------------------------------+
-| 2. NativeDatabase.createInBackground(...)                                |
-|    setup: (rawDb) => rawDb.execute("PRAGMA key = '$keyBase64';");         |
-+--------------------------------------------------------------------------+
-                                    │
-                                    ▼
-+--------------------------------------------------------------------------+
-| 3. SQLite Engine Validates Key & Decrypts Database Pages Transparently   |
-+--------------------------------------------------------------------------+
-```
-
-### Key Management Rules:
-* **No Hardcoded Keys:** Encryption keys are never compiled into the APK, source code, or configuration files.
-* **Hardware-Backed Keystores:** The key is persisted using `FlutterSecureStorage` (backed by Android Keystore on Android and iOS Keychain on iOS).
-* **Disk Extraction Immunity:** If a bad actor extracts the `.db` file via Android Debug Bridge (`adb backup` / root access), opening the file in SQLite tools yields: `Error: file is encrypted or is not a database`.
-
----
-
-## 5. Mobile Native Database Connection
-
-The application targets mobile platforms (Android and iOS). Database connection initialization is encapsulated in `lib/data/database/connection/`:
-
-* **`connection.dart`:** Canonical connection export.
-* **`connection_native.dart`:** Instantiates `NativeDatabase.createInBackground` targeting `neuroscript_encrypted.db` in the application documents directory, executing `PRAGMA cipher = 'sqlcipher'` followed by `PRAGMA key = '$keyBase64'`. Ensures fail-closed validation (`SELECT sqlite3mc_version();`) and enables foreign keys (`PRAGMA foreign_keys = ON;`).
-
----
-
-## 6. Repository Pattern & Clean Architecture
-
-The database layer adheres to the **Dependency Inversion Principle (DIP)**. UI screens and Riverpod state controllers never import Drift or execute SQL queries directly.
-
-```
-Presentation Layer (UI Screens & Widgets)
-          │
-          ▼
-Riverpod Providers (allLessonsProvider, schedulerMetricsProvider)
-          │
-          ▼
-Domain Repository Interfaces (LessonRepository, NoteRepository, ReviewRepository)
-          │
-          ▼
-Concrete Implementations (AppLessonRepository, AppNoteRepository, AppReviewRepository)
-          │
-          ▼
-Drift ORM & SQLCipher Engine (AppDatabase)
-```
-
-### Benefits:
-* **Testability:** Automated widget tests substitute the persistent database with `AppDatabase.memory()` in seconds without writing to disk.
-* **Maintenance:** Schema modifications or SQL optimizations remain isolated within `lib/data/repositories/` without cascading changes into presentation widgets.
-
----
-
-## 7. Atomic Transactions & Idempotent Seeding
-
-### Transactional Guarantees
-Multi-step database updates are wrapped in `db.transaction(() async { ... })`:
-* **Lesson Import:** Saving a note, lesson, flashcard set, and initial review progress records executes atomically. If an exception occurs on card 5 of 10, the entire transaction rolls back, preventing corrupt partial lessons.
-* **Clear All Data:** Purging learner history executes across all five tables within an atomic transaction.
-
-### Idempotent Seed Loader
-On cold-start, `SeedImporter` inspects `assets/seed/*.json`. Before inserting, it verifies whether a record with the computed `DocumentHash` already exists in `SourceNotes`. If found, insertion is safely bypassed, guaranteeing zero duplicate lessons across repeated application launches.
-
----
-
-## 8. Verification & Test Suite
-
-The database layer is verified by dedicated automated tests in the `/test` directory:
-
-| Test Suite | File | Focus Areas Verified |
-| :--- | :--- | :--- |
-| **Repository CRUD & Cascades** | `test/repository_test.dart` | Note creation, document hash lookup, unique constraint enforcement, duplicate deduplication, lesson retrieval, review answer updates, soft delete/recovery, and foreign key cascade deletion of flashcards and progress records. |
-| **Schema Migration Scaffold** | `test/migration_test.dart` | Verifies `schemaVersion == 2` and confirms migration scaffold handles table creation and column addition (`isDeleted`) cleanly. |
-| **Cryptographic Encryption** | `test/encryption_verification_test.dart` | Hardware key acquisition via `FlutterSecureStorage`, 256-bit AES generation, fail-fast `DatabaseEncryptionException`, and PRAGMA key disk verification. |
-| **Cryptographic Hashing** | `test/document_hash_test.dart` | Normalization invariance (case, whitespace, line endings) and deterministic SHA-256 output. |
-| **Idempotent Seed Seeding** | `test/seed_importer_test.dart` | Verifies transactional seed loading and tests that duplicate runs produce zero duplicated database rows. |
-| **Spaced Repetition Scheduler** | `test/scheduler_test.dart` | 15 test scenarios verifying Leitner interval progression (1 $\rightarrow$ 3 $\rightarrow$ 7 $\rightarrow$ 14 $\rightarrow$ 30 days), Box 1 resets, and ADHD 5-card queue capping. |
-
-All database tests execute against isolated in-memory instances (`AppDatabase.memory()`), passing with 100% green status in under 4 seconds.
+- `test/encryption_verification_test.dart`: encryption setup and fail-closed behavior.
+- `test/cascade_delete_test.dart`: foreign-key configuration and cascades.
+- `test/migration_test.dart`: schema upgrade behavior.
+- `test/repository_test.dart`: repository reads and writes.
+- `test/seed_importer_test.dart`: import and repeat-import behavior.

@@ -9,9 +9,8 @@
 // Key Concepts:
 //   - DocumentHash Normalization: Converts to lowercase, trims lines, collapses
 //     intra-line whitespace, removes empty lines, and joins with '\n'.
-//   - Deduplication & Cache Lookup: Enables the local database and generation router
-//     to determine if a scanned note has already been processed without re-querying
-//     the cloud AI, guaranteeing zero duplicate entries and instant cache retrieval.
+//   - Deduplication: Enables the local database to recognize duplicate confirmed
+//     transcripts before storing them again.
 // ============================================================================
 
 import 'dart:convert';

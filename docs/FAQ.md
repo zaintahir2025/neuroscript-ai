@@ -8,11 +8,11 @@ This document answers common architectural, privacy, clinical, and operational q
 
 ### Why does the app process notes on-device?
 
-The M1–M3 app performs image preprocessing and OCR on-device, stores study data in its encrypted database, and runs review scheduling locally. Camera images and gallery images are not sent to the proxy.
+The app performs image preprocessing and OCR on-device, stores study data in its encrypted database, and runs review scheduling locally. Camera/gallery images and confirmed transcript text are not sent to a remote service by the current app flow.
 
 ### What does the ASP.NET Core proxy do in the current app?
 
-The M3 proxy authenticates and rate-limits requests. Its mock endpoint is exercised separately by API tests and does not call Gemini or another AI provider. The M1–M3 mobile capture flow does not submit notes to it.
+The M3 proxy scaffold authenticates and rate-limits lesson requests and returns deterministic mock lessons. It is exercised separately; the mobile capture/review flow does not call it.
 
 ### Why did you migrate from sqlcipher_flutter_libs to sqlite3mc?
 
@@ -24,15 +24,15 @@ The M3 proxy authenticates and rate-limits requests. Its mock endpoint is exerci
 
 ### What is stored on my mobile device?
 
-All raw note transcripts, SHA-256 document hashes, lesson titles, concept map graphs, flashcards, and spaced repetition review metrics are stored in a local SQLite database encrypted with 256-bit AES via `sqlite3mc`. The database encryption key is kept in hardware-backed keystores (`FlutterSecureStorage`).
+Confirmed note transcripts, SHA-256 document hashes, study-unit data, flashcards, and review metrics are stored in a local SQLite database encrypted with sqlite3mc in SQLCipher-compatible mode. The database key is managed through `FlutterSecureStorage`; physical hardware backing is NOT TESTED YET.
 
 ### What leaves my phone and goes to the server?
 
-The M1–M3 mobile capture flow keeps confirmed transcript text on the device. Raw camera photos, gallery images, and Leitner review intervals also remain on your device.
+Confirmed transcript text, raw camera/gallery photos, and Leitner review intervals stay on the device. The current app does not send them to a server.
 
 ### Does Google train foundational models on my lecture notes?
 
-The current M1–M3 runtime does not send note lines to Google. The M3 proxy returns mock lesson data. Any future external AI integration will need a separate privacy review before it is enabled.
+The current app does not send lecture notes to Google. The M3 proxy uses a deterministic mock provider and does not call Gemini. Any future AI feature would need its own privacy review before use.
 
 ---
 
@@ -42,13 +42,13 @@ The current M1–M3 runtime does not send note lines to Google. The M3 proxy ret
 
 **No.** NeuroScript AI does not diagnose ADHD, Dyslexia, or Autism Spectrum conditions. The three profiles are visual, sensory, and pacing accommodations built upon published accessibility literature (e.g. W3C WCAG 2.1 AA and British Dyslexia Association guidelines). Learners are free to select whichever profile feels most comfortable.
 
-### Why are ADHD study sessions capped at 5 cards?
+### Why does the ADHD profile use a five-card queue cap?
 
-Learners with ADHD frequently experience executive dysfunction and dopamine fatigue when facing large, open-ended study decks. By hard-capping sessions at 5 cards, the learner achieves immediate task completion, receives positive visual reinforcement, and avoids task paralysis.
+The app's queue builder uses five cards for the ADHD profile and ten by default for the other profiles. This is an app design choice; its effect on study outcomes is NOT MEASURED YET. The profiles are optional presentation/pacing choices, not diagnoses.
 
 ### How does the Dyslexia profile help with reading?
 
-The Dyslexia profile replaces stark white backgrounds (`#FFFFFF`) with a warm, anti-glare cream tone (`#FBF8EE`), which mitigates scotopic visual sensitivity (Meares-Irlen syndrome). Furthermore, it increases letter tracking (+0.6) and relaxes line height (1.6) using dark charcoal text (`#2B2D42`) to prevent visual crowding.
+The Dyslexia profile uses a warm cream background (`#FBF8EE`), dark charcoal text (`#2B2D42`), and profile-specific text spacing. These are adjustable presentation choices; the app does not claim a medical effect.
 
 ---
 
@@ -56,15 +56,15 @@ The Dyslexia profile replaces stark white backgrounds (`#FFFFFF`) with a warm, a
 
 ### Can I use the app completely offline?
 
-**Yes for existing sets; partially for new sets:**
+**Yes for the bundled study units and saved local data.** The app can also scan and store a confirmed transcript offline.
 
 * **Offline Capabilities:** You can open your library, study existing flashcards, flip cards, advance through Leitner boxes, explore concept maps, and adjust settings with zero internet connectivity.
-* **M3 Demo Requirement:** Requesting a demo study set from reviewed note lines requires reaching the backend proxy. The current runtime does not generate lessons offline.
+* **Scanned-note study units:** Creating flashcards or concept maps from a new scan is planned for a later milestone. M1–M3 confirms and saves the transcript only.
 
 ### What happens if I uninstall the app?
 
-Because the 256-bit encryption key is stored in the operating system's secure keystore (KeyStore / Keychain), uninstalling the application purges the key. If you reinstall the app, a new encrypted database will be created. Previously unbacked-up encrypted databases cannot be recovered.
+The app stores its database key through FlutterSecureStorage and the platform secure-storage facilities. Exact uninstall and recovery behavior can depend on platform settings and is NOT TESTED YET on physical devices. If the key is removed, an existing encrypted database cannot be opened.
 
 ### How accurate is the OCR on messy handwriting?
 
-Google ML Kit provides deep convolutional feature extraction on Latin script. However, optical accuracy varies with penmanship clarity, ink contrast, and camera lighting. NeuroScript AI provides an **Interactive Line Review Screen** specifically so you can review, edit typos, merge lines, and confirm text before flashcards are generated.
+Google ML Kit recognizes Latin text on-device, but OCR accuracy varies with handwriting, focus, and lighting. Real handwriting CER/WER measurements are NOT MEASURED YET. The line review screen lets you correct the transcript before saving it. The current app does not generate flashcards from that scan.

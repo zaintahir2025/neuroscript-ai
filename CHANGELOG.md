@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### Backend Proxy Gateway (.NET 10 LTS)
 
 * **.NET 10 LTS Upgrade:** Upgraded backend proxy project, Dockerfile, and CI workflow to .NET 10.0 LTS.
-* **Gemini Cloud Compiler (M4A):** Implemented `GeminiLessonGenerator` calling Google Gemini API in a closed-book manner. Model name is loaded from configuration; API key is strictly read from environment variables (`GEMINI_API_KEY`).
+* **Gemini Cloud Compiler (M4A, historical prototype):** A Gemini proxy provider was prototyped in this release and has since been removed from the current M1–M3 worktree. M4 remains planned in the project roadmap.
 * **Startup & Security Hardening:** Service fails startup in production if keys are missing. Enforced HTTPS redirection, HSTS, and restricted CORS origins (never `AllowAnyOrigin`).
 * **Rate Limiting & Problem Details:** Enforced 20 req/min sliding-window token bucket returning RFC 7807 `application/problem+json` and `Retry-After` headers.
 

@@ -1,6 +1,6 @@
 # NeuroScript AI Student User Guide
 
-Welcome to NeuroScript AI! This plain-language walkthrough is designed for university students. It explains how to turn your handwritten or printed lecture notes into clear, grounded flashcards and interactive concept maps tailored to your learning style.
+Welcome to NeuroScript AI! This guide explains the current M1–M3 features: profile-based presentation, offline study using bundled study units, flashcard review, concept maps, and on-device note capture/OCR transcript review.
 
 ---
 
@@ -11,7 +11,7 @@ When you first launch NeuroScript AI, you will see the welcome screen outlining 
 ![NeuroScript AI Onboarding Screen](images/onboarding.png)
 
 * Tap **Get Started** at the bottom of the screen to proceed to profile setup.
-* All your notes stay encrypted on your phone by default.
+* The app stores confirmed OCR transcripts in its encrypted on-device database.
 
 ---
 
@@ -56,20 +56,21 @@ Ready to add your own lecture notes? You can photograph handwritten pages direct
 
 ## 5. Reviewing & Editing Transcribed Text
 
-Before creating flashcards, NeuroScript AI lets you inspect and edit the text extracted from your notes.
+When you scan notes, NeuroScript AI lets you inspect and edit the text extracted from the images.
 
 ![OCR Line Review Screen](images/ocr_review.png)
 
-* **Line Numbers (`L1`, `L2`, ...):** Every line of text is assigned a permanent number so future flashcards can cite the exact line back to your notes.
+* **Line Numbers (`L1`, `L2`, ...):** Each recognized line gets a number while you review the transcript.
 * **Inline Editing:** Tap any line to correct a typo or misspelling.
-* **Merge & Reorder:** Merge lines that were split across pages or delete stray handwriting marks.
-* **Generate Lesson:** When you are satisfied with the text, tap **Generate Lesson**. Your phone securely compiles the notes into a structured study set.
+* **Merge & Reorder:** Merge split lines, change their order, add missing text, or delete recognition mistakes.
+* **Confirm Transcript:** Tap **Confirm Transcript** to save the reviewed text and duplicate-detection hash in the encrypted local database.
+* **Current scope:** The M1–M3 app saves scanned notes as transcripts. It does not generate flashcards or concept maps from a new scan.
 
 ---
 
 ## 6. Lesson Overview & Dual Study Paths
 
-Once generated, your lesson opens in the Lesson Overview screen, offering two paths to learn:
+The current Library includes three bundled study units for trying the study features. Opening one shows its study content and two learning paths:
 
 ![Lesson Overview Screen](images/lesson_overview.png)
 
@@ -90,7 +91,7 @@ Active recall is proven to strengthen long-term memory. NeuroScript AI organizes
 * **Rate Your Recall:**
   * **Incorrect / Hard (Red):** The card returns to **Box 1** to be reviewed again tomorrow.
   * **Correct / Mastered (Green):** The card moves up a box (Box 1 $\to$ 2 $\to$ 3 $\to$ 4 $\to$ 5). Higher boxes are reviewed less frequently (e.g., after 3, 7, 14, or 30 days).
-* **ADHD Micro-Sessions:** If you are using the ADHD profile, your session automatically celebrates completion after 5 cards!
+* **ADHD Queue Cap:** The ADHD profile's daily queue is capped at five cards. This is an app setting; its effect on learning is NOT MEASURED YET.
 
 ---
 

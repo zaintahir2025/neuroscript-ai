@@ -1,101 +1,51 @@
-# Automated Testing Strategy & Verification Report
+# Automated Testing Guide
 
-This document details the test suites, verification methodologies, automated test counts, and reproduction commands for NeuroScript AI.
+The Flutter and ASP.NET Core test suites cover different parts of the project. Flutter tests run with `flutter test`; they use in-memory databases, mock HTTP clients, or fake OCR recognizers where needed. They do not replace physical-device checks.
 
----
-
-## 1. Zero Hallucination Testing Policy
-
-All test counts, assertion thresholds, and verification metrics documented here originate directly from executable code and automated CI test runs.
-
-* Total Passing Flutter Tests: **110 tests**
-* Total Passing Backend Proxy Tests: **9 tests**
-* Physical hardware execution and clinical trials are marked **NOT TESTED YET** until empirical logs are collected.
-
----
-
-## 2. Test Catalog & Scope
-
-```mermaid
-pie title Automated Test Distribution (119 Total)
-    "Widget & Golden Tests" : 50
-    "End-to-End Pipeline & Journeys" : 28
-    "Database & Encryption" : 17
-    "Backend Proxy & Rate Limiter" : 9
-    "OCR Error Metrics & Deduplication" : 11
-    "Contracts & Schema" : 4
-```
-
-### 2.1 Mobile Application Suites (`test/`)
-
-| Test File | Test Category | Passing Tests | Primary Capabilities Verified |
-| :--- | :--- | :--- | :--- |
-| `encryption_verification_test.dart` | Cryptography & Security | 5 | Verifies database magic header is not `"SQLite format 3\0"`; verifies fail-closed rejection on invalid key; verifies 256-bit key storage in hardware keystore. |
-| `cascade_delete_test.dart` | Database & Integrity | 5 | Verifies SQLite `PRAGMA foreign_keys = ON`; asserts deleting a `SourceNote` cascades down through `Lessons`, `Flashcards`, and `ReviewProgress`. |
-| `document_hash_test.dart` | Algorithm & Deduplication | 4 | Verifies deterministic SHA-256 document hashing with whitespace and case normalization to detect duplicate scans. |
-| `migration_test.dart` | Database Schema | 3 | Verifies schema upgrades, column additions, and data preservation across Drift migrations. |
-| `seed_contract_test.dart` | Data Contracts | 3 | Asserts that all bundled seed JSON units validate strictly against `docs/contracts/lesson.schema.json`. |
-| `theme_wcag_test.dart` | Accessibility Standards | 5 | Evaluates W3C Relative Luminance formula; asserts $\ge 4.5:1$ contrast for text and $\ge 3.0:1$ for UI elements across ADHD, Dyslexia, and Autism profiles. |
-| `golden_test.dart` | UI Layout & Scaling | 18 | Renders all primary screens at $1.0\times$ and $2.0\times$ text scale factors; asserts zero `RenderFlex` overflow errors. |
-| `ocr_benchmark_test.dart` | Transcription Metrics | 7 | Unit tests Levenshtein-based Character Error Rate (CER) and Word Error Rate (WER) mathematical calculation functions. |
-| `phase3_widget_test.dart` | Widget Interaction | 18 | Tests viewfinder framing guides, multi-page page counters, gallery picker triggers, and line-editing actions. |
-| `journey_test.dart` & `m3_complete_pipeline_test.dart` | End-to-End Journeys | 28 | Simulates complete flows: onboarding $\to$ profile choice $\to$ OCR line review $\to$ lesson compilation $\to$ Leitner review advancement. |
-| `widget_test.dart` | Presentation Layer | 14 | Verifies individual screens (Splash, Library, Concept Map, Flashcard Review, Settings) render correctly with expected widgets. |
-| **Subtotal** | | **110** | **All 110 Flutter tests passing** |
-
----
-
-### 2.2 Backend Proxy Test Suite (`server/NeuroScriptProxy.Tests/`)
-
-| Test File | Test Category | Passing Tests | Primary Capabilities Verified |
-| :--- | :--- | :--- | :--- |
-| `RateLimiterTests.cs` | Rate Limiting | 4 | Tests sliding-window token bucket enforcement; verifies allowance up to limit, rejection on excess, and reset after 60 seconds. |
-| `ProxyEndpointTests.cs` | REST API Integration | 5 | Tests `GET /health`; verifies `X-Api-Key` constant-time verification; tests 401 unauthorized rejection; verifies 413 rejection when line count exceeds 200 lines. |
-| **Subtotal** | | **9** | **All 9 xUnit tests passing** |
-
----
-
-## 3. What is NOT Tested Yet
-
-In strict accordance with the project's zero-hallucination rules:
-
-1. **Physical Handset Hardware Verification:**
-   * Automated tests currently execute in headless Android emulators and Linux CI runners. Physical testing on specific retail Android and iOS handsets is tracked as **NOT TESTED YET** in [docs/DEVICE_VERIFICATION_MATRIX.md](DEVICE_VERIFICATION_MATRIX.md).
-2. **Real-World Handwriting CER/WER Benchmarks:**
-   * CER/WER calculation math is verified in unit tests, but large-scale empirical OCR benchmarks on physical student handwriting across varied penmanship styles are **NOT MEASURED YET**.
-3. **Clinical Efficacy Trials:**
-   * Neurodivergent usability feedback is undergoing formal review by licensed educational psychologists; clinical results are **NOT MEASURED YET** ([docs/EXPERT_REVIEW.md](EXPERT_REVIEW.md)).
-
----
-
-## 4. How to Reproduce All Test Results
-
-### 4.1 Reproduce Flutter Suite
+## Run checks
 
 ```bash
-# Ensure dependencies and generated code are current
-flutter pub get
-dart run build_runner build --delete-conflicting-outputs
-
-# Execute all tests with full reporting
+flutter analyze
 flutter test
-```
 
-Expected output:
-
-```text
-00:13 +110: All tests passed!
-```
-
-### 4.2 Reproduce Backend Proxy Suite
-
-```bash
-# Run xUnit test project
+dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln
 dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln
 ```
 
-Expected output:
+Use the command output from the run being reported as evidence for a pass/fail result. Test totals are NOT VERIFIED YET for the current worktree.
 
-```text
-Passed!  - Failed: 0, Passed: 9, Skipped: 0, Total: 9
-```
+## Flutter test files
+
+| File | Main coverage |
+| --- | --- |
+| `test/widget_test.dart` | Main screen smoke and interaction checks. |
+| `test/golden_test.dart` | Screen layout at standard and larger text scales. |
+| `test/theme_wcag_test.dart` | Palette contrast calculations for supported profiles. |
+| `test/scheduler_test.dart` | Leitner transitions, review queue, and metrics. |
+| `test/repository_test.dart` | Drift-backed repository operations. |
+| `test/encryption_verification_test.dart` | Secure key retrieval and encrypted-database fail-closed checks. |
+| `test/cascade_delete_test.dart` | Foreign-key constraints and deletion cascades. |
+| `test/migration_test.dart` | Schema version and migration behavior. |
+| `test/document_hash_test.dart` | Text normalization and duplicate hash behavior. |
+| `test/seed_contract_test.dart` | Seed JSON contract checks. |
+| `test/seed_importer_test.dart` | Seed import behavior and repeat-import handling. |
+| `test/ocr_benchmark_test.dart` | CER/WER calculation functions only; it does not measure actual handwriting recognition accuracy. |
+| `test/phase3_ocr_test.dart` | Preprocessing and OCR orchestration with controlled recognizer results. |
+| `test/phase3_widget_test.dart` | Capture/gallery and OCR review UI interactions. |
+| `test/phase3_proxy_test.dart` | Dart proxy HTTP client requests and error responses using a test client. |
+| `test/m3_complete_pipeline_test.dart` | M3 OCR review and local transcript storage behavior. |
+| `test/router_guard_test.dart` | Route redirects before/after profile selection. |
+| `test/journey_test.dart` | Combined onboarding and existing offline study journey. |
+| `integration_test/app_journey_test.dart` | Device/emulator integration-test entry point. |
+
+## ASP.NET Core tests
+
+- `server/NeuroScriptProxy.Tests/RateLimiterTests.cs` checks the in-memory rolling-window limit.
+- `server/NeuroScriptProxy.Tests/ProxyEndpointTests.cs` checks endpoint responses, authentication, and payload validation with an in-memory ASP.NET Core host.
+
+## Not measured or not tested
+
+- Physical-device camera/OCR speed and handwriting CER/WER: **NOT MEASURED YET**.
+- Physical Android/iOS keychain or keystore behavior: **NOT TESTED YET**.
+- Production proxy deployment, TLS configuration, secret rotation, and multi-instance rate limits: **NOT TESTED YET**.
+- Clinical and educational outcomes: **NOT MEASURED YET**.

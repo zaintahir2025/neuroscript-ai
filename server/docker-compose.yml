@@ -10,7 +10,7 @@ services:
       - "5000:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - NEUROSCRIPT_PROXY_API_KEY=neuroscript-dev-api-key-2026
+      - NEUROSCRIPT_PROXY_API_KEY=${NEUROSCRIPT_PROXY_API_KEY:?Set NEUROSCRIPT_PROXY_API_KEY in server/.env}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]

@@ -4,16 +4,17 @@
 //
 // Description:
 //   Pure-Dart image enhancement and preprocessing pipeline (FR-02).
-//   Executes inside a background isolate via [compute] to maintain 60fps UI responsiveness.
+//   Runs image transformations away from the main UI isolate via [compute].
 //
 // Processing Stages:
 //   1. Resize: Scales high-resolution camera captures to standard max 1600px dimension.
 //   2. Grayscale Conversion: Eliminates chrominance noise and isolates ink luminance.
 //   3. Global Contrast Boost: Increases contrast to help separate ink from paper.
 //   4. Gaussian Smoothing: Softens some camera noise and paper texture.
-//   5. Skew Estimation & Deskew: Radon projection variance search across [-15.0°, +15.0°]
-//      with automatic rotation correction.
-//   6. Optional Global Thresholding: Converts pixels to bilevel black/white if requested.
+//   5. Skew Estimation & Deskew: Coarse-to-fine horizontal projection search
+//      estimates tilt in [-15.0°, +15.0°] before optional rotation.
+//   6. Optional Global Thresholding: Uses a simple average-luminance threshold
+//      to convert pixels to black/white when requested.
 // ============================================================================
 
 import 'dart:math' as math;
@@ -30,8 +31,7 @@ class PreprocessingOptions {
     this.contrastBoost = 1.35,
   });
 
-  /// Whether to hard-binarize into black/white (useful for legacy bilevel OCR),
-  /// or preserve anti-aliased grayscale strokes (recommended for ML Kit deep vision).
+  /// Whether to convert the processed image to black/white. Off by default.
   final bool binarize;
 
   /// Whether to automatically rotate the image if non-zero skew is detected.
@@ -144,7 +144,7 @@ class ImagePreprocessor {
       wasRotated = true;
     }
 
-    // 8. Optional adaptive binarization (Otsu-style luminance split)
+    // 8. Optional global binarization using an average-luminance threshold
     if (options.binarize) {
       var totalLuminance = 0;
       final pixelCount = finalImage.width * finalImage.height;
@@ -194,7 +194,7 @@ class ImagePreprocessor {
   /// Employs a fast two-pass coarse-to-fine Radon projection search:
   ///   1. Coarse sweep: -15.0° to +15.0° in 2.5° increments (13 evaluations).
   ///   2. Fine sweep: around best coarse angle in 0.5° increments (9 evaluations).
-  /// Completes in < 40 ms within the background isolate without blocking the UI thread.
+  /// Runtime performance depends on image size and device; it is NOT MEASURED YET.
   static double _estimateSkewAngle(img.Image image) {
     if (image.width < 50 || image.height < 50) return 0.0;
 

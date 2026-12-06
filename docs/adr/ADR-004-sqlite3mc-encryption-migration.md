@@ -9,15 +9,15 @@ Accepted
 ## Context
 NeuroScript AI is architected around strict privacy preservation (Rule 1: "Student lecture notes and personal flashcards never leave the device unencrypted"). In earlier prototypes, the project depended on `sqlcipher_flutter_libs ^0.7.0+eol`. This dependency is explicitly marked End-Of-Life (EOL), unmaintained, and silently functioned as an unencrypted plaintext no-op on modern SQLite binaries.
 
-To deliver verifiable cryptographic assurance and protect student data against local file extraction, forensic inspection, and unauthorized backup extraction, the encryption layer required complete architectural remediation.
+To make encrypted database setup fail closed and avoid an unencrypted SQLite fallback, the database encryption layer was changed. Physical-device resistance to file extraction or forensic inspection is NOT TESTED YET.
 
 ## Decision
 We removed `sqlcipher_flutter_libs` and migrated to **`sqlite3` (3.x)** combined with **SQLite3MultipleCiphers (`sqlite3mc`)** and fail-closed cryptographic runtime enforcement.
 
 Key architectural implementation details:
-1. **Hardware-Backed Key Generation**:
+1. **Key Generation and Platform Storage**:
    - Generates a 256-bit AES encryption key using `Random.secure()`.
-   - Stores and retrieves the master key via `FlutterSecureStorage` (hardware KeyStore on Android, Keychain on iOS/macOS).
+   - Stores and retrieves the master key via `FlutterSecureStorage`, using Android/iOS platform secure-storage facilities. Hardware backing on physical devices is NOT TESTED YET.
 2. **Fail-Closed Cipher Verification & SQLCipher Mode**:
    - Upon opening an encrypted connection, the database executes `PRAGMA cipher = 'sqlcipher';` to configure SQLCipher-compatible mode in `sqlite3mc`, followed by `PRAGMA key = '<256-bit-key>';`, and queries `SELECT sqlite3mc_version();`.
    - If `sqlite3mc` is missing, inactive, or fails to initialize, the factory **fails closed** by throwing a strongly typed `DatabaseEncryptionException`. Unencrypted fallback is strictly prohibited in production and release builds.
@@ -32,13 +32,13 @@ Key architectural implementation details:
 ## Consequences
 
 ### Positive
-- **True AES-256 On-Disk Encryption**: Database files cannot be read with standard SQLite viewers or forensic extraction tools without the hardware-stored key.
+- **Encrypted On-Disk Storage**: Automated tests check the encrypted-file header and wrong-key failure. Real-device forensic extraction behavior is NOT TESTED YET.
 - **Fail-Closed Security Posture**: A broken cipher configuration halts application startup rather than silently compromising user privacy.
 - **Evidence-Backed Compliance**: Automated unit and disk verification tests provide concrete, reproducible evidence for academic FYP evaluation.
 
 ### Negative / Trade-offs
 - Native ciphers require platform-specific C toolchain compilation hooks.
-- Forgetting or losing the hardware encryption key makes local data unrecoverable by design.
+- If the database key is lost or deleted, the encrypted local data cannot be opened. Key retention behavior across device backup and reinstall is NOT TESTED YET.
 
 ## Alternatives Considered
 1. **Retaining `sqlcipher_flutter_libs ^0.7.0+eol`**:

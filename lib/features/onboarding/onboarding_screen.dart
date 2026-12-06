@@ -5,7 +5,7 @@
 // Description:
 //   First-run introduction screen welcoming learners and establishing trust.
 //   Explains core platform pillars: neuroinclusive adaptations, local database
-//   encryption at rest, and line-level grounded flashcards.
+//   encryption at rest, and source-linked cards in the bundled study units.
 //
 // Key Concepts:
 //   - Responsive Viewport Constraints: Uses SingleChildScrollView with IntrinsicHeight
@@ -104,8 +104,8 @@ class OnboardingScreen extends StatelessWidget {
                         const SizedBox(height: 28),
                         _featureRow(
                           icon: Icons.verified_user_outlined,
-                          title: 'Grounded Active Recall',
-                          desc: 'Every flashcard cites exact line numbers back to your original notes.',
+                          title: 'Source-Linked Active Recall',
+                          desc: 'Study cards and concept maps can show the source lines stored with each item.',
                           colorScheme: colorScheme,
                           theme: theme,
                         ),
@@ -121,7 +121,7 @@ class OnboardingScreen extends StatelessWidget {
                         _featureRow(
                           icon: Icons.lock_outline,
                           title: 'Local and Offline First',
-                          desc: 'Study sets are stored on this device by default. Remote generation may send confirmed note lines to a configured service.',
+                          desc: 'Confirmed transcripts and study data are stored on this device. This M1–M3 build does not send note text to a remote service.',
                           colorScheme: colorScheme,
                           theme: theme,
                         ),

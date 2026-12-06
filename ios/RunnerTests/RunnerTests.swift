@@ -1,3 +1,5 @@
+// Minimal Xcode host test target for the iOS Runner. Most app behavior is
+// verified by the Flutter tests in the repository's test/ directory.
 import Flutter
 import UIKit
 import XCTest

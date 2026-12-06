@@ -7,7 +7,7 @@ This directory contains user interface design tokens, accessibility specificatio
 ## Directory Index
 
 * **[design_tokens.json](design_tokens.json):** Machine-readable design tokens defining spacing scales, border radii, elevations, touch targets, and neuroinclusive profile color palettes.
-* **[wireframes.md](wireframes.md):** Low-fidelity and high-fidelity screen wireframes, visual hierarchies, and interaction flows across the 11 core application views.
+* **[wireframes.md](wireframes.md):** Low-fidelity and high-fidelity screen wireframes, visual hierarchies, and interaction flows across the 12 core application views.
 
 ---
 

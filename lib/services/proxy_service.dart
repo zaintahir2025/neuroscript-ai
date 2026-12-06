@@ -3,14 +3,14 @@
 // File: lib/services/proxy_service.dart
 //
 // Description:
-//   M3 HTTP client for the ASP.NET Core rate-limiting proxy gateway.
+//   M3 HTTP client scaffold for the ASP.NET Core rate-limiting proxy gateway.
+//   It is not called by the current capture/review UI flow.
 //
 // Key Concepts:
 //   - Authenticated Proxy Gateway: Sends `X-Api-Key` and `X-Install-Id`
 //     headers over HTTPS and deserializes the canonical `LessonModel` JSON.
 //   - Typed Error Handling: Surfaces HTTP 429 `RateLimitException` (with
-//     `Retry-After`) and `ProxyException` without silent failures.
-//   - Typed Error Handling: Surfaces proxy errors without silent fallback.
+//     `Retry-After`) and other failures as `ProxyException`.
 // ============================================================================
 
 import 'dart:async';

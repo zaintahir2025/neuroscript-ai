@@ -4,7 +4,7 @@
 //
 // Description:
 //   Declarative routing configuration built upon GoRouter and Riverpod.
-//   Handles URL-based navigation across mobile, web, and desktop targets,
+//   Handles navigation between the mobile app's screens,
 //   enforcing onboarding guards, managing route parameters, and providing
 //   deep-link stability.
 //

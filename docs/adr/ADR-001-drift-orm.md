@@ -23,7 +23,7 @@ Key architectural choices with Drift:
 1. **Dart-First Declarative Schema**: Tables are defined as Dart classes (`SourceNotes`, `Lessons`, `Flashcards`, `ReviewProgress`, `UserProfiles`) with strict constraints (`customConstraint('REFERENCES ... ON DELETE CASCADE')`).
 2. **Compile-Time Safety**: Code generation compiles Dart schemas into type-safe companions and data classes, preventing runtime SQL syntax errors.
 3. **In-Memory Testing Seam**: `AppDatabase.memory()` utilizes `drift/native.dart` in-memory executors for fast, hermetic unit and widget tests without touching the disk.
-4. **Encrypted SQLite Integration**: Drift's `LazyDatabase` setup connects directly to encrypted `sqlite3` handles with hardware-backed encryption keys.
+4. **Encrypted SQLite Integration**: Drift's `LazyDatabase` setup connects to sqlite3mc in SQLCipher-compatible mode. The key is stored through `FlutterSecureStorage`; physical hardware backing is NOT TESTED YET.
 
 ## Consequences
 

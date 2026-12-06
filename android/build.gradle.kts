@@ -1,3 +1,5 @@
+// Shared Gradle configuration for Android subprojects, including repositories
+// and the location of generated build output.
 allprojects {
     repositories {
         google()

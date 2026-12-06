@@ -49,7 +49,7 @@ void main() {
 
     expect(find.text('NeuroScript AI'), findsOneWidget);
     expect(find.text('Get Started'), findsOneWidget);
-    expect(find.text('Grounded Active Recall'), findsOneWidget);
+    expect(find.text('Source-Linked Active Recall'), findsOneWidget);
   });
 
   testWidgets('2. Profile selection screen renders all 3 learner profiles', (

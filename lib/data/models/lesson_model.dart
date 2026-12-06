@@ -3,13 +3,14 @@
 // File: lib/data/models/lesson_model.dart
 //
 // Description:
-//   Data serialization models for the canonical Lesson JSON Contract.
+//   Data serialization models for the shared lesson JSON contract used by
+//   bundled seed units and the standalone M3 proxy mock response.
 //   Strictly adheres to Appendix B of the Milestone Execution Plan and
 //   Rule 3 of the Demoability Rules ("One data contract from day one").
 //
 // Architectural Invariants:
-//   - Schema Immutability: Frozen in Milestone 1. Seed lessons and the M3 proxy
-//     mock use this JSON structure.
+//   - Contract Shape: This model describes lesson data; it does not mean the
+//     the current mobile OCR flow creates lessons from scanned notes.
 //   - Source Line Provenance: Every concept node and flashcard cites 1-based
 //     line references [sourceLines] mapped directly to student handwritten notes,
 //     enabling instant "Where is this from?" provenance inspections.

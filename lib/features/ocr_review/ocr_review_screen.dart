@@ -85,7 +85,7 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
           _statusMessage = '';
           _processingError =
               'On Desktop testing environments, camera text recognition is not available. '
-              'You can paste notes or questions directly, load demo exam notes, or add lines manually.';
+              'OCR is available on Android and iOS.';
         });
         return;
       }
@@ -139,94 +139,6 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
         });
       }
     }
-  }
-
-  Future<void> _pasteNoteDialog() async {
-    final controller = TextEditingController();
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.paste, color: Colors.blue),
-            SizedBox(width: 8),
-            Text('Paste Notes or Exam Text'),
-          ],
-        ),
-        content: SizedBox(
-          width: 500,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Paste typed text, exam questions, or lecture notes. Each non-empty line will become a numbered line.',
-                style: TextStyle(fontSize: 13),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                maxLines: 8,
-                decoration: const InputDecoration(
-                  hintText:
-                      '1. Mitochondria generate cellular ATP energy\n'
-                      '2. Chloroplasts synthesize glucose via photosynthesis\n'
-                      '3. Ribosomes assemble amino acids into proteins',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton.icon(
-            icon: const Icon(Icons.check),
-            label: const Text('Import Lines'),
-            onPressed: () {
-              final text = controller.text.trim();
-              if (text.isNotEmpty) Navigator.of(ctx).pop(text);
-            },
-          ),
-        ],
-      ),
-    );
-
-    if (result != null && result.isNotEmpty) {
-      const ocrService = OcrService();
-      final parsed = ocrService.parseRawTranscript(result);
-      setState(() {
-        _lines.addAll(parsed.lines);
-        _renumberLines();
-        _processingError = null;
-      });
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Imported ${parsed.lines.length} lines.')),
-      );
-    }
-  }
-
-  void _loadSampleExamLines() {
-    const sampleText =
-        '1. Cellular Respiration and Energy Production in Biology\n'
-        '2. Glycolysis breaks down glucose into two pyruvate molecules in cytoplasm\n'
-        '3. The Krebs cycle produces NADH, FADH2, and 2 ATP molecules in mitochondria\n'
-        '4. The Electron Transport Chain produces 28 to 32 ATP using oxygen as the final acceptor\n'
-        '5. Formula: C6H12O6 + 6O2 -> 6CO2 + 6H2O + 36 ATP';
-    const ocrService = OcrService();
-    final parsed = ocrService.parseRawTranscript(sampleText);
-    setState(() {
-      _lines.clear();
-      _lines.addAll(parsed.lines);
-      _processingError = null;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Loaded sample biology exam notes.')),
-    );
   }
 
   void _renumberLines() {
@@ -447,24 +359,7 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Review OCR Lines'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.paste),
-            tooltip: 'Paste Notes or Questions',
-            onPressed: () => _pasteNoteDialog(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.school_outlined),
-            tooltip: 'Load Demo Exam Note',
-            onPressed: () => _loadSampleExamLines(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.add),
-            tooltip: 'Add Line',
-            onPressed: () => _addNewLine(),
-          ),
-          const SizedBox(width: 8),
-        ],
+        actions: [const SizedBox(width: 8)],
       ),
       body: SafeArea(
         child: Center(
@@ -534,7 +429,7 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
                                     maxWidth: 520,
                                   ),
                                   child: Text(
-                                    _processingError ?? 'On-device scanner did not detect text. You can paste notes directly, load demo exam notes, or add lines manually.',
+                                    _processingError ?? 'On-device scanner did not detect text. Try capturing the page again with better lighting and focus.',
                                     textAlign: TextAlign.center,
                                     style: theme.textTheme.bodyMedium?.copyWith(
                                       color: colorScheme.onSurfaceVariant,
@@ -547,18 +442,6 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
                                   runSpacing: 10,
                                   alignment: WrapAlignment.center,
                                   children: [
-                                    FilledButton.icon(
-                                      onPressed: () => _pasteNoteDialog(),
-                                      icon: const Icon(Icons.paste),
-                                      label: const Text(
-                                        'Paste Notes / Questions',
-                                      ),
-                                    ),
-                                    OutlinedButton.icon(
-                                      onPressed: () => _loadSampleExamLines(),
-                                      icon: const Icon(Icons.school_outlined),
-                                      label: const Text('Load Demo Exam Note'),
-                                    ),
                                     OutlinedButton.icon(
                                       onPressed: () => _addNewLine(),
                                       icon: const Icon(Icons.add),
@@ -704,6 +587,8 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
                   child: AppButton(
                     label: _isSaving
                         ? 'Saving Transcript...'
+                        : ref.watch(appConfigProvider).apiKey.isNotEmpty
+                        ? 'Review and Continue (${_lines.length} lines)'
                         : 'Confirm Transcript (${_lines.length} lines)',
                     isLoading: _isSaving,
                     onPressed: _lines.isNotEmpty && !_isSaving

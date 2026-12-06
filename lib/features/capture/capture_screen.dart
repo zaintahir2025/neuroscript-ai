@@ -13,8 +13,8 @@
 //     captures in memory with thumbnail preview and per-page removal.
 //   - Camera Hardware Lifecycle: Initializes `CameraController` safely with
 //     permission handling and disposes resources on route exit.
-//   - Gallery & Demo Seeding: Supports multi-image import via `ImagePicker`
-//     and synthetic demo note pages for emulator/desktop evaluation.
+//   - Gallery Import: Supports multi-image import via `ImagePicker` alongside
+//     camera capture for real note pages.
 // ============================================================================
 
 import 'package:camera/camera.dart';
@@ -22,11 +22,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme/app_palettes.dart';
-import '../../data/models/ocr_models.dart';
 import '../providers.dart';
 
 enum CaptureSourceMode { camera, gallery }
@@ -60,7 +58,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     if (widget.initialPages != null && widget.initialPages!.isNotEmpty) {
       _capturedPages.addAll(widget.initialPages!);
     }
-    // Default to Gallery mode on Web or desktop where camera hardware is unsupported
+    // Non-mobile test hosts do not have the native camera plugin; use the
+    // gallery branch if a widget test supplies an image picker.
     if (defaultTargetPlatform != TargetPlatform.android &&
         defaultTargetPlatform != TargetPlatform.iOS) {
       _selectedMode = CaptureSourceMode.gallery;
@@ -147,7 +146,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         bytes = await xFile.readAsBytes();
       } else {
         throw StateError(
-          _cameraUnavailableReason ?? 'Camera is not ready. Choose a sample note or type your notes instead.',
+          _cameraUnavailableReason ?? 'Camera is not ready. Try again after checking camera permission.',
         );
       }
 
@@ -238,154 +237,6 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     }
   }
 
-  /// Synthesizes an authentic, decodable JPEG image of handwritten notes on ruled paper.
-  static Uint8List createSyntheticNoteImage({
-    required String title,
-    required List<String> lines,
-  }) {
-    final image = img.Image(width: 800, height: 1100);
-    img.fill(image, color: img.ColorRgb8(251, 248, 238));
-
-    // Ruled lines
-    for (var y = 140; y < 1050; y += 45) {
-      for (var x = 60; x < 740; x++) {
-        image.setPixelRgb(x, y, 215, 225, 238);
-      }
-    }
-
-    // Margin line
-    for (var y = 60; y < 1050; y++) {
-      image.setPixelRgb(120, y, 240, 190, 190);
-    }
-
-    // Header title
-    img.drawString(
-      image,
-      title,
-      font: img.arial24,
-      x: 140,
-      y: 80,
-      color: img.ColorRgb8(25, 30, 45),
-    );
-
-    // Text lines
-    for (var i = 0; i < lines.length; i++) {
-      final y = 150 + i * 45;
-      img.drawString(
-        image,
-        lines[i],
-        font: img.arial14,
-        x: 140,
-        y: y,
-        color: img.ColorRgb8(35, 40, 55),
-      );
-    }
-
-    return Uint8List.fromList(img.encodeJpg(image, quality: 90));
-  }
-
-  void _loadSampleNote(String sampleId) {
-    if (_capturedPages.length >= 5) return;
-
-    final isBiology = sampleId == 'note_001';
-    final title = isBiology
-        ? 'Biology: Photosynthesis'
-        : 'Computer Science: Algorithms';
-    final lines = isBiology
-        ? const [
-            'Photosynthesis occurs inside plant chloroplasts.',
-            'Chlorophyll pigments absorb blue and red light.',
-            'Light energy splits water molecules producing oxygen.',
-            'ATP and NADPH synthesized during light reactions.',
-            'Carbon fixation occurs in Calvin cycle in stroma.',
-          ]
-        : const [
-            'Binary search requires sorted array with random access.',
-            'Search interval is halved on each comparison step.',
-            'Worst-case and average-case time complexity is O(log n).',
-            'Space complexity for iterative binary search is O(1).',
-            'Calculate mid as low + (high - low) / 2 to avoid overflow.',
-          ];
-
-    final noteBytes = createSyntheticNoteImage(title: title, lines: lines);
-    setState(() {
-      _capturedPages.add(noteBytes);
-    });
-  }
-
-  void _showPasteNoteDialog() {
-    final textController = TextEditingController();
-
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.edit_note, size: 22),
-            SizedBox(width: 8),
-            Text('Paste Lecture Notes'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Type or paste your notes. Put each idea on a new line so it can become a separate study prompt.',
-              style: TextStyle(fontSize: 14, height: 1.5),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: textController,
-              maxLines: 6,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Lecture notes',
-                alignLabelWithHint: true,
-                hintText: 'Photosynthesis occurs in chloroplasts.\nChlorophyll absorbs red and blue light.\nATP is synthesized in stroma.',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final raw = textController.text.trim();
-              if (raw.isEmpty) return;
-
-              Navigator.of(ctx).pop();
-
-              final rawLines = raw
-                  .split(RegExp(r'\r\n|\r|\n'))
-                  .map((l) => l.trim())
-                  .where((l) => l.isNotEmpty)
-                  .toList();
-
-              final ocrLines = <OcrLine>[];
-              for (var i = 0; i < rawLines.length; i++) {
-                ocrLines.add(
-                  OcrLine(
-                    lineNumber: i + 1,
-                    text: rawLines[i],
-                    confidence: null,
-                  ),
-                );
-              }
-
-              context.push('/ocr-review', extra: ocrLines);
-            },
-            child: const Text('Proceed to Review'),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _proceedToReview() {
     if (_capturedPages.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -421,11 +272,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                 ? _pickImagesFromGallery
                 : null,
           ),
-          IconButton(
-            icon: const Icon(Icons.edit_note),
-            tooltip: 'Type or Paste Note Text',
-            onPressed: _showPasteNoteDialog,
-          ),
+
           if (_selectedMode == CaptureSourceMode.camera)
             IconButton(
               icon: Icon(
@@ -571,47 +418,6 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                                           'Choose from Gallery',
                                         ),
                                         onPressed: _pickImagesFromGallery,
-                                      ),
-                                      OutlinedButton.icon(
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.white,
-                                          side: const BorderSide(
-                                            color: Colors.white38,
-                                          ),
-                                        ),
-                                        icon: const Icon(
-                                          Icons.science,
-                                          size: 16,
-                                        ),
-                                        label: const Text('Demo: Biology Scan'),
-                                        onPressed: () =>
-                                            _loadSampleNote('note_001'),
-                                      ),
-                                      OutlinedButton.icon(
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.white,
-                                          side: const BorderSide(
-                                            color: Colors.white38,
-                                          ),
-                                        ),
-                                        icon: const Icon(Icons.code, size: 16),
-                                        label: const Text('Demo: CS Scan'),
-                                        onPressed: () =>
-                                            _loadSampleNote('note_002'),
-                                      ),
-                                      OutlinedButton.icon(
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.white,
-                                          side: const BorderSide(
-                                            color: Colors.white38,
-                                          ),
-                                        ),
-                                        icon: const Icon(
-                                          Icons.edit_note,
-                                          size: 16,
-                                        ),
-                                        label: const Text('Type / Paste Notes'),
-                                        onPressed: _showPasteNoteDialog,
                                       ),
                                     ],
                                   ),
@@ -779,41 +585,6 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                                             CaptureSourceMode.camera,
                                       );
                                     },
-                                  ),
-                                  OutlinedButton.icon(
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: Colors.white,
-                                      side: const BorderSide(
-                                        color: Colors.white38,
-                                      ),
-                                    ),
-                                    icon: const Icon(Icons.science, size: 16),
-                                    label: const Text('Demo: Biology Scan'),
-                                    onPressed: () =>
-                                        _loadSampleNote('note_001'),
-                                  ),
-                                  OutlinedButton.icon(
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: Colors.white,
-                                      side: const BorderSide(
-                                        color: Colors.white38,
-                                      ),
-                                    ),
-                                    icon: const Icon(Icons.code, size: 16),
-                                    label: const Text('Demo: CS Scan'),
-                                    onPressed: () =>
-                                        _loadSampleNote('note_002'),
-                                  ),
-                                  OutlinedButton.icon(
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: Colors.white,
-                                      side: const BorderSide(
-                                        color: Colors.white38,
-                                      ),
-                                    ),
-                                    icon: const Icon(Icons.edit_note, size: 16),
-                                    label: const Text('Type / Paste Notes'),
-                                    onPressed: _showPasteNoteDialog,
                                   ),
                                 ],
                               ),

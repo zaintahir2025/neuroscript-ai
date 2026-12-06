@@ -3,19 +3,15 @@
 // File: lib/data/database/database.dart
 //
 // Description:
-//   Cross-platform database management layer built with Drift, SQLCipher, and WASM.
-//   Enforces WP2.1 privacy-by-design requirements by encrypting all student notes,
-//   lessons, and review histories at rest on mobile/desktop, and provides WASM
-//   persistence with in-memory execution for web environments.
+//   Drift schema, migration policy, and data-clearing operation for Android
+//   and iOS. The native database connection is encrypted; tests may supply an
+//   in-memory database executor.
 //
 // Key Concepts:
-//   - Multi-Platform Support: Dispatches connection initialization via
-//     [openConnection] and [openMemoryConnection] to native SQLite or WebAssembly SQLite.
-//   - SQLCipher AES-256 Encryption: Secures native databases on device storage.
+//   - SQLCipher-Compatible Encryption: Secures the native database on-device.
 //   - Foreign Key Cascades: Enforces `PRAGMA foreign_keys = ON` in the connection
 //     hook so that data hierarchy cleanups remain perfectly synchronized.
-//   - Migration Scaffold: Implements [MigrationStrategy] with [schemaVersion] = 1,
-//     providing a safe seam for adding future tables (e.g. PendingJobs in Milestone 4C).
+//   - Drift Migrations: Schema version 2 adds the lesson soft-delete column.
 // ============================================================================
 
 import 'package:drift/drift.dart';
@@ -30,7 +26,7 @@ part 'database.g.dart';
   tables: [UserProfiles, SourceNotes, Lessons, Flashcards, ReviewProgress],
 )
 class AppDatabase extends _$AppDatabase {
-  /// Default constructor opening the database on device storage or web storage.
+  /// Default constructor opening the encrypted database in app storage.
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   /// In-memory constructor utilized for high-speed, isolated automated unit tests.

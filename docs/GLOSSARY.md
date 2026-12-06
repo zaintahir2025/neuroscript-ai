@@ -79,4 +79,4 @@ An open-source, actively maintained C extension supporting multiple encryption a
 
 ### Hardware Keystore
 
-Operating-system-level secure enclaves (Android KeyStore and iOS Keychain) providing hardware-backed cryptographic key generation, isolation, and access control.
+Platform facilities used by secure-storage plugins to protect application data (for example, Android Keystore and iOS Keychain). Whether a particular device stores the app's key in hardware is NOT TESTED YET.

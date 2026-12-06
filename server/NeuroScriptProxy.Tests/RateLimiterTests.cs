@@ -1,3 +1,5 @@
+// Unit tests for the per-install sliding-window request limiter used by the
+// M3 proxy. They cover allowed requests, limits, and retry timing.
 using NeuroScriptProxy.Services;
 using Xunit;
 

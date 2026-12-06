@@ -11,7 +11,7 @@
 //     index matching the physical handwritten note lines.
 //   - Optional confidence: Android supplies recognition confidence; other paths may not.
 //   - Immutability with copyWith: Supports interactive editing, merging, adding,
-//     and deletion in the OCR Review Screen before lesson synthesis.
+//     and deletion in the OCR Review Screen before the transcript is saved.
 // ============================================================================
 
 import 'dart:convert';

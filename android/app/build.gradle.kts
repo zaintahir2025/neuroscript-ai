@@ -1,3 +1,5 @@
+// Android application module configuration: Flutter plugin wiring, package
+// identity, SDK levels, build variants, and APK signing settings.
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.

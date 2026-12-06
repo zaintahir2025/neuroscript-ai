@@ -1,3 +1,5 @@
+// Tests the M3 proxy's health response, authentication, payload validation,
+// and mock lesson endpoint through the ASP.NET Core in-memory test host.
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;

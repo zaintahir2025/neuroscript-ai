@@ -3,17 +3,13 @@
 // File: lib/data/repositories/app_repositories.dart
 //
 // Description:
-//   Concrete implementations of domain repository contracts.
-//   Includes Drift-backed production repositories that query encrypted SQLite
-//   tables, as well as in-memory test fakes for isolated, lightning-fast unit tests.
+//   Concrete Drift-backed implementations of the domain repository contracts.
+//   These repositories read and update profiles, lessons, flashcards, and review
+//   progress through the shared AppDatabase instance.
 //
 // Key Concepts:
-//   - Drift Table Querying: Executes type-safe joins between Lessons, Flashcards,
-//     and ReviewProgress tables, utilizing index scans on documentHash and foreign keys.
-//   - Atomic Transactions: Groups multi-entity mutations (e.g. saving a lesson and
-//     its corresponding flashcards) inside atomic SQLite transactions.
-//   - In-Memory Test Fakes: Implements lightweight mock repositories without requiring
-//     native database drivers during CI pipeline execution.
+//   - Drift Queries: Use typed database queries and joins for app records.
+//   - Transactions: Related database updates can be grouped atomically where needed.
 // ============================================================================
 
 import 'dart:convert';

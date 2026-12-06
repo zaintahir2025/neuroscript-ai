@@ -31,7 +31,7 @@ import 'core/theme/app_theme.dart';
 import 'data/database/database.dart';
 import 'features/providers.dart';
 
-/// The global entry point of the Flutter mobile, web, and desktop application.
+/// The entry point for the Android and iOS Flutter application.
 void main() {
   // 1. Ensure Flutter engine and platform channels are initialized
   WidgetsFlutterBinding.ensureInitialized();

@@ -12,7 +12,7 @@
 //   - Dynamic Accessibility Overrides: Updates `accessibilityPreferencesProvider`
 //     (text scale up to 2.0x, reduced motion, high contrast) in real time.
 //   - Cryptographic Zero-Retention Wipe: Deletes all encrypted database rows
-//     and purges the 256-bit key from hardware-backed secure storage.
+//     and purges the 256-bit key through FlutterSecureStorage.
 // ============================================================================
 
 import 'package:flutter/material.dart';
@@ -55,7 +55,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               SizedBox(height: 6),
               Text(
-                'By default, study sets stay on this device. If remote generation is enabled for this build, confirmed note lines are sent to its configured proxy. Check with your project administrator about that service’s retention policy.',
+                'Confirmed transcripts and study data are stored on this device. This M1–M3 build does not send note text to a remote service.',
                 style: TextStyle(fontSize: 13),
               ),
               SizedBox(height: 12),
@@ -65,7 +65,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               SizedBox(height: 6),
               Text(
-                'Every database page is encrypted using AES-256 SQLCipher-compatible mode via SQLite3MultipleCiphers. The 256-bit cryptographic key is stored inside hardware-backed secure storage (Android Keystore / iOS Keychain). Verified by automated test suite (test/encryption_verification_test.dart): on-disk header byte inspection confirms the file does not start with "SQLite format 3", wrong-key access fails closed, and key regeneration is isolated.',
+                'The database uses SQLite3MultipleCiphers in SQLCipher-compatible mode. Its 256-bit key is stored through FlutterSecureStorage. Automated tests check encrypted-file behavior and wrong-key failure; hardware backing on a physical device is NOT TESTED YET.',
                 style: TextStyle(fontSize: 13),
               ),
               SizedBox(height: 12),
@@ -133,7 +133,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               SizedBox(height: 4),
               Text(
-                '• Milestone 1: Planning and architecture\n• Milestone 2: Offline study and encrypted storage\n• Milestone 3: Capture, OCR, and line review are in progress; advanced image cleanup and mobile device checks remain.',
+                '• Milestone 1: Planning, architecture, and app shell\n• Milestone 2: Encrypted local study, spaced review, and concept maps\n• Milestone 3: Camera/gallery capture, image preprocessing, on-device OCR, transcript review, and proxy scaffold. Physical-device checks are NOT TESTED YET.',
                 style: TextStyle(fontSize: 13, height: 1.4),
               ),
             ],
@@ -372,7 +372,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'AES-256 bit hardware-keyed encryption at rest. Zero unencrypted cloud data transmission.',
+                                'Encrypted local database. Current M1–M3 scan and study flows keep data on this device.',
                                 style: theme.textTheme.bodySmall,
                               ),
                             ],

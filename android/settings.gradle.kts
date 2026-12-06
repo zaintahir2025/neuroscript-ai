@@ -1,3 +1,5 @@
+// Loads the Flutter Gradle plugin and includes the Android app module in the
+// Gradle build.
 pluginManagement {
     val flutterSdkPath =
         run {

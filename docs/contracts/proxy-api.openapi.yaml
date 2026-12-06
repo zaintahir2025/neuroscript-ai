@@ -15,7 +15,7 @@ paths:
   /health:
     get:
       summary: Health check endpoint
-      description: Returns service availability and the active M3 mock provider.
+      description: Returns service availability and the active lesson provider.
       responses:
         '200':
           description: Service is healthy.
@@ -36,7 +36,7 @@ paths:
 
   /api/v1/lessons/generate:
     post:
-      summary: Return an M3 mock lesson for reviewed OCR notes
+      summary: Generate a study lesson from reviewed OCR notes
       description: Returns deterministic demonstration data matching the lesson contract. This endpoint does not call an AI provider or verify grounding.
       parameters:
         - in: header

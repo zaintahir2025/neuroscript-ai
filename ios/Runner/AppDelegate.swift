@@ -1,3 +1,5 @@
+// iOS application delegate. Registers Flutter plugins before the Flutter
+// scene starts so camera, storage, and other platform channels are available.
 import Flutter
 import UIKit
 

@@ -10,8 +10,8 @@
 // Key Concepts:
 //   - SQLite3MultipleCiphers (`sqlite3mc`) in SQLCipher Mode: Applies
 //     `PRAGMA cipher = 'sqlcipher'` and a 256-bit AES key on every DB open.
-//   - Hardware-Backed Key Management: Stores the generated 256-bit key in
-//     Android KeyStore / iOS Keychain via `FlutterSecureStorage`.
+//   - Platform Secure Storage: Uses `FlutterSecureStorage` for the generated
+//     256-bit key. Physical hardware backing is NOT TESTED YET.
 //   - Fail-Closed Security: Verifies `SELECT sqlite3mc_version()` and throws
 //     `DatabaseEncryptionException` if encryption is inactive, preventing
 //     accidental plaintext writes.
@@ -54,7 +54,7 @@ Future<String> getOrCreateEncryptionKey({
     return key;
   } on Exception catch (e) {
     throw DatabaseEncryptionException(
-      'Failed to securely access or generate hardware-backed encryption key from FlutterSecureStorage.',
+      'Failed to securely access or generate encryption key through FlutterSecureStorage.',
       e,
     );
   }
@@ -103,7 +103,7 @@ QueryExecutor openConnection({String? overrideKey, File? overrideFile}) {
   });
 }
 
-/// Deletes the master encryption key from hardware-backed secure storage.
+/// Deletes the master encryption key through the secure-storage plugin.
 Future<void> deleteDatabaseEncryptionKey({
   FlutterSecureStorage? secureStorage,
 }) async {
