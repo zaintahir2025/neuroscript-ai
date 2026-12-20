@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.4.1] - December M4/M5 (build 4011)
+
+- Added the Study assistant with consent-based questions, hints and answer checks through the proxy.
+- Added read aloud with pause and speed controls, plus user-initiated voice dictation.
+- Added optional Android offline passage selection using llamadart with Qwen2.5 0.5B.
+- Added the optional Gemini lesson provider on the server; the default provider remains mock.
+- Added tutor error responses and metadata-only audit logging on the proxy.
+- Fixed Delete All Data so the cached profile is cleared and onboarding appears again.
+- Applied the profile-based daily review queue limit and made generated note and lesson IDs collision-resistant.
+- Aligned documentation with the implemented features and the evidence logs in `docs/evidence/`.
+- Refreshed the visual theme, shared component styles, onboarding, library banner, study assistant chat, flashcard, progress and splash screens.
+- Replaced the app icon and branding assets, including Android launcher and adaptive foreground icons, Android splash background, and iOS icons and launch images.
+
+## [0.3.1] - December M3
+
+- Added Saved scans, page cropping and rotation, cleaned page previews, and persistent reading preferences.
+- Added optional, consent-based mock lesson creation with source checks and a loopback integration test.
+- Updated reset handling to retire the encrypted app file before deleting its key.
+- Aligned iOS deployment settings at 15.5. iOS 14 remains an unmet target.
+- Consolidated the Android classroom package at `apk/NeuroScript.apk` (version code 4005).
+
 ## [0.3.0] - 2026-11-19
 
 ### Milestone 3 Release & Tech Stack Alignment (`v0.3.0-m3`)
@@ -23,13 +44,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * **.NET 10 LTS Upgrade:** Upgraded backend proxy project, Dockerfile, and CI workflow to .NET 10.0 LTS.
 * **Gemini Cloud Compiler (M4A, historical prototype):** A Gemini proxy provider was prototyped in this release and has since been removed from the current M1–M3 worktree. M4 remains planned in the project roadmap.
 * **Startup & Security Hardening:** Service fails startup in production if keys are missing. Enforced HTTPS redirection, HSTS, and restricted CORS origins (never `AllowAnyOrigin`).
-* **Rate Limiting & Problem Details:** Enforced 20 req/min sliding-window token bucket returning RFC 7807 `application/problem+json` and `Retry-After` headers.
+* **Rate Limiting & Problem Details:** Added a 20 requests per minute sliding-window limiter with structured error responses and `Retry-After` headers.
 
 #### Platform & Stack Alignment
 
-* **Target Platforms:** Aligned strictly with proposal mobile targets (Android API 24+, iOS 14+). Pruned `web/`, `windows/`, `linux/`, `macos/`, and legacy Pages deployment workflows.
+* **Target Platforms:** Removed non-mobile platform directories and the legacy Pages deployment workflow. The stated project targets are Android API 24+ and iOS 14+; current iOS Podfile/Xcode deployment settings do not agree and iOS 14 support is NOT TESTED YET.
 * **Dependency Updates:** Pinned Flutter SDK `>=3.47.5`, Dart SDK `^3.13.4`, Riverpod `3.5.0`, GoRouter `18.1.4`, Drift `2.35.4`, `sqlite3` `3.9.1` with `sqlite3mc` build hook, `flutter_secure_storage` `11.2.0`, and `cupertino_icons` `^2.0.0`.
-* **Testing:** Expanded test suite to **110 passing Flutter tests** and **9 passing C# backend tests** (119 total).
+* **Testing:** Expanded Flutter and C# test coverage. The test count and pass status for the current worktree are NOT VERIFIED YET; consult the CI run for a specific revision.
 
 ---
 
@@ -48,7 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### Spaced Repetition (SRS) & Cognitive Accessibility
 
 * **Pure-Dart 5-Box Leitner Engine:** Implemented `LeitnerScheduler` with intervals of 1, 3, 7, 14, and 30 days.
-* **Profile-Driven Queue Capping:** Strictly caps review queues at 5 cards per session for ADHD learners to eliminate review anxiety; caps at 10 cards for Dyslexia and Autism.
+* **Profile-Driven Queue Defaults:** Uses a five-card default review limit for the ADHD profile and ten for other profiles. These are software defaults; their effect on students has not been evaluated.
 * **Injected Clock Seam:** Abstracted `Clock` interface allows deterministic simulation of multi-day review schedules in unit tests.
 * **Honest Attribution:** Set `groundingScore: null` for human-authored seed lessons and display "Seed lesson (author-written)" badge in provenance sheets.
 
@@ -61,8 +82,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### User Interface & Multi-Profile Design Systems
 
-* **WCAG 2.1 AA Compliance:** Engineered three independent color palettes for ADHD (dopamine anchors), Dyslexia (anti-glare warm cream #FBF8EE, soft charcoal #2B2D42), and Autism (calm sage, low sensory noise).
-* **Responsive Text Scaling:** Verified zero `RenderFlex` overflows at 1.0x and 2.0x text scaling across all screens.
+* **Profile Themes:** Added separate color and typography presets for ADHD, dyslexia, and autism, plus general display settings. Selected contrast pairs have automated checks; this is not a full WCAG conformance audit.
+* **Responsive Text Scaling:** Added layout checks at 1.0x and 2.0x text scaling for selected screens; physical-device and screen-reader behavior remain NOT TESTED YET.
 * **Flashcard Set Editor:** Added `/lesson/:id/edit` screen to edit set titles, update questions/answers, and add/remove cards.
 * **Soft-Delete Trash & Recovery:** Implemented Recently Deleted bottom sheet with badge indicators, restoring lessons or permanently purging them.
 * **Concept Map Graph:** Interactive node-edge visualization with pan/zoom (`InteractiveViewer`) and node provenance inspection.

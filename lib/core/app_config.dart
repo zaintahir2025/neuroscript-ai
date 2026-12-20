@@ -28,6 +28,14 @@ class AppConfig {
   /// API key for authenticated proxy endpoints (never committed; injected via build environment).
   final String apiKey;
 
+  bool get demoEnabled {
+    final uri = Uri.tryParse(proxyBaseUrl);
+    return apiKey.trim().isNotEmpty &&
+        uri != null &&
+        uri.scheme == 'https' &&
+        uri.host.isNotEmpty;
+  }
+
   /// Factory pulling configuration from compile-time environment definitions.
   ///
   /// Runtime settings are supplied through Flutter's `--dart-define` options.

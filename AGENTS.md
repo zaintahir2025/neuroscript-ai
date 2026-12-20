@@ -2,6 +2,8 @@
 
 Guidelines and rules for AI assistants, agents, and contributors working in `neuroscript-ai`.
 
+**Project purpose:** NeuroScript AI is a mobile learning assistant initially focused on students with dyslexia, ADHD, or autism. Additional disability groups are future scope. The app's profile presets are not diagnoses, and user benefit is not established without evaluation evidence.
+
 ---
 
 ## 1. Honesty Rules (Zero Hallucination Policy)
@@ -21,8 +23,8 @@ Guidelines and rules for AI assistants, agents, and contributors working in `neu
 - **Routing:** GoRouter (`18.1.4`).
 - **Database:** Drift (`2.35.4`) on SQLite with `sqlite3mc` (SQLite3MultipleCiphers `3.9.1`) in SQLCipher-compatible mode (`PRAGMA cipher = 'sqlcipher'`). Master key in `FlutterSecureStorage` (`11.2.0`). Must fail closed on cipher inactive.
 - **OCR:** Google ML Kit Text Recognition (`google_mlkit_text_recognition 1.0.3`) is the sole OCR engine. No Tesseract.js, web bridges, or vision Gemini OCR in client code.
-- **Image Preprocessing:** Pure Dart (`image 4.13.1`) executed in a background isolate (grayscale, CLAHE/contrast, smoothing, deskew; binarization OFF by default).
-- **Backend:** ASP.NET Core (.NET 10 LTS) in `server/NeuroScriptProxy/`. Gemini API is called strictly through the proxy; model name is configurable; API key is strictly read from environment variables (`GEMINI_API_KEY`).
+- **Image Preprocessing:** Pure Dart (`image 4.13.1`) executed in a background isolate (grayscale, contrast adjustment, smoothing, tilt estimation; binarization OFF by default). CLAHE is not implemented in the current pipeline.
+- **Backend:** ASP.NET Core (.NET 10 LTS) in `server/NeuroScriptProxy/`. The current provider is a deterministic mock. If a Gemini provider is added in future scope, it must be called through the proxy, use a configurable model name, and read its API key from the server environment (`GEMINI_API_KEY`).
 - **Roadmap Items:** Record M4+ future items (e.g., `llamadart`, `all-MiniLM-L6-v2 on ONNX/TFLite`, `flutter_tts`) only in `docs/TECH_STACK.md`. Do not implement M4+ features prematurely.
 
 ---
@@ -39,17 +41,17 @@ neuro_script/
 │   ├── adr/                 # Architecture Decision Records (ADR-001 through ADR-005)
 │   ├── contracts/           # Lesson JSON schema & OpenAPI contracts
 │   ├── diagrams/            # Architecture and database ER diagrams
-│   ├── evaluation/          # Formal psychologist evaluation instruments (.docx)
+│   ├── images/              # App screenshots used in documentation
 │   ├── proposal/            # Project proposal and milestone documentation
+│   ├── testdata/             # OCR test fixture notes/data
 │   ├── EVALUATION.md        # Traceability matrix and test results
 │   ├── TECH_STACK.md        # Authoritative tech stack and version catalog
 │   └── DEVICE_VERIFICATION_MATRIX.md # Platform setup and hardware status
-├── ios/                     # iOS native project (iOS 15.5+ deployment target)
+├── ios/                     # iOS wrapper; deployment settings need alignment
 ├── lib/
-│   ├── app/                 # App root widget, theme dispatcher, global router
 │   ├── core/                # Models, tokens, utilities, and base widgets
 │   ├── data/                # Drift database, schema tables, and repositories
-│   ├── features/            # Feature-first screens, controllers, and sub-widgets
+│   ├── features/            # Feature-first screens and sub-widgets
 │   └── services/            # OCR, isolate preprocessing, proxy, scheduler, seed
 ├── server/
 │   ├── NeuroScriptProxy/    # ASP.NET Core .NET 10 LTS rate-limiting proxy
@@ -70,7 +72,7 @@ dart format .
 # Static code analysis
 flutter analyze
 
-# Flutter test suite (107 unit/widget tests)
+# Flutter unit and widget tests
 flutter test
 
 # Backend build and test

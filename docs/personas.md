@@ -1,50 +1,45 @@
-# NeuroScript AI - Learner Personas
+# Illustrative Learner Profiles
 
-> **Milestone 1 Deliverable (WP1.1)** • Course: CS-400 Final Year Project, UET Taxila
+NeuroScript AI is a learning assistant for university students with dyslexia, ADHD, or autism. The initial project scope focuses on these three groups; additional disabilities may be considered in future scope. These profiles describe hypothetical design situations, not real participants, research findings, diagnostic descriptions, or evidence-based personas. The project has not collected user research data for these profiles.
 
----
+Individual preferences vary. The profile names identify optional interface presets in the current app, not a complete account of a student's abilities or needs.
 
-## Persona 1: Bilal – The ADHD Learner
+## Student who prefers shorter review sessions
 
-* **Age:** 21 • Undergraduate Computer Science Student
-* **Background:** Often takes voluminous handwritten lecture notes during fast-paced lectures but struggles to sit down and review them later due to executive dysfunction and focus fatigue.
-* **Pain Points:**
-  * Long study decks (20+ flashcards) trigger immediate avoidance and procrastination.
-  * Cluttered, busy interfaces with moving elements shatter concentration.
-  * Difficulty tracking study streaks without visible, gamified feedback loops.
-* **Goals & Success Metrics:**
-  * Micro-sessions capped strictly at **5 cards** per review round.
-  * Clear visual progress rings showing immediate milestone completion.
-  * High-contrast, clean minimalist layout with minimal cognitive distraction.
+This hypothetical student wants a study tool to present a manageable number of flashcards at a time and make progress visible.
 
----
+Possible design considerations:
 
-## Persona 2: Sara – The Dyslexic Learner
+- Provide a clear indication of position within a review session.
+- Allow a student to stop or resume without losing saved progress.
+- Avoid implying that finishing a session demonstrates mastery.
 
-* **Age:** 20 • Undergraduate Software Engineering Student
-* **Background:** Struggles with reading fatigue, letter inversion, and visual glare when reading high-contrast black text on pure white digital displays.
-* **Pain Points:**
-  * Harsh stark contrast causes visual stress, headaches, and eye fatigue.
-  * Crowded letter and line spacing leads to skipping lines or re-reading sentences.
-  * Difficulty quickly verifying whether an AI-generated summary actually matched what she wrote.
-* **Goals & Success Metrics:**
-  * Warm, anti-glare off-white/cream background (`#FBF8EE`) with softened dark charcoal text.
-  * Relaxed typography with generous line-height ($\ge 1.5$) and letter spacing.
-  * Line-level source provenance ("Where is this from?") to immediately verify the source sentence.
-  * Text-to-Speech (TTS) read-aloud support.
+Current implementation: the ADHD profile uses a five-card default queue limit, and the app displays review progress. The effect on attention, motivation, or study completion is NOT MEASURED YET.
 
----
+## Student who prefers adjusted reading presentation
 
-## Persona 3: Hamza – The Autistic Learner
+This hypothetical student wants control over background, text spacing, and reading layout while reviewing study material.
 
-* **Age:** 22 • Undergraduate Data Science Student
-* **Background:** Highly structured, detail-oriented learner who experiences sensory overload from hyper-saturated colors or abrupt interface animations.
-* **Pain Points:**
-  * Overly saturated colors, loud banners, and unsolicited UI animations cause sensory overload.
-  * Ambiguous, figurative, or metaphorical phrasing in study notes creates cognitive ambiguity.
-  * Unpredictable navigation layouts or hidden destructive buttons cause high anxiety.
-* **Goals & Success Metrics:**
-  * Low-sensory pastel color palette (muted sage and soft slate `#3D6B7A`).
-  * Explicit step counters ("Card 2 of 5") and predictable, consistent layouts.
-  * Respect for system `reduce-motion` settings.
-  * "Simplify wording" toggle that removes idioms and converts notes into literal language.
+Possible design considerations:
+
+- Offer a choice of readable presentation settings and text scaling.
+- Keep source text available when reviewing OCR output.
+- Avoid assuming that a specific font or background is preferred by all students with dyslexia.
+
+Current implementation: the dyslexia profile uses a warm background and adjusted theme typography. Text scaling is available in Settings. The effect on reading comfort or accuracy is NOT MEASURED YET.
+
+## Student who prefers predictable presentation
+
+This hypothetical student wants navigation and study steps to be clear and consistent, with control over visual motion.
+
+Possible design considerations:
+
+- Keep actions and labels consistent across related screens.
+- Explain progress and available choices directly.
+- Provide a reduced-motion option and avoid making color the only carrier of meaning.
+
+Current implementation: the autism profile uses a muted color theme and the app offers a reduced-motion setting. The effect on sensory comfort or task completion is NOT MEASURED YET.
+
+## How to use these profiles
+
+Use these examples to identify questions for student-centered design and future evaluation. Do not treat them as a substitute for consulting students, testing the app with intended users, or recording measured evidence. See [ACCESSIBILITY_DESIGN.md](ACCESSIBILITY_DESIGN.md) for implemented settings and known evidence limits.

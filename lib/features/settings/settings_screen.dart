@@ -33,6 +33,29 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  bool _checking = false;
+  String? _connectionStatus;
+
+  Future<void> _checkServer() async {
+    setState(() => _checking = true);
+    String status;
+    try {
+      final service = await ref.read(proxyServiceProvider.future);
+      final health = await service.checkHealth();
+      status = health['status'] == 'Healthy' && health['provider'] == 'Gemini'
+          ? 'Server reachable. Gemini is configured. No notes were sent.'
+          : 'Server reachable. Gemini is unavailable.';
+    } on Exception {
+      status = 'Server unreachable. Check Wi-Fi and start the laptop server.';
+    }
+    if (mounted) {
+      setState(() {
+        _checking = false;
+        _connectionStatus = status;
+      });
+    }
+  }
+
   void _showPrivacyDetailsDialog() {
     showDialog<void>(
       context: context,
@@ -41,7 +64,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           children: [
             Icon(Icons.shield_outlined, color: Colors.green),
             SizedBox(width: 10),
-            Text('Privacy & Cryptography'),
+            Flexible(child: Text('Privacy & Cryptography')),
           ],
         ),
         content: const SingleChildScrollView(
@@ -55,7 +78,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               SizedBox(height: 6),
               Text(
-                'Confirmed transcripts and study data are stored on this device. This M1–M3 build does not send note text to a remote service.',
+                'Your photos stay on this device. Notes are saved locally. Online lessons ask before sharing text with the server and Google Gemini.',
                 style: TextStyle(fontSize: 13),
               ),
               SizedBox(height: 12),
@@ -99,7 +122,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           children: [
             Icon(Icons.info_outline),
             SizedBox(width: 10),
-            Text('About NeuroScript AI'),
+            Flexible(child: Text('About NeuroScript AI')),
           ],
         ),
         content: const SingleChildScrollView(
@@ -108,12 +131,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'NeuroScript AI · Milestone 3 preview',
+                'NeuroScript AI · 0.4.1',
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
               SizedBox(height: 6),
               Text(
-                'Privacy-preserving study platform designed for neurodivergent learners (ADHD, Dyslexia, and Autism Spectrum Conditions).',
+                'A learning assistant for students with dyslexia, ADHD, or autism.',
                 style: TextStyle(fontSize: 13),
               ),
               SizedBox(height: 12),
@@ -133,7 +156,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               SizedBox(height: 4),
               Text(
-                '• Milestone 1: Planning, architecture, and app shell\n• Milestone 2: Encrypted local study, spaced review, and concept maps\n• Milestone 3: Camera/gallery capture, image preprocessing, on-device OCR, transcript review, and proxy scaffold. Physical-device checks are NOT TESTED YET.',
+                '• Milestone 1: Planning, architecture, and app shell\n• Milestone 2: Encrypted local study, spaced review, and concept maps\n• Milestone 3: Camera/gallery capture, image preprocessing, on-device OCR, transcript review, and saved scans and an optional lesson service.',
                 style: TextStyle(fontSize: 13, height: 1.4),
               ),
             ],
@@ -174,21 +197,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
 
-    if (confirmed == true) {
+    if (confirmed == true && mounted) {
       final db = ref.read(appDatabaseProvider);
-      await db.clearAllData();
-      ref.invalidate(activeProfileProvider);
-      ref.invalidate(allLessonsProvider);
-      ref.invalidate(schedulerMetricsProvider);
-
-      if (mounted) {
-        context.go('/onboarding');
+      try {
+        await db.clearAllData();
+      } on Exception {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not finish clearing data. Please retry.'),
+            ),
+          );
+        }
+      } finally {
+        if (mounted) {
+          ref.invalidate(appDatabaseProvider);
+          ref.invalidate(accessibilityPreferencesProvider);
+          ref.invalidate(activeProfileProvider);
+          ref.invalidate(allLessonsProvider);
+          ref.invalidate(deletedLessonsProvider);
+          ref.invalidate(schedulerMetricsProvider);
+          context.go('/splash');
+        }
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final online = ref.watch(appConfigProvider).demoEnabled;
+    if (_checking) ref.watch(proxyServiceProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final currentProfile =
@@ -286,6 +324,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           max: 2.0,
                           divisions: 10,
                           label: '${(a11y.textScale * 100).toInt()}%',
+                          onChangeEnd: (_) => a11yNotifier.persist(),
                           onChanged: (val) {
                             a11yNotifier.setTextScale(val);
                           },
@@ -317,8 +356,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             style: TextStyle(fontSize: 12),
                           ),
                           value: a11y.reducedMotion,
-                          onChanged: (val) {
+                          onChanged: (val) async {
                             a11yNotifier.setReducedMotion(val);
+                            await a11yNotifier.persist();
                           },
                         ),
                         SwitchListTile(
@@ -332,8 +372,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             style: TextStyle(fontSize: 12),
                           ),
                           value: a11y.highContrast,
-                          onChanged: (val) {
+                          onChanged: (val) async {
                             a11yNotifier.setHighContrast(val);
+                            await a11yNotifier.persist();
                           },
                         ),
                       ],
@@ -345,6 +386,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
                 // Privacy & Database Encryption Info
                 const SectionHeader(title: 'Security & Privacy'),
+                Card(
+                  child: ListTile(
+                    title: Text(
+                      online ? 'Online lessons' : 'On-device lessons',
+                    ),
+                    subtitle: Text(
+                      online
+                          ? (_connectionStatus ??
+                                'Check your lesson server without sending notes.')
+                          : 'Flashcards and maps use local rules. No server is required.',
+                    ),
+                    trailing: online
+                        ? IconButton(
+                            tooltip: 'Check server connection',
+                            onPressed: _checking ? null : _checkServer,
+                            icon: _checking
+                                ? const CircularProgressIndicator()
+                                : const Icon(Icons.sync),
+                          )
+                        : const Icon(Icons.offline_bolt_outlined),
+                  ),
+                ),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -372,7 +435,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Encrypted local database. Current M1–M3 scan and study flows keep data on this device.',
+                                'Scans are saved locally. Online generation requires your consent.',
                                 style: theme.textTheme.bodySmall,
                               ),
                             ],

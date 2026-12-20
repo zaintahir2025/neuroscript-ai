@@ -1,0 +1,27 @@
+Local release verification 2026-12-19T22:23:59.9389648+05:00
+01:02 +122: All tests passed!
+00:08 +2: All tests passed!
+Local APK SHA256 E5D9A13731423B6A965D63FA20A47E8318174174F8B2A1CB3EE8EC0EE5D2570A
+    versionCode=4009 minSdk=24 targetSdk=36
+    versionName=0.4.1-local
+  mCurrentFocus=Window{883843e u0 ai.neuroscript.app/com.example.neuro_script.MainActivity}
+Android emulator only. Physical device and live Gemini on this release: NOT TESTED YET.
+Gemini APK verification 2026-12-19T22:26:13.0421674+05:00
+Gemini APK SHA256 D8BFAF458904002566051E8A090DB62D9D5CF57815FE562EDB9E7334AA3EA3D6
+apk/NeuroScript-Gemini-WiFi.apk credential scan and configuration OK
+
+Signer #1 certificate SHA-256 digest: 2df89ba7a928e031a3326d9ef59ff06e0b8c75f836df6446f8a512e251800523
+package: name='ai.neuroscript.app' versionCode='4009' versionName='0.4.1-gemini' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+Performing Streamed Install
+Success
+Starting: Intent { cmp=ai.neuroscript.app/com.example.neuro_script.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: ai.neuroscript.app/com.example.neuro_script.MainActivity
+TotalTime: 3592
+WaitTime: 3602
+Complete
+    versionCode=4009 minSdk=24 targetSdk=36
+    versionName=0.4.1-gemini
+  mCurrentFocus=Window{6895c8d u0 ai.neuroscript.app/com.example.neuro_script.MainActivity}
+

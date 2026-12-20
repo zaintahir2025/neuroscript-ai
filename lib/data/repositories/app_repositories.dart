@@ -16,6 +16,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../core/models/profile_type.dart';
 
@@ -23,6 +24,9 @@ import '../../services/leitner_scheduler.dart';
 import '../database/database.dart';
 import '../models/lesson_model.dart';
 import 'repository_interfaces.dart';
+
+String _uniqueId(String prefix) =>
+    '${prefix}_${DateTime.now().millisecondsSinceEpoch}_${const Uuid().v4().substring(0, 8)}';
 
 class AppProfileRepository implements ProfileRepository {
   const AppProfileRepository(this.db);
@@ -47,7 +51,14 @@ class AppProfileRepository implements ProfileRepository {
         .insert(
           UserProfilesCompanion.insert(
             profileType: profile.name,
-            themeSettings: const Value('{}'),
+            themeSettings: Value(
+              (await (db.select(db.userProfiles)
+                            ..orderBy([(p) => OrderingTerm.desc(p.id)])
+                            ..limit(1))
+                          .getSingleOrNull())
+                      ?.themeSettings ??
+                  '{}',
+            ),
           ),
         );
   }
@@ -73,7 +84,7 @@ class AppNoteRepository implements NoteRepository {
       return existingId;
     }
 
-    final noteId = 'note_${DateTime.now().millisecondsSinceEpoch}';
+    final noteId = _uniqueId('note');
     try {
       await db
           .into(db.sourceNotes)
@@ -149,6 +160,7 @@ class AppLessonRepository implements LessonRepository {
 
     final summaries = <LessonSummary>[];
     final now = DateTime.now();
+    final profileName = await _activeProfileName();
 
     for (final lesson in allLessons) {
       final cards = cardsByLesson[lesson.lessonId] ?? [];
@@ -164,7 +176,7 @@ class AppLessonRepository implements LessonRepository {
         LessonSummary(
           lessonId: lesson.lessonId,
           title: lesson.title,
-          profile: lesson.source,
+          profile: profileName,
           source: lesson.source,
           cardCount: cards.length,
           dueCount: dueCount,
@@ -175,6 +187,17 @@ class AppLessonRepository implements LessonRepository {
     }
 
     return summaries;
+  }
+
+  Future<String> _activeProfileName() async {
+    final record =
+        await (db.select(db.userProfiles)
+              ..orderBy([(t) => OrderingTerm.desc(t.id)])
+              ..limit(1))
+            .getSingleOrNull();
+    return record != null
+        ? ProfileType.fromString(record.profileType).displayName
+        : 'Dyslexia';
   }
 
   @override
@@ -248,7 +271,7 @@ class AppLessonRepository implements LessonRepository {
     required String noteId,
     required LessonModel lesson,
   }) async {
-    final lessonId = 'lesson_${DateTime.now().millisecondsSinceEpoch}';
+    final lessonId = _uniqueId('lesson');
     await db.transaction(() async {
       await db
           .into(db.lessons)
@@ -306,6 +329,7 @@ class AppLessonRepository implements LessonRepository {
     final now = DateTime.now();
 
     final summaries = <LessonSummary>[];
+    final profileName = await _activeProfileName();
     for (final lesson in matched) {
       final cards = allCards
           .where((c) => c.lessonId == lesson.lessonId)
@@ -321,7 +345,7 @@ class AppLessonRepository implements LessonRepository {
         LessonSummary(
           lessonId: lesson.lessonId,
           title: lesson.title,
-          profile: lesson.source,
+          profile: profileName,
           source: lesson.source,
           cardCount: cards.length,
           dueCount: dueCount,
@@ -347,13 +371,14 @@ class AppLessonRepository implements LessonRepository {
     }
 
     final summaries = <LessonSummary>[];
+    final profileName = await _activeProfileName();
     for (final lesson in trashedLessons) {
       final cards = cardsByLesson[lesson.lessonId] ?? [];
       summaries.add(
         LessonSummary(
           lessonId: lesson.lessonId,
           title: lesson.title,
-          profile: lesson.source,
+          profile: profileName,
           source: lesson.source,
           cardCount: cards.length,
           dueCount: 0,

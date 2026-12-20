@@ -24,13 +24,19 @@ import 'package:go_router/go_router.dart';
 
 import 'dart:typed_data';
 
+import '../../core/models/profile_type.dart';
 import '../../data/models/ocr_models.dart';
+import '../../data/repositories/repository_interfaces.dart';
+import '../../services/leitner_scheduler.dart';
 import '../../features/capture/capture_screen.dart';
 import '../../features/ocr_review/ocr_review_screen.dart';
 import '../../features/concept_map/concept_map_screen.dart';
 import '../../features/lesson/edit_lesson_screen.dart';
 import '../../features/lesson/lesson_overview_screen.dart';
+import '../../features/lesson/study_assistant.dart';
 import '../../features/library/library_screen.dart';
+import '../../features/library/saved_scans.dart';
+import '../../data/database/database.dart' show SourceNote;
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/onboarding/profile_select_screen.dart';
 import '../../features/progress/progress_screen.dart';
@@ -103,6 +109,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/library',
         builder: (context, state) => const LibraryScreen(),
+        routes: [
+          GoRoute(
+            path: 'scans',
+            builder: (_, _) => const SavedScans(),
+            routes: [
+              GoRoute(
+                path: 'read',
+                builder: (_, state) => state.extra is SourceNote
+                    ? ScanReader(note: state.extra! as SourceNote)
+                    : const SavedScans(),
+              ),
+            ],
+          ),
+        ],
       ),
 
       // 5. Individual lesson overview and study mode launcher
@@ -215,40 +235,63 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
 
       // 6. Active recall flashcard review session (Leitner Spaced Repetition)
-      GoRoute(
-        path: '/review/:id',
-        builder: (context, state) {
-          final id = state.pathParameters['id']!;
-          return FutureBuilder(
-            future: Future.wait([
-              ref.read(lessonRepositoryProvider).getLessonById(id),
-              ref.read(reviewRepositoryProvider).getReviewItemsForLesson(id),
-            ]),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (snapshot.hasError) {
-                return Scaffold(
-                  appBar: AppBar(title: const Text('Error')),
-                  body: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
+      for (final study in [false, true])
+        GoRoute(
+          path: study ? '/study/:id' : '/review/:id',
+          builder: (context, state) {
+            final id = state.pathParameters['id']!;
+            return FutureBuilder(
+              future: Future.wait([
+                ref.read(lessonRepositoryProvider).getLessonById(id),
+                ref.read(reviewRepositoryProvider).getReviewItemsForLesson(id),
+                ref.read(activeProfileProvider.future),
+              ]),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return Scaffold(
+                    appBar: AppBar(title: const Text('Error')),
+                    body: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.cloud_off,
+                              size: 48,
+                              color: Colors.orange,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Failed to load review cards: ${snapshot.error}',
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 16),
+                            ElevatedButton.icon(
+                              onPressed: () => context.go('/library'),
+                              icon: const Icon(Icons.arrow_back),
+                              label: const Text('Back to Library'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                final results = snapshot.data;
+                if (results == null || results[0] == null) {
+                  return Scaffold(
+                    appBar: AppBar(title: const Text('Not Found')),
+                    body: Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
-                            Icons.cloud_off,
-                            size: 48,
-                            color: Colors.orange,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Failed to load review cards: ${snapshot.error}',
-                            textAlign: TextAlign.center,
-                          ),
+                          const Text('Review cards not found.'),
                           const SizedBox(height: 16),
                           ElevatedButton.icon(
                             onPressed: () => context.go('/library'),
@@ -258,47 +301,46 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                         ],
                       ),
                     ),
-                  ),
+                  );
+                }
+                final lesson = results[0] as dynamic;
+                final allItems = results[1] as List<FlashcardReviewItem>;
+                final profile =
+                    results[2] as ProfileType? ?? ProfileType.dyslexia;
+                // Apply the profile-based daily queue limit (ADHD 5, others 10)
+                // so scheduled review matches the Leitner specification.
+                final queue = const LeitnerScheduler().buildDailyQueue(
+                  allItems: allItems.map((item) => item.progress).toList(),
+                  profile: profile,
                 );
-              }
-              final results = snapshot.data;
-              if (results == null || results[0] == null) {
-                return Scaffold(
-                  appBar: AppBar(title: const Text('Not Found')),
-                  body: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text('Review cards not found.'),
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          onPressed: () => context.go('/library'),
-                          icon: const Icon(Icons.arrow_back),
-                          label: const Text('Back to Library'),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }
-              final lesson = results[0] as dynamic;
-              final items = results[1] as dynamic;
+                final byCardId = {
+                  for (final item in allItems) item.card.id: item,
+                };
+                final reviewQueue = [
+                  for (final item in queue)
+                    if (byCardId[item.cardId] != null) byCardId[item.cardId]!,
+                ];
+                final items = study ? allItems : reviewQueue;
 
-              return FlashcardReviewScreen(
-                lessonTitle: lesson.title as String,
-                reviewItems: items,
-                onRecordResult: (cardId, wasCorrect) async {
-                  await ref
-                      .read(reviewRepositoryProvider)
-                      .recordCardResult(cardId: cardId, wasCorrect: wasCorrect);
-                  ref.invalidate(allLessonsProvider);
-                  ref.invalidate(schedulerMetricsProvider);
-                },
-              );
-            },
-          );
-        },
-      ),
+                if (study) return StudyAssistant(lesson: lesson, items: items);
+                return FlashcardReviewScreen(
+                  lessonTitle: lesson.title as String,
+                  reviewItems: items,
+                  onRecordResult: (cardId, wasCorrect) async {
+                    await ref
+                        .read(reviewRepositoryProvider)
+                        .recordCardResult(
+                          cardId: cardId,
+                          wasCorrect: wasCorrect,
+                        );
+                    ref.invalidate(allLessonsProvider);
+                    ref.invalidate(schedulerMetricsProvider);
+                  },
+                );
+              },
+            );
+          },
+        ),
 
       // 7. Interactive visual concept map with pan/zoom and line provenance
       GoRoute(

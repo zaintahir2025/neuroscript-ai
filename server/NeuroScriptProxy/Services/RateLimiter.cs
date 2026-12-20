@@ -44,6 +44,12 @@ public class RateLimiter
         var now = DateTime.UtcNow;
         var windowStart = now - _windowDuration;
 
+        // Bound memory growth if many distinct install IDs are seen over time.
+        if (_requests.Count > 4096)
+        {
+            PruneExpiredKeys(windowStart);
+        }
+
         var timestamps = _requests.GetOrAdd(installId, _ => new List<DateTime>());
 
         lock (timestamps)
@@ -61,6 +67,20 @@ public class RateLimiter
             timestamps.Add(now);
             var remaining = Math.Max(0, _limitPerMinute - timestamps.Count);
             return (true, remaining, 0);
+        }
+    }
+
+    private void PruneExpiredKeys(DateTime windowStart)
+    {
+        foreach (var pair in _requests)
+        {
+            var remove = false;
+            lock (pair.Value)
+            {
+                pair.Value.RemoveAll(t => t < windowStart);
+                remove = pair.Value.Count == 0;
+            }
+            if (remove) _requests.TryRemove(pair);
         }
     }
 

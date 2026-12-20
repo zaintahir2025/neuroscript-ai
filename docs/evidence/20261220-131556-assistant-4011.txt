@@ -1,0 +1,528 @@
+2026-12-20T13:15:56.0548410+05:00
+Synthetic host Flutter test using local HTTPS proxy and live Gemini
+00:00 +0: loading C:/Users/Zain/StudioProjects/neuro_script/test/gemini_live_journey_test.dart
+00:00 +0: Plant scan transcript through Gemini, storage and review queue
+Cloud: 4 cards, 4 nodes, 4 review items.
+ask answer [2] Roots mitti se pani leti hain.
+ask answer [2] Pauday mitti se pani roots ke zariye lete hain.
+hint answer [2] Line 2 par ghaur karein. Sawaal ka aham lafz dhoond kar apne alfaaz mein koshish karein.
+grade correct [2] Roots mitti se pani leti hain. Aap ka jawab sahi hai.
+grade retry [2] Line 2 par ghaur karein. Sawaal ka aham lafz dhoond kar apne alfaaz mein koshish karein.
+ask unsupported [] Diye gaye notes mein France ki capital ke bare mein koi maloomat nahi hai.
+00:08 +1: All tests passed!
+
+Passed!  - Failed:     0, Passed:    22, Skipped:     1, Total:    23, Duration: 2 s - NeuroScriptProxy.Tests.dll (net10.0)
+00:20 +12: All tests passed!
+2026-12-20T13:32:56.7056727+05:00
+Flutter suite before added simulated mic test
+01:01 +132: All tests passed!
+Targeted assistant tests including simulated dictation
+00:00 +0: loading C:/Users/Zain/StudioProjects/neuro_script/test/study_assistant_test.dart
+00:00 +0: Dictated answer stays editable until the student sends it
+00:03 +1: Read aloud requests speech, pauses and stops on close
+00:04 +2: Long passages advance without splitting a surrogate pair
+00:04 +3: Local model cannot inject new content into the result
+00:04 +4: Large text with reduced motion on a narrow screen: adhd
+00:05 +5: Large text with reduced motion on a narrow screen: dyslexia
+00:06 +6: Large text with reduced motion on a narrow screen: autism
+00:06 +7: Tutor waits for consent, keeps context, and supports self-paced practice
+00:09 +8: Invalid tutor evidence is rejected
+00:09 +9: All tests passed!
+2026-12-20T13:33:44.9636192+05:00
+Live host repeat
+00:00 +0: loading C:/Users/Zain/StudioProjects/neuro_script/test/gemini_live_journey_test.dart
+00:00 +0: Plant scan transcript through Gemini, storage and review queue
+Cloud: 4 cards, 4 nodes, 4 review items.
+ask answer [2] Roots mitti se pani leti hain.
+ask answer [2] Pauday mitti se pani roots ke zariye lete hain.
+hint answer [2] Line 2 par ghaur karein. Sawaal ka aham lafz dhoond kar apne alfaaz mein koshish karein.
+grade correct [2] Roots zameen se pani leti hain. Yeh bilkul sahi jawab hai.
+grade retry [2] Line 2 par ghaur karein. Sawaal ka aham lafz dhoond kar apne alfaaz mein koshish karein.
+ask unsupported [] Is sawal ka jawab notes mein mojood nahi hai kyunke notes sirf plant biology ke bare mein hain.
+00:12 +1: All tests passed!
+2026-12-20T13:41:14.6938400+05:00
+package: name='ai.neuroscript.app' versionCode='4011' versionName='0.4.1-gemini' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+native-code: 'arm64-v8a' 'armeabi-v7a' 'x86_64'
+Same Android signing certificate as build 4010. Signature verified. Microphone permission declared.
+5E48EE7B3013BA3D178D5540B4478DFA914A2DABA11AEEA8DF45967D0F3957A4
+No raw Gemini credential, .env or GGUF file in APK. Local endpoint and proxy token present for 3 architectures.
+['lib/arm64-v8a/libllama-common.so', 'lib/arm64-v8a/libllama.so', 'lib/arm64-v8a/libllamadart.so', 'lib/x86_64/libllama-common.so', 'lib/x86_64/libllama.so', 'lib/x86_64/libllamadart.so']
+2026-12-20T13:47:21.9207366+05:00
+2026-12-20T13:47:46.7506014+05:00
+
+    versionCode=4011 minSdk=24 targetSdk=36
+
+
+System busy; waited
+await:^Study assistant$ OK Study assistant
+tap:^Study assistant$ OK Study assistant
+tap:The Water Cycle OK The Water Cycle. Gemini · 4 cards • 0 due today, Opens this study set
+java.lang.AssertionError: Missing await:Explain the main idea
+540,519 android.view.View Scrim
+540,1101 android.widget.Button Dismiss
+540,1202 android.view.View Choose a study set
+540,1279 android.view.View Choose a lesson to ask questions, listen or practise.
+540,1445 android.widget.Button Photosynthesis Fundamentals
+5 cards due
+540,1678 android.widget.Button CPU Pipeline & Memory Hierarchy
+5 cards due
+540,1935 android.widget.Button Binary Search & Divide-and-Conquer
+5 cards due
+540,2169 android.widget.Button The Water Cycle
+0 cards due
+
+2026-12-20T13:50:47.9496606+05:00
+
+tap:^The Water Cycle.*0 cards due OK The Water Cycle
+0 cards due
+tap:Explain the main idea OK Explain the main idea
+tap:Allow and send OK Allow and send
+await:Check the notes|Tutor unavailable|Please take a short break OK Gemini can make mistakes. Check the notes. Chat clears when you leave or switch activities.
+74,210 android.widget.Button Back
+381,209 android.view.View Study assistant
+891,210 android.widget.Button Offline study
+1017,210 android.widget.Button Take a break
+540,363 android.view.View The Water Cycle
+540,485 android.widget.Button Practise · 3 questions left
+540,624 android.view.View Collapsed
+540,624 android.view.View Plain words · Auto, Collapsed
+540,758 android.view.View Gemini can make mistakes. Check the notes. Chat clears when you leave or switch activities.
+540,976 android.view.View What would you like to understand? Ask in your own words or choose a starting point.
+975,921 android.widget.Button Read aloud
+540,1157 android.widget.Button Explain the main idea
+540,1283 android.widget.Button Teach me one step at a time
+540,1409 android.widget.Button Help me plan a short revision session
+540,1548 android.view.View Collapsed
+540,1548 android.view.View Check the notes, Collapsed
+540,1629 android.view.View Working
+991,2235 android.widget.Button Send question
+
+2026-12-20T13:51:08.7669074+05:00
+
+
+2026-12-20T13:51:25.8913728+05:00
+
+check:Study assistant OK Study assistant
+74,210 android.widget.Button Back
+381,209 android.view.View Study assistant
+891,210 android.widget.Button Offline study
+1017,210 android.widget.Button Take a break
+540,363 android.view.View The Water Cycle
+540,485 android.widget.Button Practise · 3 questions left
+540,624 android.view.View Collapsed
+540,624 android.view.View Plain words · Auto, Collapsed
+540,758 android.view.View Gemini can make mistakes. Check the notes. Chat clears when you leave or switch activities.
+540,1280 android.view.View You · Explain the main idea
+252,1013 android.view.View Study assistant
+477,1304 android.view.View The water cycle describes how water moves between Earth and the air. The Sun heats water to start this process. Then water changes form and falls back to the ground as rain.
+922,1131 android.widget.Button Read aloud
+540,1616 android.view.View Collapsed
+540,1616 android.view.View Check the notes, Collapsed
+206,1808 android.widget.Button Simpler words
+588,1808 android.widget.Button One step at a time
+414,2235 android.widget.EditText 
+865,2235 android.widget.Button Speak instead of typing
+991,2235 android.widget.Button Send question
+
+2026-12-20T13:51:39.4436632+05:00
+
+tap:^One step at a time$ OK One step at a time
+await:You .*Break that down OK You · Break that down into small steps.
+74,210 android.widget.Button Back
+381,209 android.view.View Study assistant
+891,210 android.widget.Button Offline study
+1017,210 android.widget.Button Take a break
+540,698 android.view.View You · Explain the main idea
+252,381 android.view.View Study assistant
+477,673 android.view.View The water cycle describes how water moves between Earth and the air. The Sun heats water to start this process. Then water changes form and falls back to the ground as rain.
+922,500 android.widget.Button Read aloud
+540,985 android.view.View Collapsed
+540,985 android.view.View Check the notes, Collapsed
+540,1539 android.view.View You · Break that down into small steps.
+252,1311 android.view.View Study assistant
+477,1563 android.view.View First, study how the Sun heats water to cause evaporation. Second, learn how water vapor turns into droplets and falls as rain.
+922,1429 android.widget.Button Read aloud
+540,1835 android.view.View Collapsed
+540,1835 android.view.View Check the notes, Collapsed
+206,2027 android.widget.Button Simpler words
+588,2027 android.widget.Button One step at a time
+414,2235 android.widget.EditText 
+865,2235 android.widget.Button Speak instead of typing
+991,2235 android.widget.Button Send question
+
+2026-12-20T13:52:01.1156081+05:00
+
+tap:^Practise .*3 questions OK Practise · 3 questions left
+check:Question 1 of 3 OK Question 1 of 3 · Take your time
+74,210 android.widget.Button Back
+381,209 android.view.View Study assistant
+891,210 android.widget.Button Offline study
+1017,210 android.widget.Button Take a break
+540,363 android.view.View The Water Cycle
+540,485 android.widget.Button Ask a question
+540,624 android.view.View Collapsed
+540,624 android.view.View Plain words · Auto, Collapsed
+540,758 android.view.View Gemini can make mistakes. Check the notes. Chat clears when you leave or switch activities.
+540,887 android.view.View Question 1 of 3 · Take your time
+540,942 android.widget.ProgressBar 33
+540,1052 android.view.View What is evaporation?
+975,1052 android.widget.Button Read aloud
+126,1178 android.widget.Button Hint
+373,1178 android.widget.Button Show answer
+414,2235 android.widget.EditText 
+865,2235 android.widget.Button Speak instead of typing
+991,2235 android.widget.Button Check answer
+
+2026-12-20T13:52:45.9682696+05:00
+
+java.lang.AssertionError: Missing check:Liquid water
+74,210 android.widget.Button Back
+381,209 android.view.View Study assistant
+891,210 android.widget.Button Offline study
+1017,210 android.widget.Button Take a break
+540,363 android.view.View The Water Cycle
+540,485 android.widget.Button Ask a question
+540,624 android.view.View Collapsed
+540,624 android.view.View Plain words · Auto, Collapsed
+540,758 android.view.View Gemini can make mistakes. Check the notes. Chat clears when you leave or switch activities.
+540,887 android.view.View Question 1 of 3 · Take your time
+540,942 android.widget.ProgressBar 33
+540,1052 android.view.View What is evaporation?
+975,1052 android.widget.Button Read aloud
+126,1178 android.widget.Button Hint
+373,1178 android.widget.Button Show answer
+414,2235 android.widget.EditText Liquid
+865,2235 android.widget.Button Speak instead of typing
+991,2235 android.widget.Button Check answer
+
+2026-12-20T13:53:54.3199751+05:00
+
+tap:^Check answer$ OK Check answer
+await:^Looks right$|^Try another way$|^Not in these notes$|Tutor unavailable OK Try another way
+74,210 android.widget.Button Back
+381,209 android.view.View Study assistant
+891,210 android.widget.Button Offline study
+1017,210 android.widget.Button Take a break
+540,312 android.view.View The Water Cycle
+540,426 android.widget.Button Ask a question
+540,565 android.view.View Collapsed
+540,565 android.view.View Plain words · Auto, Collapsed
+540,699 android.view.View Gemini can make mistakes. Check the notes. Chat clears when you leave or switch activities.
+540,828 android.view.View Question 1 of 3 · Take your time
+540,883 android.widget.ProgressBar 33
+540,993 android.view.View What is evaporation?
+975,993 android.widget.Button Read aloud
+126,1119 android.widget.Button Hint
+373,1119 android.widget.Button Show answer
+540,1528 android.view.View You · Liquid
+257,1379 android.view.View Try another way
+477,1552 android.view.View Look at line 2. Find a key word from the question. Try saying the idea in your own words.
+922,1497 android.widget.Button Read aloud
+540,1746 android.view.View Collapsed
+540,1746 android.view.View Check the notes, Collapsed
+540,1935 android.view.View How did that feel? Choose when to review.
+223,2027 android.widget.Button Revisit sooner
+593,2027 android.widget.Button I understand
+414,2235 android.widget.EditText 
+865,2235 android.widget.Button Speak instead of typing
+991,2235 android.widget.Button Check answer
+
+2026-12-20T13:54:30.7021840+05:00
+
+check:^Check answer$ OK Check answer
+74,210 android.widget.Button Back
+381,209 android.view.View Study assistant
+891,210 android.widget.Button Offline study
+1017,210 android.widget.Button Take a break
+540,312 android.view.View The Water Cycle
+540,426 android.widget.Button Ask a question
+540,565 android.view.View Collapsed
+540,565 android.view.View Plain words · Auto, Collapsed
+540,699 android.view.View Gemini can make mistakes. Check the notes. Chat clears when you leave or switch activities.
+540,828 android.view.View Question 1 of 3 · Take your time
+540,883 android.widget.ProgressBar 33
+540,993 android.view.View What is evaporation?
+975,993 android.widget.Button Read aloud
+126,1119 android.widget.Button Hint
+373,1119 android.widget.Button Show answer
+540,1528 android.view.View You · Liquid
+257,1379 android.view.View Try another way
+477,1552 android.view.View Look at line 2. Find a key word from the question. Try saying the idea in your own words.
+922,1497 android.widget.Button Read aloud
+540,1746 android.view.View Collapsed
+540,1746 android.view.View Check the notes, Collapsed
+540,1935 android.view.View How did that feel? Choose when to review.
+223,2027 android.widget.Button Revisit sooner
+593,2027 android.widget.Button I understand
+414,2235 android.widget.EditText Water becomes vapor
+865,2235 android.widget.Button Speak instead of typing
+991,2235 android.widget.Button Check answer
+
+2026-12-20T13:54:41.5392025+05:00
+
+tap:^Check answer$ OK Check answer
+check:^Looks right$ OK Looks right
+74,210 android.widget.Button Back
+381,209 android.view.View Study assistant
+891,210 android.widget.Button Offline study
+1017,210 android.widget.Button Take a break
+540,283 android.view.View What is evaporation?
+975,283 android.widget.Button Read aloud
+126,347 android.widget.Button Hint
+373,347 android.widget.Button Show answer
+540,756 android.view.View You · Liquid
+257,607 android.view.View Try another way
+477,780 android.view.View Look at line 2. Find a key word from the question. Try saying the idea in your own words.
+922,725 android.widget.Button Read aloud
+540,974 android.view.View Collapsed
+540,974 android.view.View Check the notes, Collapsed
+540,1489 android.view.View You · Water becomes vapor
+209,1300 android.view.View Looks right
+477,1512 android.view.View Correct. You identified that evaporation changes liquid water into vapor. This process is powered by heat from the Sun.
+922,1418 android.widget.Button Read aloud
+540,1746 android.view.View Collapsed
+540,1746 android.view.View Check the notes, Collapsed
+540,1935 android.view.View How did that feel? Choose when to review.
+223,2027 android.widget.Button Revisit sooner
+593,2027 android.widget.Button I understand
+414,2235 android.widget.EditText 
+865,2235 android.widget.Button Speak instead of typing
+991,2235 android.widget.Button Check answer
+tap:^I understand$ OK I understand
+check:Question 2 of 3 OK Question 2 of 3 · Take your time
+74,210 android.widget.Button Back
+381,209 android.view.View Study assistant
+891,210 android.widget.Button Offline study
+1017,210 android.widget.Button Take a break
+540,363 android.view.View The Water Cycle
+540,485 android.widget.Button Ask a question
+540,624 android.view.View Collapsed
+540,624 android.view.View Plain words · Auto, Collapsed
+540,758 android.view.View Gemini can make mistakes. Check the notes. Chat clears when you leave or switch activities.
+540,887 android.view.View Question 2 of 3 · Take your time
+540,942 android.widget.ProgressBar 67
+540,1052 android.view.View What drives evaporation?
+975,1052 android.widget.Button Read aloud
+126,1178 android.widget.Button Hint
+373,1178 android.widget.Button Show answer
+414,2235 android.widget.EditText 
+865,2235 android.widget.Button Speak instead of typing
+991,2235 android.widget.Button Check answer
+
+2026-12-20T13:54:59.7340181+05:00
+
+tap:^Take a break$ OK Take a break
+tap:^Resume when ready$ OK Resume when ready
+check:Question 2 of 3 OK Question 2 of 3 · Take your time
+tap:^Show answer$ OK Show answer
+tap:^Revisit sooner$ OK Revisit sooner
+check:Question 3 of 3 OK Question 3 of 3 · Take your time
+tap:^Show answer$ OK Show answer
+tap:^I understand$ OK I understand
+check:Round complete OK Round complete
+tap:^I lost focus OK I lost focus
+74,210 android.widget.Button Back
+381,209 android.view.View Study assistant
+891,210 android.widget.Button Offline study
+1017,210 android.widget.Button Take a break
+540,363 android.view.View The Water Cycle
+540,485 android.widget.Button Ask a question
+540,624 android.view.View Collapsed
+540,624 android.view.View Plain words · Auto, Collapsed
+540,758 android.view.View Gemini can make mistakes. Check the notes. Chat clears when you leave or switch activities.
+540,921 android.view.View Round complete
+540,1020 android.view.View You marked 2 ready and 1 to revisit. Your review schedule is updated.
+540,1346 android.view.View What would help next time?
+Optional. Adjust the next round on this device. You can skip this.
+Try one question per round with short steps.
+228,1367 android.widget.Button Reading felt hard
+600,1367 android.widget.Button I lost focus
+260,1493 android.widget.Button Wording was unclear
+683,1493 android.widget.Button The pace is right
+540,1719 android.widget.Button Start another round
+
+2026-12-20T13:55:23.0162925+05:00
+
+tap:^Start another round$ OK Start another round
+check:Small steps OK Small steps · Auto, Collapsed
+check:Question 1 of 1 OK Question 1 of 1 · Take your time
+tap:^Read aloud$ OK Read aloud
+540,948 android.view.View Read aloud
+540,1113 android.view.View How does water return to Earth?
+540,1223 android.view.View Speed 0.85×
+449,1315 android.widget.SeekBar 0.85, 0.85
+639,1504 android.widget.Button Pause
+828,1504 android.widget.Button Close
+540,1168 android.view.View Dismiss
+tap:^Close$ OK Close
+tap:^Offline study$ OK Offline study
+540,1168 android.view.View Dismiss
+540,782 android.view.View Offline study
+540,1010 android.view.View Qwen2.5 0.5B · 491 MB
+Find a matching passage in the first 40 lines or 2,400 characters. It may pick the wrong line. Read the source before relying on it.
+540,1302 android.view.View Use unmetered Wi-Fi. Keep this screen open. No notes are sent to the download site. Voice typing may still use your device’s online speech service.
+702,1544 android.widget.Button Back to regular mode
+693,1670 android.widget.Button Download on Wi-Fi
+
+2026-12-20T13:55:42.1520707+05:00
+
+tap:Download on Wi-Fi OK Download on Wi-Fi
+check:Needs a 64-bit OK Needs a 64-bit device, 4 GB RAM and enough free memory. Close other apps or use saved cards.
+540,1168 android.view.View Dismiss
+540,696 android.view.View Offline study
+540,924 android.view.View Qwen2.5 0.5B · 491 MB
+Find a matching passage in the first 40 lines or 2,400 characters. It may pick the wrong line. Read the source before relying on it.
+540,1215 android.view.View Use unmetered Wi-Fi. Keep this screen open. No notes are sent to the download site. Voice typing may still use your device’s online speech service.
+540,1417 android.view.View Needs a 64-bit device, 4 GB RAM and enough free memory. Close other apps or use saved cards.
+702,1630 android.widget.Button Back to regular mode
+693,1756 android.widget.Button Download on Wi-Fi
+tap:Back to regular mode OK Back to regular mode
+tap:^Back$ OK Back
+check:^Scan Note$ OK Scan Note
+249,210 android.widget.ImageView NeuroScript AI
+744,210 android.widget.Button Saved scans
+870,210 android.widget.Button Recently Deleted Sets
+996,210 android.widget.Button More options
+540,526 android.view.View 15 cards ready to review
+0 of 19 cards mastered
+340,611 android.widget.Button Choose a set to study
+540,837 android.widget.Button Study assistant
+540,1007 android.widget.EditText 
+962,1007 android.widget.Button Sort lessons (Default)
+135,1173 android.widget.Button All
+380,1173 android.widget.Button Due Today
+662,1173 android.widget.Button Caught up
+540,1338 android.view.View My Study Lessons
+540,1559 android.widget.Button Photosynthesis Fundamentals. 5 cards • 5 due today, Opens this study set
+540,1559 android.view.View Photosynthesis Fundamentals
+5 cards • 5 due today
+812,1559 android.widget.Button Concept Map
+938,1559 android.widget.Button Lesson Options
+540,1868 android.widget.Button CPU Pipeline & Memory Hierarchy. 5 cards • 5 due today, Opens this study set
+540,1868 android.view.View CPU Pipeline & Memory Hierarchy
+5 cards • 5 due today
+812,1869 android.widget.Button Concept Map
+938,1869 android.widget.Button Lesson Options
+540,2178 android.widget.Button Binary Search & Divide-and-Conquer. 5 cards • 5 due today, Opens this study set
+540,2178 android.view.View Binary Search & Divide-and-Conquer
+5 cards • 5 due today
+812,2178 android.widget.Button Concept Map
+938,2178 android.widget.Button Lesson Options
+540,2335 android.widget.Button The Water Cycle. Gemini · 4 cards • 0 due today, Opens this study set
+540,2335 android.view.View The Water Cycle
+Gemini · 4 cards • 0 due today
+862,2221 android.widget.Button Scan Note
+
+2026-12-20T13:55:58.5715188+05:00
+
+tap:^Scan Note$ OK Scan Note
+tap:Choose from Gallery OK Choose from Gallery
+Pick note photos from your device gallery
+tap:Photo taken on Dec 20 OK Photo taken on Dec 20, 2026, 8:04:28 AM
+tap:^Add OK Add (1)
+tap:^Review OCR$ OK Review OCR
+await:Plant biology OK L1
+Edit line 1: Plant biology
+tap:Save & Create OK Save & Create Flashcards & Mind Map
+tap:Send and generate OK Send and generate
+await:Review Now|Could not create|took too long|Check your connection|try again later OK Review Now
+540,210 android.view.View Plant Biology Basics
+713,210 android.widget.Button Read aloud
+838,210 android.widget.Button Edit Flashcards
+964,210 android.widget.Button Delete Flashcards
+540,624 android.view.View Plant Biology Basics
+Ask questions, practise and review at your pace.
+Gemini · Check against your notes
+4 Flashcards
+4 Concept Nodes
+540,1023 android.widget.Button Study assistant
+540,1023 android.widget.Button Study assistant
+540,1191 android.widget.Button Review Now
+540,1191 android.widget.Button Review Now
+540,1351 android.widget.Button Concept Map
+540,1351 android.widget.Button Concept Map
+540,1482 android.view.View Included Flashcards
+540,1747 android.view.View Card 1
+What do roots do?
+Roots take in water from the soil.
+851,1669 android.widget.Button Source Lines
+540,2142 android.view.View Card 2
+What is the role of stems?
+Stems transport water to leaves.
+851,2068 android.widget.Button Source Lines
+
+2026-12-20T13:57:46.0052995+05:00
+
+tap:^Concept Map$ OK Concept Map
+check:Concept: OK Concept: Roots, Double tap to open source note lines for Roots
+74,210 android.widget.Button Back
+529,209 android.view.View Plant Biology Basics – Map
+1017,210 android.widget.Button Reset Zoom & Center
+540,1310 android.view.View 
+381,578 android.widget.Button Concept: Roots, Double tap to open source note lines for Roots
+920,670 android.widget.Button Concept: Stems, Double tap to open source note lines for Stems
+381,919 android.widget.Button Concept: Leaves, Double tap to open source note lines for Leaves
+920,1011 android.widget.Button Concept: Photosynthesis, Double tap to open source note lines for Photosynthesis
+579,2190 android.view.View Pinch to zoom. Tap any node to inspect source line grounding.
+tap:^Back$ OK Back
+tap:^Study assistant$ OK Study assistant
+tap:Plain words OK Plain words · Auto, Collapsed
+tap:Roman Urdu OK Roman Urdu
+tap:Plain words.*Roman Urdu OK Plain words · Roman Urdu, Expanded
+tap:Explain the main idea OK Explain the main idea
+tap:Allow and send OK Allow and send
+await:^Simpler words$ OK Simpler words
+74,210 android.widget.Button Back
+381,209 android.view.View Study assistant
+891,210 android.widget.Button Offline study
+1017,210 android.widget.Button Take a break
+540,363 android.view.View Plant Biology Basics
+540,485 android.widget.Button Practise · 3 questions left
+540,624 android.view.View Collapsed
+540,624 android.view.View Plain words · Roman Urdu, Collapsed
+540,758 android.view.View Gemini can make mistakes. Check the notes. Chat clears when you leave or switch activities.
+540,1320 android.view.View You · Explain the main idea
+252,1013 android.view.View Study assistant
+477,1343 android.view.View Poudon ki biology mein roots zameen se pani leti hain. Stems is pani ko leaves tak pohanchati hain. Leaves suraj ki roshni se chlorophyll ki madad se khurak yaani sugars banati hain. Is amal ko photosynthesis kehte hain.
+922,1131 android.widget.Button Read aloud
+540,1695 android.view.View Collapsed
+540,1695 android.view.View Check the notes, Collapsed
+206,1887 android.widget.Button Simpler words
+588,1887 android.widget.Button One step at a time
+414,2235 android.widget.EditText 
+865,2235 android.widget.Button Speak instead of typing
+991,2235 android.widget.Button Send question
+
+2026-12-20T13:58:14.4127227+05:00
+
+tap:^Speak instead of typing$ OK Speak instead of typing
+check:Use voice typing OK Use voice typing?
+tap:Type instead OK Type instead
+tap:^Check the notes, Collapsed$ OK Check the notes, Collapsed
+74,210 android.widget.Button Back
+381,209 android.view.View Study assistant
+891,210 android.widget.Button Offline study
+1017,210 android.widget.Button Take a break
+540,363 android.view.View Plant Biology Basics
+540,485 android.widget.Button Practise · 3 questions left
+540,624 android.view.View Collapsed
+540,624 android.view.View Plain words · Roman Urdu, Collapsed
+540,758 android.view.View Gemini can make mistakes. Check the notes. Chat clears when you leave or switch activities.
+540,1474 android.view.View You · Explain the main idea
+252,1013 android.view.View Study assistant
+477,1343 android.view.View Poudon ki biology mein roots zameen se pani leti hain. Stems is pani ko leaves tak pohanchati hain. Leaves suraj ki roshni se chlorophyll ki madad se khurak yaani sugars banati hain. Is amal ko photosynthesis kehte hain.
+922,1131 android.widget.Button Read aloud
+540,1695 android.view.View Expanded
+540,1695 android.view.View Check the notes, Expanded
+477,1829 android.view.View L1  Plant biology
+901,1853 android.widget.Button Read aloud
+477,2036 android.view.View L2  Roots take in water from the soil.
+901,2021 android.widget.Button Read aloud
+414,2235 android.widget.EditText 
+865,2235 android.widget.Button Speak instead of typing
+991,2235 android.widget.Button Send question
+
+2026-12-20T13:58:32.2446238+05:00
+Android emulator 34. Earlier missing controls reflect automation timing and incomplete injected text. Follow-up runs above succeeded. Physical speech, real camera and local LLM inference NOT TESTED YET.
+      [AUDIT] Method=POST Endpoint=/api/v1/lessons/generate ClientId=inst...1907 Profile=Dyslexia Lines=5 Chars=162 Status=200 Latency=1951ms
+No issues found!

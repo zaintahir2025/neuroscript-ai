@@ -16,6 +16,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as img;
 import 'package:neuro_script/core/document_hash.dart';
 import 'package:neuro_script/core/models/profile_type.dart';
@@ -23,9 +24,11 @@ import 'package:neuro_script/data/database/database.dart';
 import 'package:neuro_script/data/models/ocr_models.dart';
 import 'package:neuro_script/data/repositories/app_repositories.dart';
 import 'package:neuro_script/features/capture/capture_screen.dart';
+import 'package:neuro_script/features/lesson/lesson_overview_screen.dart';
 import 'package:neuro_script/features/ocr_review/ocr_review_screen.dart';
 import 'package:neuro_script/features/providers.dart';
 import 'package:neuro_script/services/image_preprocessor.dart';
+import 'package:neuro_script/services/local_lesson_generator.dart';
 import 'package:neuro_script/services/ocr_service.dart';
 
 class _FixtureOcrRecognizer implements OcrPageRecognizer {
@@ -172,5 +175,110 @@ void main() {
       expect(savedNoteId, isNotNull);
       expect(await lessonRepo.getAllLessons(), isEmpty);
     });
+
+    test(
+      'LocalLessonGenerator creates flashcards and concept map from OCR lines',
+      () {
+        const generator = LocalLessonGenerator();
+        final lesson = generator.generate(
+          profileName: 'Dyslexia',
+          ocrLines: const [
+            OcrLine(lineNumber: 1, text: 'Mitosis: Cell division for growth'),
+            OcrLine(lineNumber: 2, text: 'Meiosis - Produces gametes'),
+            OcrLine(lineNumber: 3, text: 'DNA replicates during interphase.'),
+          ],
+        );
+
+        expect(lesson.meta.source, 'device');
+        expect(lesson.flashcards, hasLength(3));
+        expect(lesson.flashcards[0].question, 'What is Mitosis?');
+        expect(lesson.flashcards[0].answer, 'Cell division for growth');
+        expect(lesson.flashcards[0].sourceLines, [1]);
+        expect(lesson.flashcards[1].question, 'What defines Meiosis?');
+        expect(lesson.flashcards[1].answer, 'Produces gametes');
+        expect(lesson.conceptMap.nodes, hasLength(3));
+        expect(lesson.conceptMap.edges, hasLength(2));
+        expect(lesson.conceptMap.edges.first.label, 'next in notes');
+      },
+    );
+
+    testWidgets(
+      'M3 UI Workflow: Edit OCR -> Save & Create Flashcards & Mind Map',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(800, 1200));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final sampleOcrLines = const [
+          OcrLine(
+            lineNumber: 1,
+            text: 'Chloroplast: Organelle for photosynthesis',
+          ),
+          OcrLine(lineNumber: 2, text: 'Chlorophyll: Pigment absorbing light'),
+        ];
+
+        final router = GoRouter(
+          initialLocation: '/ocr-review',
+          routes: [
+            GoRoute(
+              path: '/ocr-review',
+              builder: (_, _) => OcrReviewScreen(initialLines: sampleOcrLines),
+            ),
+            GoRoute(
+              path: '/lesson/:id',
+              builder: (_, state) {
+                final id = state.pathParameters['id']!;
+                return FutureBuilder(
+                  future: lessonRepo.getLessonById(id),
+                  builder: (_, snap) {
+                    if (!snap.hasData) {
+                      return const Scaffold(
+                        body: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    return LessonOverviewScreen(
+                      lessonId: id,
+                      lesson: snap.data!,
+                    );
+                  },
+                );
+              },
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              profileRepositoryProvider.overrideWithValue(profileRepo),
+              noteRepositoryProvider.overrideWithValue(noteRepo),
+              lessonRepositoryProvider.overrideWithValue(lessonRepo),
+            ],
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final createButton = find.text('Save & Create Flashcards & Mind Map');
+        expect(createButton, findsOneWidget);
+
+        await tester.tap(createButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Review Now'), findsOneWidget);
+        expect(find.text('Concept Map'), findsOneWidget);
+        expect(find.text('2 Flashcards'), findsOneWidget);
+        expect(find.text('2 Concept Nodes'), findsOneWidget);
+
+        final savedLessons = await lessonRepo.getAllLessons();
+        expect(savedLessons, hasLength(1));
+        final savedLesson = await lessonRepo.getLessonById(
+          savedLessons.first.lessonId,
+        );
+        expect(savedLesson, isNotNull);
+        expect(savedLesson!.flashcards, hasLength(2));
+        expect(savedLesson.conceptMap.nodes, hasLength(2));
+      },
+    );
   });
 }

@@ -140,4 +140,6 @@ study-guides/
 # Build Artifacts & Android Packages
 # --------------------------------------------------
 *.apk
+!/apk/NeuroScript.apk
+/.report_render/
 /release_apk/

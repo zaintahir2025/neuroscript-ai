@@ -1,15 +1,14 @@
 // ============================================================================
-// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// NeuroScript AI: Learning Assistant for Students with Dyslexia, ADHD, and Autism
 // File: lib/features/progress/progress_screen.dart
 //
 // Description:
-//   Quantitative mastery telemetry and learning statistics interface (WP2.4).
-//   Displays the student's study streak, total cards mastered, active recall progress
+//   Review progress interface. Displays the student's study streak, total cards in
+//   the top Leitner box, active recall progress
 //   rings, and the Leitner 5-box distribution.
 //
 // Key Concepts:
-//   - Dopamine Feedback & Streaks: Visual progress indicators celebrate daily
-//     study habits without punishing missed sessions with demoralizing penalties.
+//   - Progress Indicators: Shows saved review activity and current card states.
 //   - 5-Box Distribution Breakdown: Visualizes card progression through the Leitner
 //     system (Box 1: 1d, Box 2: 3d, Box 3: 7d, Box 4: 14d, Box 5: 30d Mastered).
 // ============================================================================
@@ -107,8 +106,11 @@ class ProgressScreen extends ConsumerWidget {
                             );
                           }
                           return Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: [ring, stats],
+                            children: [
+                              ring,
+                              const SizedBox(width: 20),
+                              Expanded(child: stats),
+                            ],
                           );
                         },
                       ),
@@ -222,17 +224,27 @@ class ProgressScreen extends ConsumerWidget {
   }
 
   Widget _statRow(IconData icon, String text, Color color, ThemeData theme) {
-    return Row(
-      children: [
-        Icon(icon, color: color, size: 20),
-        const SizedBox(width: 8),
-        Text(
-          text,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w600,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.30)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

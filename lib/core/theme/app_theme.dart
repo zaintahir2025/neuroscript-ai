@@ -1,32 +1,18 @@
 // ============================================================================
-// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// NeuroScript AI: Learning Assistant for Students with Dyslexia, ADHD, and Autism
 // File: lib/core/theme/app_theme.dart
 //
 // Description:
-//   Material 3 ThemeData factory engineered to satisfy Section 4 & WP2.5 of the
-//   Milestone Execution Plan. Constructs three completely independent design
-//   systems tailored for ADHD, Dyslexia, and Autism profiles, adhering to WCAG 2.1 AA
-//   specifications.
-//
-// Key Concepts:
-//   - Material 3 Design Tokens: Provides coherent color schemes, elevated card
-//     themes, outline borders, and typography across all screens.
-//   - Dyslexia Anti-Glare Typography: Applies relaxed letter tracking (+0.6) and
-//     expanded line height (1.6) over a warm off-white canvas (#FBF8EE) to minimize
-//     visual crowding and phonological decoding fatigue.
-//   - ADHD Visual Hierarchy: Utilizes crisp typography (Roboto), vibrant indigo/amber
-//     accents, and distinct elevation cues to structure cognitive focus.
-//   - Autism Sensory Predictability: Zero elevation, flat cards with muted 1px outlines,
-//     calm sage/teal accents, and balanced tracking (+0.2) to eliminate sensory noise.
-//   - Accessibility Touch Targets: Enforces minimum touch targets of at least 48 dp
-//     across all interactive buttons and navigation surfaces.
+//   Builds the three profile themes and applies optional high-contrast styling.
+//   The profiles change color and typography tokens; their effects on students
+//   have not been evaluated. Control sizes are set by individual widgets.
 // ============================================================================
 
 import 'package:flutter/material.dart';
 
 import 'app_palettes.dart';
 
-/// Factory class generating WCAG 2.1 AA compliant ThemeData per learner profile.
+/// Factory class that creates a [ThemeData] preset for each supported profile.
 class AppTheme {
   AppTheme._();
 
@@ -39,48 +25,72 @@ class AppTheme {
       ProfileType.dyslexia => _buildDyslexiaTheme(),
       ProfileType.autism => _buildAutismTheme(),
     };
-    final textColor = base.colorScheme.onSurface;
-    final outlineColor = highContrast ? textColor : base.colorScheme.outline;
+    final baseScheme = base.colorScheme;
+    final textColor = baseScheme.onSurface;
+    final outlineColor = highContrast ? textColor : baseScheme.outline;
     final radius = profile == ProfileType.autism ? 10.0 : 14.0;
+    final surface = baseScheme.surface;
+    final scheme = baseScheme.copyWith(
+      outline: outlineColor,
+      onSurfaceVariant: Color.lerp(textColor, surface, 0.35),
+      surfaceContainerLowest: Colors.white,
+      surfaceContainerLow: Color.lerp(surface, baseScheme.primary, 0.03),
+      surfaceContainer: Color.lerp(surface, baseScheme.primary, 0.05),
+      surfaceContainerHigh: Color.lerp(surface, baseScheme.primary, 0.08),
+      surfaceContainerHighest: Color.lerp(surface, baseScheme.primary, 0.12),
+      primaryContainer: Color.lerp(Colors.white, baseScheme.primary, 0.16),
+      onPrimaryContainer: textColor,
+      secondaryContainer: Color.lerp(Colors.white, baseScheme.secondary, 0.18),
+      onSecondaryContainer: textColor,
+      error: const Color(0xFFB3261E),
+      onError: Colors.white,
+      errorContainer: const Color(0xFFF9DEDC),
+      onErrorContainer: const Color(0xFF410E0B),
+    );
 
     return base.copyWith(
-      colorScheme: base.colorScheme.copyWith(outline: outlineColor),
-      cardTheme: highContrast
-          ? base.cardTheme.copyWith(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(radius),
-                side: BorderSide(color: textColor, width: 2),
-              ),
-            )
-          : base.cardTheme,
+      colorScheme: scheme,
+      cardTheme: base.cardTheme.copyWith(
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+          side: highContrast
+              ? BorderSide(color: textColor, width: 2)
+              : (base.cardTheme.shape as RoundedRectangleBorder?)?.side ??
+                    BorderSide(color: outlineColor.withValues(alpha: 0.45)),
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: base.colorScheme.surface,
+        fillColor: surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,
         ),
+        hintStyle: TextStyle(color: scheme.onSurfaceVariant),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: outlineColor, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: outlineColor, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: base.colorScheme.primary, width: 2),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.primary, width: 2),
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: outlineColor,
+        color: outlineColor.withValues(alpha: 0.6),
         thickness: highContrast ? 1.5 : 1,
         space: 1,
       ),
       dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radius + 4),
+          borderRadius: BorderRadius.circular(radius + 6),
           side: highContrast
               ? BorderSide(color: textColor, width: 2)
               : BorderSide.none,
@@ -88,12 +98,97 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        backgroundColor: textColor,
+        contentTextStyle: const TextStyle(color: Colors.white),
+        actionTextColor: scheme.primaryContainer,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 50),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(48, 50),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          side: BorderSide(color: outlineColor, width: 1.5),
+          foregroundColor: scheme.primary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
+      chipTheme: base.chipTheme.copyWith(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: outlineColor.withValues(alpha: 0.55)),
+        ),
+        selectedColor: scheme.primary.withValues(alpha: 0.16),
+        checkmarkColor: scheme.primary,
+        labelStyle: base.textTheme.bodyMedium?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: scheme.primary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      ),
+      sliderTheme: base.sliderTheme.copyWith(
+        activeTrackColor: scheme.primary,
+        inactiveTrackColor: outlineColor.withValues(alpha: 0.35),
+        thumbColor: scheme.primary,
+        trackHeight: 5,
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: scheme.primary,
+        foregroundColor: Colors.white,
+        elevation: 3,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: scheme.primary,
+        linearTrackColor: outlineColor.withValues(alpha: 0.25),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: textColor.withValues(alpha: 0.94),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        textStyle: const TextStyle(color: Colors.white, fontSize: 12),
       ),
     );
   }
 
-  /// Builds the ADHD theme: crisp focus, indigo anchors, amber reward accents.
+  /// Shared gradient used by hero banners and headers.
+  static LinearGradient headerGradient(ColorScheme scheme) {
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        scheme.primary,
+        Color.lerp(scheme.primary, scheme.secondary, 0.65)!,
+      ],
+    );
+  }
+
+  /// Builds the ADHD profile's indigo and ochre color theme.
   static ThemeData _buildAdhdTheme() {
     const primary = AppPalettes.adhdPrimary;
     const secondary = AppPalettes.adhdSecondary;
@@ -154,7 +249,7 @@ class AppTheme {
     );
   }
 
-  /// Builds the Dyslexia theme: warm cream background, relaxed tracking, line height 1.6.
+  /// Builds the dyslexia profile's warm background and adjusted typography.
   static ThemeData _buildDyslexiaTheme() {
     const primary = AppPalettes.dyslexiaPrimary;
     const secondary = AppPalettes.dyslexiaSecondary;
@@ -219,7 +314,7 @@ class AppTheme {
     );
   }
 
-  /// Builds the Autism theme: flat cards, zero shadows, calm sage palette, balanced tracking.
+  /// Builds the autism profile's muted teal palette and flat card style.
   static ThemeData _buildAutismTheme() {
     const primary = AppPalettes.autismPrimary;
     const secondary = AppPalettes.autismSecondary;
@@ -255,7 +350,7 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: surface,
-        elevation: 0, // Zero elevation to prevent sensory ambiguity
+        elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
           side: const BorderSide(color: Color(0xFFCFD8DC), width: 1.0),

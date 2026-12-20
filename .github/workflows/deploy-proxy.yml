@@ -1,0 +1,33 @@
+name: Deploy NeuroScript proxy
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: azure-phone-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln -c Release
+      - run: dotnet publish server/NeuroScriptProxy/NeuroScriptProxy.csproj -c Release -o out
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          package: out
+      - name: Check deployed Gemini lesson endpoint with synthetic notes
+        shell: pwsh
+        env:
+          PROXY_URL: ${{ vars.PROXY_URL }}
+          NEUROSCRIPT_PROXY_API_KEY: ${{ secrets.NEUROSCRIPT_PROXY_API_KEY }}
+        run: ./tool/smoke-azure.ps1

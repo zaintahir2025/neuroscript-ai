@@ -28,7 +28,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/app_palettes.dart';
 import 'core/theme/app_theme.dart';
-import 'data/database/database.dart';
+
 import 'features/providers.dart';
 
 /// The entry point for the Android and iOS Flutter application.
@@ -36,16 +36,8 @@ void main() {
   // 1. Ensure Flutter engine and platform channels are initialized
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 2. Instantiate the Drift database instance (backed by SQLCipher AES-256)
-  final db = AppDatabase();
-
-  // 3. Mount ProviderScope at the application root with our database singleton
-  runApp(
-    ProviderScope(
-      overrides: [appDatabaseProvider.overrideWithValue(db)],
-      child: const NeuroScriptApp(),
-    ),
-  );
+  // Riverpod owns the database so a confirmed reset can reopen it.
+  runApp(const ProviderScope(child: NeuroScriptApp()));
 }
 
 /// The root application widget that listens to profile changes and renders
@@ -62,7 +54,7 @@ class NeuroScriptApp extends ConsumerWidget {
     final profileAsync = ref.watch(activeProfileProvider);
     final a11y = ref.watch(accessibilityPreferencesProvider);
 
-    // Default to the Dyslexia profile (soft cream anti-glare background) if loading
+    // Default to the Dyslexia profile (warm cream background) if loading
     final currentProfile = profileAsync.value ?? ProfileType.dyslexia;
     final theme = AppTheme.getTheme(
       currentProfile,

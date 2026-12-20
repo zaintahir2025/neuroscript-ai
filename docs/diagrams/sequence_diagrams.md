@@ -29,7 +29,7 @@ sequenceDiagram
   end
 ```
 
-The flow ends at the local transcript. It does not call the proxy or create a lesson/card set.
+Saving opens a local reader. The optional demo request is a separate action.
 
 ## Standalone proxy request
 
@@ -55,4 +55,4 @@ sequenceDiagram
   end
 ```
 
-This proxy path can be exercised independently. The current mobile capture/review screens do not call it.
+This proxy path can be exercised independently. A configured build can start this request from Saved scans.

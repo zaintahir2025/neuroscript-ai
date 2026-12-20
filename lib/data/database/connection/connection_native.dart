@@ -41,11 +41,17 @@ class DatabaseEncryptionException implements Exception {
 /// Retrieves or securely generates a cryptographically random 256-bit AES key.
 Future<String> getOrCreateEncryptionKey({
   FlutterSecureStorage? secureStorage,
+  bool allowCreation = true,
 }) async {
   final storage = secureStorage ?? const FlutterSecureStorage();
   try {
     String? key = await storage.read(key: 'neuroscript_master_aes_key');
     if (key == null || key.isEmpty) {
+      if (!allowCreation) {
+        throw const DatabaseEncryptionException(
+          'The key for the existing study file is unavailable.',
+        );
+      }
       final random = Random.secure();
       final keyBytes = List<int>.generate(32, (_) => random.nextInt(256));
       key = base64Encode(keyBytes);
@@ -60,6 +66,19 @@ Future<String> getOrCreateEncryptionKey({
   }
 }
 
+Future<File> encryptedDatabaseFile() async {
+  final folder = await getApplicationDocumentsDirectory();
+  return File(p.join(folder.path, 'neuroscript_encrypted.db'));
+}
+
+Future<void> removeEncryptedDatabase() async {
+  final file = await encryptedDatabaseFile();
+  for (final suffix in ['-shm', '-wal', '-journal', '']) {
+    final target = File('${file.path}$suffix');
+    if (await target.exists()) await target.delete();
+  }
+}
+
 /// Opens the primary persistent encrypted database connection for native platforms.
 QueryExecutor openConnection({String? overrideKey, File? overrideFile}) {
   return LazyDatabase(() async {
@@ -67,11 +86,14 @@ QueryExecutor openConnection({String? overrideKey, File? overrideFile}) {
     if (overrideFile != null) {
       file = overrideFile;
     } else {
-      final dbFolder = await getApplicationDocumentsDirectory();
-      file = File(p.join(dbFolder.path, 'neuroscript_encrypted.db'));
+      file = await encryptedDatabaseFile();
     }
 
-    final key = overrideKey ?? await getOrCreateEncryptionKey();
+    final key =
+        overrideKey ??
+        await getOrCreateEncryptionKey(
+          allowCreation: !await file.exists() || await file.length() == 0,
+        );
 
     return NativeDatabase.createInBackground(
       file,

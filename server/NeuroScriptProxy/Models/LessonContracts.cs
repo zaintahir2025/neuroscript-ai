@@ -22,8 +22,21 @@ public record GenerateLessonRequest(
     [property: JsonPropertyName("lines")] List<string> Lines,
     [property: JsonPropertyName("profile")] string Profile,
     [property: JsonPropertyName("mode")] string? Mode,
-    [property: JsonPropertyName("clientVersion")] string ClientVersion
+    [property: JsonPropertyName("clientVersion")] string ClientVersion,
+    TutorTurn? Tutor = null
 );
+
+public record TutorTurn(string Action, string Message, string[] History, string Question, string Style, string Language)
+{
+    public bool Valid() =>
+        Action is "ask" or "grade" or "hint" &&
+        Message is { Length: <= 1000 } && (Action == "hint" || !string.IsNullOrWhiteSpace(Message)) &&
+        Question is { Length: <= 1600 } && (Action == "ask" || !string.IsNullOrWhiteSpace(Question)) &&
+        History is { Length: <= 6 } && History.All(h => h is { Length: <= 1700 }) &&
+        Style is "Plain words" or "Small steps" or "Literal" &&
+        Language is "Auto" or "English" or "Roman Urdu" or "Urdu";
+}
+public record TutorReply(string Text, string Result, int[] SourceLines);
 
 public record HealthResponse(
     [property: JsonPropertyName("status")] string Status,

@@ -25,6 +25,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/card_tile.dart';
 import '../../core/widgets/section_header.dart';
 import '../../data/repositories/repository_interfaces.dart';
@@ -77,51 +78,55 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              'NeuroScript AI',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                fontSize: 18,
-                letterSpacing: -0.2,
+            Flexible(
+              child: Text(
+                'NeuroScript AI',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                  letterSpacing: -0.2,
+                ),
               ),
             ),
           ],
         ),
         actions: [
-          profileAsync.when(
-            data: (p) => p == null
-                ? const SizedBox.shrink()
-                : Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: colorScheme.primary.withValues(alpha: 0.4),
+          if (MediaQuery.sizeOf(context).width >= 480 &&
+              MediaQuery.textScalerOf(context).scale(1) < 1.5)
+            profileAsync.when(
+              data: (p) => p == null
+                  ? const SizedBox.shrink()
+                  : Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
                       ),
-                    ),
-                    child: Center(
-                      child: Text(
-                        p.displayName,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: colorScheme.primary,
+                      decoration: BoxDecoration(
+                        color: colorScheme.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: colorScheme.primary.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          p.displayName,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.primary,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-            loading: () => const SizedBox.shrink(),
-            error: (_, _) => const SizedBox.shrink(),
-          ),
+              loading: () => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
+            ),
           const SizedBox(width: 4),
           IconButton(
-            icon: const Icon(Icons.document_scanner),
-            tooltip: 'Scan Notes (OCR)',
-            onPressed: () => _showOcrSourceSheet(context),
+            icon: const Icon(Icons.description_outlined),
+            tooltip: 'Saved scans',
+            onPressed: () => context.push('/library/scans'),
           ),
           IconButton(
             icon: Badge(
@@ -152,14 +157,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               }
             },
             itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'scan_ocr',
-                child: ListTile(
-                  leading: Icon(Icons.document_scanner_outlined),
-                  title: Text('Scan Notes (OCR)'),
-                  contentPadding: EdgeInsets.zero,
+              if (config.enableCapture)
+                const PopupMenuItem(
+                  value: 'scan_ocr',
+                  child: ListTile(
+                    leading: Icon(Icons.document_scanner_outlined),
+                    title: Text('Scan Notes (OCR)'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
-              ),
               const PopupMenuItem(
                 value: 'maps',
                 child: ListTile(
@@ -225,81 +231,110 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 children: [
                   // Study Dashboard Banner
                   metricsAsync.when(
-                    data: (metrics) => Card(
-                      color: colorScheme.primary,
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        metrics.dueToday == 0
-                                            ? 'You’re all caught up'
-                                            : '${metrics.dueToday} cards ready to review',
-                                        style: theme.textTheme.titleLarge
-                                            ?.copyWith(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w700,
+                    data: (metrics) => Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: AppTheme.headerGradient(colorScheme),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: colorScheme.primary.withValues(alpha: 0.25),
+                            blurRadius: 18,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      metrics.dueToday == 0
+                                          ? 'You’re all caught up'
+                                          : '${metrics.dueToday} cards ready to review',
+                                      style: theme.textTheme.titleLarge
+                                          ?.copyWith(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      '${metrics.masteredCards} of ${metrics.totalCards} cards mastered',
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            color: Colors.white.withValues(
+                                              alpha: 0.9,
                                             ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        '${metrics.masteredCards} of ${metrics.totalCards} cards mastered',
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                              color: Colors.white.withValues(
-                                                alpha: 0.9,
-                                              ),
-                                            ),
-                                      ),
-                                    ],
-                                  ),
+                                          ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 12),
-                                Icon(
+                              ),
+                              const SizedBox(width: 12),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
                                   metrics.dueToday == 0
                                       ? Icons.check_circle_outline
                                       : Icons.alarm_on,
                                   color: Colors.white,
-                                  size: 32,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            TextButton.icon(
-                              onPressed: metrics.dueToday > 0
-                                  ? () => _showDueLessonPicker(
-                                      context,
-                                      lessonsAsync.asData?.value ?? const [],
-                                    )
-                                  : () => _showOcrSourceSheet(context),
-                              style: TextButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                minimumSize: const Size(48, 48),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
+                                  size: 28,
                                 ),
                               ),
-                              icon: Icon(
-                                metrics.dueToday > 0
-                                    ? Icons.play_arrow
-                                    : Icons.add_a_photo_outlined,
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              _bannerPill('Box 5: ${metrics.masteredCards}'),
+                              _bannerPill('Total: ${metrics.totalCards}'),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          TextButton.icon(
+                            onPressed: metrics.dueToday > 0
+                                ? () => _showDueLessonPicker(
+                                    context,
+                                    lessonsAsync.asData?.value ?? const [],
+                                  )
+                                : () => _showOcrSourceSheet(context),
+                            style: TextButton.styleFrom(
+                              backgroundColor: Colors.white.withValues(
+                                alpha: 0.16,
                               ),
-                              label: Text(
-                                metrics.dueToday > 0
-                                    ? 'Choose a set to study'
-                                    : 'Add notes to study',
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(48, 48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                          ],
-                        ),
+                            icon: Icon(
+                              metrics.dueToday > 0
+                                  ? Icons.play_arrow
+                                  : Icons.add_a_photo_outlined,
+                            ),
+                            label: Text(
+                              metrics.dueToday > 0
+                                  ? 'Choose a set to study'
+                                  : 'Add notes to study',
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     loading: () => const SizedBox(height: 90),
@@ -308,6 +343,19 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
                   const SizedBox(height: 14),
 
+                  if (config.demoEnabled &&
+                      (lessonsAsync.asData?.value.isNotEmpty ?? false)) ...[
+                    FilledButton.tonalIcon(
+                      onPressed: () => _showDueLessonPicker(
+                        context,
+                        lessonsAsync.asData!.value,
+                        assistant: true,
+                      ),
+                      icon: const Icon(Icons.forum_outlined),
+                      label: const Text('Study assistant'),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   // Search and Filter Bar
                   Row(
                     children: [
@@ -436,16 +484,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  'Add a set of notes to create your first study set.',
+                                  'Restore a study set from Recently Deleted or open Saved scans to read your notes.',
                                   textAlign: TextAlign.center,
                                   style: theme.textTheme.bodySmall,
                                 ),
                                 const SizedBox(height: 16),
-                                FilledButton.icon(
-                                  icon: const Icon(Icons.document_scanner),
-                                  label: const Text('Scan Notes (OCR)'),
-                                  onPressed: () => _showOcrSourceSheet(context),
-                                ),
+                                if (config.enableCapture)
+                                  FilledButton.icon(
+                                    icon: const Icon(Icons.document_scanner),
+                                    label: const Text('Scan Notes (OCR)'),
+                                    onPressed: () =>
+                                        _showOcrSourceSheet(context),
+                                  ),
                               ],
                             ),
                           ),
@@ -556,7 +606,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                                   margin: EdgeInsets.zero,
                                   title: l.title,
                                   subtitle:
-                                      '${l.cardCount} cards • ${l.dueCount} due today',
+                                      '${l.source == "cloud"
+                                          ? "Gemini · "
+                                          : l.source == "device"
+                                          ? "On device · "
+                                          : l.source == "mock"
+                                          ? "Demo generator · "
+                                          : ""}${l.cardCount} cards • ${l.dueCount} due today',
                                   leading: Container(
                                     padding: const EdgeInsets.all(10),
                                     decoration: BoxDecoration(
@@ -590,7 +646,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                               return CardTile(
                                 title: l.title,
                                 subtitle:
-                                    '${l.cardCount} cards • ${l.dueCount} due today',
+                                    '${l.source == "cloud"
+                                        ? "Gemini · "
+                                        : l.source == "device"
+                                        ? "On device · "
+                                        : l.source == "mock"
+                                        ? "Demo generator · "
+                                        : ""}${l.cardCount} cards • ${l.dueCount} due today',
                                 leading: Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
@@ -664,6 +726,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                                       await ref
                                           .read(appDatabaseProvider)
                                           .clearAllData();
+                                      if (!context.mounted) return;
+                                      ref.invalidate(appDatabaseProvider);
+                                      ref.invalidate(activeProfileProvider);
                                       await ref
                                           .read(seedImporterProvider)
                                           .importSeedLessons();
@@ -692,6 +757,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _bannerPill(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -1469,8 +1552,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
   }
 
-  void _showDueLessonPicker(BuildContext context, List<LessonSummary> lessons) {
-    final dueLessons = lessons.where((lesson) => lesson.dueCount > 0).toList();
+  void _showDueLessonPicker(
+    BuildContext context,
+    List<LessonSummary> lessons, {
+    bool assistant = false,
+  }) {
+    final dueLessons = lessons
+        .where((lesson) => assistant || lesson.dueCount > 0)
+        .toList();
     if (dueLessons.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('There are no cards due right now.')),
@@ -1497,7 +1586,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Pick one set to review now. You can stop after this short session.',
+                assistant
+                    ? 'Choose a lesson to ask questions, listen or practise.'
+                    : 'Pick one set to review now. You can stop after this short session.',
                 style: Theme.of(sheetContext).textTheme.bodyMedium,
               ),
               const SizedBox(height: 12),
@@ -1512,7 +1603,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     trailing: const Icon(Icons.arrow_forward),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
-                      context.push('/review/${lesson.lessonId}');
+                      context.push(
+                        assistant
+                            ? '/study/${lesson.lessonId}'
+                            : '/review/${lesson.lessonId}',
+                      );
                     },
                   ),
                 ),

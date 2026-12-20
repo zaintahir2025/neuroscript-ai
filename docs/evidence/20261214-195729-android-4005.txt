@@ -1,0 +1,53 @@
+2026-12-14T19:57:29.1978383+05:00
+flutter analyze --no-pub
+No issues found! (ran in 32.3s)
+flutter test --no-pub --dart-define=TEST_LOCAL_PROXY=true -r expanded
+01:06 +120: All tests passed!
+flutter build apk --release
+√ Built build\app\outputs\flutter-apk\app-release.apk (49.1MB)
+apk/NeuroScript.apk SHA256 14CB1E16A7E79CDAFA3C25A29C2F3ABF0D5945934C0A22DB01E21A94BE86A50A
+apksigner verify --print-certs
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: 2df89ba7a928e031a3326d9ef59ff06e0b8c75f836df6446f8a512e251800523
+aapt dump badging
+package: name='ai.neuroscript.app' versionCode='4005' versionName='0.3.1' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+sdkVersion:'24'
+targetSdkVersion:'36'
+launchable-activity: name='com.example.neuro_script.MainActivity'  label='' icon=''
+native-code: 'arm64-v8a' 'armeabi-v7a' 'x86_64'
+Read-only Pixel_7 emulator instance, Android API 34. Physical devices NOT TESTED YET.
+package:ai.neuroscript.app versionCode:4004
+Performing Streamed Install
+Success
+package:ai.neuroscript.app versionCode:4005
+Starting: Intent { cmp=ai.neuroscript.app/com.example.neuro_script.MainActivity }
+Status: timeout
+LaunchState: UNKNOWN (-1)
+Activity: ai.neuroscript.app/com.example.neuro_script.MainActivity
+WaitTime: 13320
+Complete
+2026-12-14T20:00:17.3769915+05:00
+Visual check after am start timeout: recovery screen shown for unreadable pre-existing data. Android system not responding dialogs also appeared.
+Fresh start test in the disposable -read-only emulator instance only. Reset app sandbox via pm clear, outside app UI.
+Success
+Starting: Intent { cmp=ai.neuroscript.app/com.example.neuro_script.MainActivity }
+Status: timeout
+LaunchState: UNKNOWN (-1)
+Activity: ai.neuroscript.app/com.example.neuro_script.MainActivity
+WaitTime: 11920
+Complete
+2026-12-14T20:02:57.7220153+05:00
+Visual check after Android timeout: onboarding, profile selection, Save & Continue, library showing 3 bundled sets and 15 cards. Android system responsiveness dialogs recurred during navigation.
+Restart without clearing data
+Starting: Intent { cmp=ai.neuroscript.app/com.example.neuro_script.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: ai.neuroscript.app/com.example.neuro_script.MainActivity
+TotalTime: 8713
+WaitTime: 8955
+Complete
+2026-12-14T20:03:32.8387308+05:00
+Visual check after cold restart: library reopened without onboarding. Saved scans opened and displayed the empty state.
+OCR input for smoke test: existing repository screenshot of app onboarding (printed UI text only).
+2026-12-14T20:05:13.6949029+05:00
+The gallery was opened but the repository screenshot was unreadable. OCR was not completed. Emulator session ended and screenshots removed.

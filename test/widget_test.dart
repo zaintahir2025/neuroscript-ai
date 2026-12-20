@@ -20,6 +20,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:neuro_script/core/theme/app_palettes.dart';
 import 'package:neuro_script/core/theme/app_theme.dart';
 import 'package:neuro_script/features/concept_map/concept_map_screen.dart';
@@ -128,17 +129,31 @@ void main() {
       String? recordedCardId;
       bool? recordedWasCorrect;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.getTheme(ProfileType.dyslexia),
-          home: FlashcardReviewScreen(
-            lessonTitle: 'Cell Biology',
-            reviewItems: items,
-            onRecordResult: (cardId, wasCorrect) async {
-              recordedCardId = cardId;
-              recordedWasCorrect = wasCorrect;
-            },
+      final router = GoRouter(
+        initialLocation: '/review',
+        routes: [
+          GoRoute(
+            path: '/library',
+            builder: (_, _) => const Scaffold(body: Text('Study library')),
           ),
+          GoRoute(
+            path: '/review',
+            builder: (_, _) => FlashcardReviewScreen(
+              lessonTitle: 'Cell Biology',
+              reviewItems: items,
+              onRecordResult: (cardId, wasCorrect) async {
+                recordedCardId = cardId;
+                recordedWasCorrect = wasCorrect;
+              },
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: AppTheme.getTheme(ProfileType.dyslexia),
+          routerConfig: router,
         ),
       );
 
@@ -164,6 +179,9 @@ void main() {
       // Summary screen displayed
       expect(find.text('Session Complete'), findsOneWidget);
       expect(find.text('Back to Library'), findsOneWidget);
+      await tester.tap(find.text('Back to Library'));
+      await tester.pumpAndSettle();
+      expect(find.text('Study library'), findsOneWidget);
     },
   );
 

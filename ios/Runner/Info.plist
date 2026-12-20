@@ -24,7 +24,11 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
-	<key>NSCameraUsageDescription</key>
+	<key>NSMicrophoneUsageDescription</key>
+    <string>Dictate a study question or a practice answer when you tap the microphone.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Convert speech into editable text for you to review before sending.</string>
+    <key>NSCameraUsageDescription</key>
 	<string>NeuroScript uses the camera to scan your study notes on your device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>NeuroScript needs photo library access to allow selecting handwritten study notes from your gallery.</string>

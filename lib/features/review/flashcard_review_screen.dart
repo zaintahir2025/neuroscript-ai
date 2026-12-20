@@ -20,10 +20,12 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/widgets/app_button.dart';
 import '../../data/repositories/repository_interfaces.dart';
 import '../common/where_is_this_from_sheet.dart';
+import '../common/read_aloud.dart';
 
 class FlashcardReviewScreen extends StatefulWidget {
   const FlashcardReviewScreen({
@@ -143,6 +145,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                       widget.lessonTitle,
                       overflow: TextOverflow.ellipsis,
                     ),
+                  ),
+                  ReadAloud(
+                    _isFront ? current.card.question : current.card.answer,
                   ),
                   IconButton(
                     icon: const Icon(Icons.help_outline),
@@ -344,130 +349,151 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     required List<int> sourceLines,
     required List<String> rawLines,
   }) {
+    final accent = isFront ? colorScheme.primary : colorScheme.secondary;
     return Card(
       elevation: 4,
+      color: Color.lerp(colorScheme.surface, accent, 0.04),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         side: BorderSide(
-          color: isFront
-              ? colorScheme.outline.withValues(alpha: 0.5)
-              : colorScheme.primary,
+          color: accent.withValues(alpha: isFront ? 0.4 : 0.8),
           width: 2.0,
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color:
-                        (isFront ? colorScheme.primary : colorScheme.secondary)
-                            .withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: isFront
-                          ? colorScheme.primary
-                          : colorScheme.secondary,
-                    ),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: () {
-                    WhereIsThisFromSheet.show(
-                      context,
-                      title: content,
-                      sourceLines: sourceLines,
-                      rawNoteLines: rawLines,
-                    );
-                  },
-                  icon: const Icon(Icons.search, size: 16),
-                  label: const Text(
-                    'Where from?',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                ),
-              ],
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 6,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [accent, colorScheme.secondary]),
             ),
-            Expanded(
-              child: Center(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          content,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            height: 1.4,
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                            color: accent,
                           ),
                         ),
-                        if (!isFront && chunks.isNotEmpty) ...[
-                          const SizedBox(height: 16),
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: chunks.map((c) {
-                              return Chip(
-                                label: Text(
-                                  c,
-                                  style: const TextStyle(fontSize: 12),
+                      ),
+                      TextButton.icon(
+                        onPressed: () {
+                          WhereIsThisFromSheet.show(
+                            context,
+                            title: content,
+                            sourceLines: sourceLines,
+                            rawNoteLines: rawLines,
+                          );
+                        },
+                        icon: const Icon(Icons.search, size: 16),
+                        label: const Text(
+                          'Where from?',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                content,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.4,
                                 ),
-                                backgroundColor: colorScheme.secondary
-                                    .withValues(alpha: 0.1),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
+                              ),
+                              if (!isFront && chunks.isNotEmpty) ...[
+                                const SizedBox(height: 16),
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: chunks.map((c) {
+                                    return Chip(
+                                      label: Text(
+                                        c,
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
+                                      backgroundColor: colorScheme.secondary
+                                          .withValues(alpha: 0.1),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                      ),
+                                    );
+                                  }).toList(),
                                 ),
-                              );
-                            }).toList(),
+                              ],
+                            ],
                           ),
-                        ],
-                      ],
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ),
-            Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.touch_app,
-                    size: 16,
-                    color: colorScheme.onSurface.withValues(alpha: 0.5),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Tap card to flip',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: colorScheme.onSurface.withValues(alpha: 0.5),
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.primary.withValues(alpha: 0.07),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.touch_app,
+                            size: 15,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Tap card to flip',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -567,7 +593,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                   AppButton(
                     label: 'Back to Library',
                     icon: Icons.check_circle_outline,
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => context.go('/library'),
                   ),
                 ],
               ),

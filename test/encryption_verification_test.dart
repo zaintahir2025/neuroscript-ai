@@ -27,6 +27,24 @@ void main() {
       mockStorage = MockFlutterSecureStorage();
     });
 
+    test('An existing database must never receive a replacement key', () async {
+      when(() => mockStorage.read(key: 'neuroscript_master_aes_key'))
+          .thenAnswer((_) async => null);
+      await expectLater(
+        getOrCreateEncryptionKey(
+          secureStorage: mockStorage,
+          allowCreation: false,
+        ),
+        throwsA(isA<DatabaseEncryptionException>()),
+      );
+      verifyNever(
+        () => mockStorage.write(
+          key: 'neuroscript_master_aes_key',
+          value: any(named: 'value'),
+        ),
+      );
+    });
+
     test('1. getOrCreateEncryptionKey generates and stores a 256-bit base64 key when none exists', () async {
       when(() => mockStorage.read(key: any(named: 'key')))
           .thenAnswer((_) async => null);
@@ -102,6 +120,18 @@ void main() {
 
         await db.close();
 
+        final reopened = AppDatabase(
+          openConnection(
+            overrideKey: 'test_crypto_key_256_bit_hash_abc_123',
+            overrideFile: testDbFile,
+          ),
+        );
+        expect(
+          (await reopened.select(reopened.userProfiles).getSingle())
+              .profileType,
+          'ADHD',
+        );
+        await reopened.close();
         final bytes = await testDbFile.readAsBytes();
         expect(bytes.length, greaterThanOrEqualTo(16));
         final header = String.fromCharCodes(bytes.take(16));

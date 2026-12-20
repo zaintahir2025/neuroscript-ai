@@ -17,7 +17,12 @@
 //     camera capture for real note pages.
 // ============================================================================
 
+import 'dart:io';
+
 import 'package:camera/camera.dart';
+
+import 'page_editor.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,7 +61,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
   void initState() {
     super.initState();
     if (widget.initialPages != null && widget.initialPages!.isNotEmpty) {
-      _capturedPages.addAll(widget.initialPages!);
+      _capturedPages.addAll(widget.initialPages!.take(5));
     }
     // Non-mobile test hosts do not have the native camera plugin; use the
     // gallery branch if a widget test supplies an image picker.
@@ -64,10 +69,26 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         defaultTargetPlatform != TargetPlatform.iOS) {
       _selectedMode = CaptureSourceMode.gallery;
     }
-    _initializeCamera();
+    if (_capturedPages.isNotEmpty) {
+      _selectedMode = CaptureSourceMode.gallery;
+    }
+    if (_selectedMode == CaptureSourceMode.camera) {
+      _initializeCamera();
+    }
   }
 
+  void _selectMode(CaptureSourceMode mode) {
+    setState(() => _selectedMode = mode);
+    if (mode == CaptureSourceMode.camera && _cameraController == null) {
+      _initializeCamera();
+    }
+  }
+
+  bool _initializing = false;
+
   Future<void> _initializeCamera() async {
+    if (_initializing) return;
+    _initializing = true;
     try {
       final cameras = await availableCameras();
       if (cameras.isEmpty) {
@@ -90,8 +111,16 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         enableAudio: false,
       );
 
-      await controller.initialize();
-      if (!mounted) return;
+      try {
+        await controller.initialize();
+      } on Object {
+        await controller.dispose();
+        rethrow;
+      }
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
 
       setState(() {
         _cameraController = controller;
@@ -100,8 +129,13 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     } on Object catch (e) {
       debugPrint('Camera initialization fallback: $e');
       if (mounted) {
-        setState(() => _cameraUnavailableReason = 'Camera unavailable: $e');
+        setState(
+          () => _cameraUnavailableReason =
+              'Allow camera access in Settings or choose a gallery photo.',
+        );
       }
+    } finally {
+      _initializing = false;
     }
   }
 
@@ -121,6 +155,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     };
     try {
       await _cameraController!.setFlashMode(nextMode);
+      if (!mounted) return;
       setState(() => _flashMode = nextMode);
     } on Exception catch (e) {
       debugPrint('Flash toggle error: $e');
@@ -128,6 +163,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
   }
 
   Future<void> _capturePhoto() async {
+    if (_isProcessingCapture) return;
     if (_capturedPages.length >= 5) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -143,7 +179,16 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
       Uint8List bytes;
       if (_cameraController != null && _isCameraInitialized) {
         final xFile = await _cameraController!.takePicture();
-        bytes = await xFile.readAsBytes();
+        try {
+          bytes = await xFile.readAsBytes();
+        } finally {
+          try {
+            await File(xFile.path).delete();
+          } on FileSystemException {
+            debugPrint('Temporary camera file cleanup failed.');
+          }
+        }
+        if (!mounted) return;
       } else {
         throw StateError(
           _cameraUnavailableReason ?? 'Camera is not ready. Try again after checking camera permission.',
@@ -155,6 +200,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         _isProcessingCapture = false;
       });
     } on Object {
+      if (!mounted) return;
       setState(() => _isProcessingCapture = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -169,6 +215,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
   }
 
   Future<void> _pickImagesFromGallery() async {
+    if (_isProcessingCapture) return;
     final remaining = 5 - _capturedPages.length;
     if (remaining <= 0) {
       if (mounted) {
@@ -186,7 +233,14 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     try {
       List<XFile> pickedFiles = [];
       try {
-        pickedFiles = await _imagePicker.pickMultiImage(limit: remaining);
+        if (remaining == 1) {
+          final file = await _imagePicker.pickImage(
+            source: ImageSource.gallery,
+          );
+          if (file != null) pickedFiles = [file];
+        } else {
+          pickedFiles = await _imagePicker.pickMultiImage(limit: remaining);
+        }
       } on Object catch (e) {
         debugPrint('pickMultiImage fallback: $e');
         final single = await _imagePicker.pickImage(
@@ -254,6 +308,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final compact =
+        MediaQuery.sizeOf(context).width < 450 ||
+        MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final colorScheme = theme.colorScheme;
     final profileAsync = ref.watch(activeProfileProvider);
     final profile = profileAsync.value ?? ProfileType.dyslexia;
@@ -303,63 +360,72 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
             child: Column(
               children: [
                 // Mode Selector: Camera Scan vs. Gallery Import
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  color: const Color(0xFF16161A),
-                  child: Center(
-                    child: SegmentedButton<CaptureSourceMode>(
-                      style: SegmentedButton.styleFrom(
-                        backgroundColor: const Color(0xFF222228),
-                        selectedBackgroundColor: colorScheme.primary,
-                        selectedForegroundColor: Colors.white,
-                        foregroundColor: Colors.white70,
-                        side: const BorderSide(color: Colors.white24),
-                      ),
-                      segments: const [
-                        ButtonSegment(
-                          value: CaptureSourceMode.camera,
-                          icon: Icon(Icons.camera_alt, size: 18),
-                          label: Text('Camera Scan'),
-                        ),
-                        ButtonSegment(
-                          value: CaptureSourceMode.gallery,
-                          icon: Icon(Icons.photo_library, size: 18),
-                          label: Text('Gallery Import'),
-                        ),
-                      ],
-                      selected: {_selectedMode},
-                      onSelectionChanged: (set) {
-                        setState(() => _selectedMode = set.first);
-                      },
-                    ),
-                  ),
-                ),
-
-                // Mode 1: Camera Scan
-                if (_selectedMode == CaptureSourceMode.camera) ...[
-                  // Lighting guidance
+                if (!compact)
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 8,
                     ),
-                    color: const Color(0xFF212121),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.light_mode, size: 18, color: Colors.white70),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Use even lighting and avoid shadows across the page.',
-                            style: TextStyle(color: Colors.white, fontSize: 12),
-                          ),
+                    color: const Color(0xFF16161A),
+                    child: Center(
+                      child: SegmentedButton<CaptureSourceMode>(
+                        style: SegmentedButton.styleFrom(
+                          backgroundColor: const Color(0xFF222228),
+                          selectedBackgroundColor: colorScheme.primary,
+                          selectedForegroundColor: Colors.white,
+                          foregroundColor: Colors.white70,
+                          side: const BorderSide(color: Colors.white24),
                         ),
-                      ],
+                        segments: const [
+                          ButtonSegment(
+                            value: CaptureSourceMode.camera,
+                            icon: Icon(Icons.camera_alt, size: 18),
+                            label: Text('Camera Scan'),
+                          ),
+                          ButtonSegment(
+                            value: CaptureSourceMode.gallery,
+                            icon: Icon(Icons.photo_library, size: 18),
+                            label: Text('Gallery Import'),
+                          ),
+                        ],
+                        selected: {_selectedMode},
+                        onSelectionChanged: (set) {
+                          _selectMode(set.first);
+                        },
+                      ),
                     ),
                   ),
+
+                // Mode 1: Camera Scan
+                if (_selectedMode == CaptureSourceMode.camera) ...[
+                  // Lighting guidance
+                  if (!compact)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      color: const Color(0xFF212121),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.light_mode,
+                            size: 18,
+                            color: Colors.white70,
+                          ),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Use even lighting on a flat page. Tap to focus. Tap a page below to crop or rotate.',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
 
                   // Camera Viewfinder & Framing Guide
                   Expanded(
@@ -367,61 +433,84 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                       fit: StackFit.expand,
                       children: [
                         if (_cameraController != null && _isCameraInitialized)
-                          Center(child: CameraPreview(_cameraController!))
+                          Center(
+                            child: Builder(
+                              builder: (context) => GestureDetector(
+                                onTapDown: (event) async {
+                                  final box =
+                                      context.findRenderObject() as RenderBox;
+                                  final pos = event.localPosition;
+                                  try {
+                                    await _cameraController?.setFocusPoint(
+                                      Offset(
+                                        (pos.dx / box.size.width).clamp(0, 1),
+                                        (pos.dy / box.size.height).clamp(0, 1),
+                                      ),
+                                    );
+                                  } on CameraException {
+                                    debugPrint('Focus point unavailable.');
+                                  }
+                                },
+                                child: CameraPreview(_cameraController!),
+                              ),
+                            ),
+                          )
                         else
                           Container(
                             color: const Color(0xFF1E1E24),
                             child: Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.document_scanner,
-                                    size: 72,
-                                    color: Colors.white54,
-                                  ),
-                                  const SizedBox(height: 16),
-                                  const Text(
-                                    'Document Framing Viewfinder',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.document_scanner,
+                                      size: 72,
+                                      color: Colors.white54,
                                     ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  const Text(
-                                    'Align note page inside the borders below',
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    alignment: WrapAlignment.center,
-                                    children: [
-                                      OutlinedButton.icon(
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.white,
-                                          side: const BorderSide(
-                                            color: Colors.white38,
-                                          ),
-                                        ),
-                                        icon: const Icon(
-                                          Icons.photo_library,
-                                          size: 16,
-                                        ),
-                                        label: const Text(
-                                          'Choose from Gallery',
-                                        ),
-                                        onPressed: _pickImagesFromGallery,
+                                    const SizedBox(height: 16),
+                                    const Text(
+                                      'Document Framing Viewfinder',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
                                       ),
-                                    ],
-                                  ),
-                                ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      _cameraUnavailableReason ?? 'Align note page inside the borders below',
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      alignment: WrapAlignment.center,
+                                      children: [
+                                        OutlinedButton.icon(
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: Colors.white,
+                                            side: const BorderSide(
+                                              color: Colors.white38,
+                                            ),
+                                          ),
+                                          icon: const Icon(
+                                            Icons.photo_library,
+                                            size: 16,
+                                          ),
+                                          label: const Text(
+                                            'Choose from Gallery',
+                                          ),
+                                          onPressed: _pickImagesFromGallery,
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -580,10 +669,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                                     ),
                                     label: const Text('+ Scan with Camera'),
                                     onPressed: () {
-                                      setState(
-                                        () => _selectedMode =
-                                            CaptureSourceMode.camera,
-                                      );
+                                      _selectMode(CaptureSourceMode.camera);
                                     },
                                   ),
                                 ],
@@ -598,7 +684,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
 
                 // Captured Pages Strip (Burst 1-5 pages)
                 Container(
-                  height: 90,
+                  height: 100,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 8,
@@ -620,9 +706,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                         child: _capturedPages.isEmpty
                             ? const Center(
                                 child: Text(
-                                  'Capture 1 to 5 pages of handwritten notes',
+                                  'Flat page • even light',
                                   style: TextStyle(
-                                    color: Colors.white38,
+                                    color: Colors.white70,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -635,39 +721,41 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                                 itemBuilder: (context, index) {
                                   return Stack(
                                     children: [
-                                      Container(
-                                        width: 60,
+                                      SizedBox(
+                                        width: 108,
                                         height: 74,
-                                        decoration: BoxDecoration(
-                                          color: Colors.grey.shade800,
-                                          borderRadius: BorderRadius.circular(
-                                            8,
+                                        child: TextButton.icon(
+                                          onPressed: () async {
+                                            final result =
+                                                await Navigator.push<Uint8List>(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder: (_) => PageEditor(
+                                                      bytes:
+                                                          _capturedPages[index],
+                                                    ),
+                                                  ),
+                                                );
+                                            if (mounted && result != null) {
+                                              setState(
+                                                () => _capturedPages[index] =
+                                                    result,
+                                              );
+                                            }
+                                          },
+                                          icon: Image.memory(
+                                            _capturedPages[index],
+                                            cacheWidth: 96,
+                                            width: 42,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, _, _) =>
+                                                const Icon(Icons.description),
                                           ),
-                                          border: Border.all(
-                                            color: Colors.white38,
-                                            width: 1.5,
-                                          ),
-                                        ),
-                                        child: Center(
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              const Icon(
-                                                Icons.description,
-                                                color: Colors.white,
-                                                size: 24,
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                'P. ${index + 1}',
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ],
+                                          label: Text(
+                                            'P. ${index + 1}',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -698,134 +786,173 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                   ),
                 ),
 
-                // Shutter & Controls
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  color: Colors.black,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // Back button
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back, color: Colors.white),
-                        tooltip: 'Back to Library',
-                        onPressed: () => context.pop(),
-                      ),
-
-                      // Option 2: Gallery Button
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton.filledTonal(
-                            style: IconButton.styleFrom(
-                              backgroundColor:
-                                  _selectedMode == CaptureSourceMode.gallery
-                                  ? colorScheme.primary
-                                  : Colors.white12,
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size(48, 48),
-                            ),
-                            icon: const Icon(Icons.photo_library, size: 24),
-                            tooltip: 'Choose from Gallery',
-                            onPressed: () {
-                              if (_selectedMode != CaptureSourceMode.gallery) {
-                                setState(
-                                  () =>
-                                      _selectedMode = CaptureSourceMode.gallery,
-                                );
-                              }
-                              if (_capturedPages.length < 5) {
-                                _pickImagesFromGallery();
-                              }
-                            },
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Gallery',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11,
+                // Keep the preview usable at large text sizes.
+                if (compact)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        IconButton.filled(
+                          tooltip: 'Choose from Gallery',
+                          icon: const Icon(Icons.photo_library),
+                          onPressed: _pickImagesFromGallery,
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filled(
+                          tooltip: _selectedMode == CaptureSourceMode.camera
+                              ? 'Capture note photo'
+                              : 'Switch to camera',
+                          icon: const Icon(Icons.camera_alt),
+                          onPressed: () {
+                            if (_selectedMode == CaptureSourceMode.camera) {
+                              _capturePhoto();
+                            } else {
+                              _selectMode(CaptureSourceMode.camera);
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: _capturedPages.isEmpty
+                                ? null
+                                : _proceedToReview,
+                            child: const Text(
+                              'Review OCR',
+                              textAlign: TextAlign.center,
                             ),
                           ),
-                        ],
-                      ),
-
-                      // Option 1: Shutter Button (Camera)
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Semantics(
-                            button: true,
-                            label: 'Capture note photo',
-                            child: GestureDetector(
-                              onTap: () {
-                                if (_selectedMode != CaptureSourceMode.camera) {
-                                  setState(
-                                    () => _selectedMode =
-                                        CaptureSourceMode.camera,
-                                  );
-                                } else if (_capturedPages.length < 5) {
-                                  _capturePhoto();
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    color: Colors.black,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        // Option 2: Gallery Button
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton.filledTonal(
+                              style: IconButton.styleFrom(
+                                backgroundColor:
+                                    _selectedMode == CaptureSourceMode.gallery
+                                    ? colorScheme.primary
+                                    : Colors.white12,
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(48, 48),
+                              ),
+                              icon: const Icon(Icons.photo_library, size: 24),
+                              tooltip: 'Choose from Gallery',
+                              onPressed: () {
+                                if (_selectedMode !=
+                                    CaptureSourceMode.gallery) {
+                                  _selectMode(CaptureSourceMode.gallery);
+                                }
+                                if (_capturedPages.length < 5) {
+                                  _pickImagesFromGallery();
                                 }
                               },
-                              child: Container(
-                                width: 68,
-                                height: 68,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.white,
-                                    width: 3.5,
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Gallery',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        // Option 1: Shutter Button (Camera)
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Semantics(
+                              button: true,
+                              label: 'Capture note photo',
+                              child: GestureDetector(
+                                onTap: () {
+                                  if (_selectedMode !=
+                                      CaptureSourceMode.camera) {
+                                    _selectMode(CaptureSourceMode.camera);
+                                  } else if (_capturedPages.length < 5) {
+                                    _capturePhoto();
+                                  }
+                                },
+                                child: Container(
+                                  width: 68,
+                                  height: 68,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 3.5,
+                                    ),
+                                    color: _capturedPages.length < 5
+                                        ? colorScheme.primary
+                                        : Colors.grey,
                                   ),
-                                  color: _capturedPages.length < 5
-                                      ? colorScheme.primary
-                                      : Colors.grey,
-                                ),
-                                child: const Icon(
-                                  Icons.camera_alt,
-                                  color: Colors.white,
-                                  size: 30,
+                                  child: const Icon(
+                                    Icons.camera_alt,
+                                    color: Colors.white,
+                                    size: 30,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Camera',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11,
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Camera',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        // Proceed to Review Button
+                        Flexible(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: _capturedPages.isNotEmpty
+                                  ? (profile == ProfileType.adhd
+                                        ? AppPalettes.adhdSecondary
+                                        : colorScheme.primary)
+                                  : Colors.grey.shade800,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                            ),
+                            onPressed: _capturedPages.isNotEmpty
+                                ? _proceedToReview
+                                : null,
+                            icon: compact
+                                ? null
+                                : const Icon(Icons.check, size: 18),
+                            label: const Text(
+                              'Review OCR',
+                              textAlign: TextAlign.center,
                             ),
                           ),
-                        ],
-                      ),
-
-                      // Proceed to Review Button
-                      FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _capturedPages.isNotEmpty
-                              ? (profile == ProfileType.adhd
-                                    ? AppPalettes.adhdSecondary
-                                    : colorScheme.primary)
-                              : Colors.grey.shade800,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
                         ),
-                        onPressed: _capturedPages.isNotEmpty
-                            ? _proceedToReview
-                            : null,
-                        icon: const Icon(Icons.check, size: 18),
-                        label: const Text('Review OCR'),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
           ),

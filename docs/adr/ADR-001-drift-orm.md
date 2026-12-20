@@ -1,46 +1,27 @@
-# ADR-001: Adoption of Drift ORM for Local Relational Persistence
+# ADR-001: Drift for Local Relational Persistence
 
 ## Status
+
 Accepted
 
 ## Date
+
 2026-10-28
 
 ## Context
-NeuroScript AI requires a robust, privacy-preserving, on-device database layer to manage complex educational entities across Milestones 1 and 2:
-- `SourceNotes`: Raw OCR lecture transcripts indexed deterministically by SHA-256 `documentHash`.
-- `Lessons`: Compiled study units containing concept map JSON graphs and metadata.
-- `Flashcards`: Atomic active-recall prompts citing source line references and verification metrics.
-- `ReviewProgress`: Leitner spaced repetition system (SRS) tracking intervals, box levels, and review timestamps.
-- `UserProfiles`: Neurodivergent learner profile configurations (ADHD, Dyslexia, Autism).
 
-The persistence layer must enforce relational integrity (including foreign key cascades from `SourceNotes` $\to$ `Lessons` $\to$ `Flashcards` $\to$ `ReviewProgress`), guarantee compile-time SQL query safety, provide reactive stream subscriptions for UI widgets, and seamlessly integrate with encrypted SQLite engines.
+The mobile learning assistant stores study profiles, confirmed note transcripts, lessons, flashcards, and review progress locally. These records have relationships and deletion rules, and the project uses SQLite for persistence.
 
 ## Decision
-We adopted **Drift** (formerly Moor) as the primary Object-Relational Mapping (ORM) and persistence engine for NeuroScript AI.
 
-Key architectural choices with Drift:
-1. **Dart-First Declarative Schema**: Tables are defined as Dart classes (`SourceNotes`, `Lessons`, `Flashcards`, `ReviewProgress`, `UserProfiles`) with strict constraints (`customConstraint('REFERENCES ... ON DELETE CASCADE')`).
-2. **Compile-Time Safety**: Code generation compiles Dart schemas into type-safe companions and data classes, preventing runtime SQL syntax errors.
-3. **In-Memory Testing Seam**: `AppDatabase.memory()` utilizes `drift/native.dart` in-memory executors for fast, hermetic unit and widget tests without touching the disk.
-4. **Encrypted SQLite Integration**: Drift's `LazyDatabase` setup connects to sqlite3mc in SQLCipher-compatible mode. The key is stored through `FlutterSecureStorage`; physical hardware backing is NOT TESTED YET.
+Use Drift as the Dart ORM. Table declarations are in `lib/data/database/tables.dart`; database setup and migrations are in `lib/data/database/database.dart`. The native connection configures sqlite3mc in SQLCipher-compatible mode and obtains its key through `FlutterSecureStorage`.
+
+The current schema has five tables: `UserProfiles`, `SourceNotes`, `Lessons`, `Flashcards`, and `ReviewProgress`. Foreign-key relationships and migrations are described in [DATA_MODEL.md](../DATA_MODEL.md). Generated database code is maintained in `database.g.dart`.
 
 ## Consequences
 
-### Positive
-- **Guaranteed Foreign Key Cascades**: Deleting a source note or lesson cleanly cascades deletions to child flashcards and review progress records with zero orphaned data.
-- **Type-Safe Queries**: All column selections, orderings, and filter conditions are validated by the Dart analyzer at compile time.
-- **Zero Raw SQL Fragility**: Refactoring database columns automatically surfaces all impacted call sites across repositories.
-- **Hermetic Testing**: Fast in-memory SQLite instances run in standard CI without needing physical device emulators.
+Drift provides typed Dart query APIs and supports the repository's foreign-key relationships and transactions. Changes to table definitions require generated code to be updated. Tests can use an in-memory database; those tests do not verify key storage or encrypted files on a physical device. See [DEVICE_VERIFICATION_MATRIX.md](../DEVICE_VERIFICATION_MATRIX.md).
 
-### Negative / Trade-offs
-- Requires `build_runner` code generation when modifying table definitions (`dart run build_runner build`).
-- Slight build overhead during initial project configuration.
+## Alternatives considered
 
-## Alternatives Considered
-1. **Raw `sqflite`**:
-   - *Rejected*: Raw string queries lack compile-time validation, making schema refactoring error-prone and tedious.
-2. **Hive / Isar (NoSQL)**:
-   - *Rejected*: NoSQL document stores lack native relational foreign-key cascades and ACID transaction semantics across interdependent study entities.
-3. **ObjectBox**:
-   - *Rejected*: C++ native dependency footprint is heavy and complicates custom multi-cipher database encryption hooks across platforms.
+The project selected a relational database layer because notes, lessons, flashcards, and review state have explicit relationships. Other persistence libraries were not selected for this implementation; this decision does not claim they are unsuitable for all Flutter apps.

@@ -1,5 +1,5 @@
 // ============================================================================
-// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// NeuroScript AI: Learning Assistant for Students with Dyslexia, ADHD, and Autism
 // File: lib/services/leitner_scheduler.dart
 //
 // Description:
@@ -16,10 +16,10 @@
 //   - Active Recall Transitions:
 //     * Answering "Got it" (Correct): Moves card up one box (capped at Box 5).
 //     * Answering "Not yet" (Incorrect): Resets card back to Box 1 with a 1-day interval.
-//   - Profile-Driven Cognitive Queue Caps:
-//     * ADHD Profile: Strictly capped at 5 cards per session to prevent cognitive
-//       overwhelm and task fatigue.
-//     * Dyslexia / Autism Profiles: Default cap of 10 cards per session.
+//   - Profile-Based Queue Defaults:
+//     * ADHD Profile: Five-card default queue limit.
+//     * Dyslexia / Autism Profiles: Ten-card default queue limit.
+//     * These are software defaults; learner outcomes have not been evaluated.
 //   - Priority Ordering: Overdue cards (sorted by most overdue first) are reviewed
 //     first, followed by newly introduced cards. Future cards are excluded.
 //   - Injected Clock Interface: Allows unit tests to simulate advancing days,
@@ -127,7 +127,7 @@ class LeitnerScheduler {
 
   /// Builds the daily study queue: due cards first, followed by unreviewed cards.
   ///
-  /// Capped by session size based on user profile (ADHD = 5, default = 10).
+  /// Uses a profile-based default limit (ADHD = 5, other profiles = 10).
   List<ReviewItem> buildDailyQueue({
     required List<ReviewItem> allItems,
     required ProfileType profile,

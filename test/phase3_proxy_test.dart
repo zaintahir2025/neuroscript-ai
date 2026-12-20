@@ -44,107 +44,109 @@ void main() {
       },
     );
 
-    test('ProxyService successfully deserializes 200 OK lesson response matching contract', () async {
-      final mockHttpClient = MockClient((request) async {
-        if (request.url.path == '/api/v1/lessons/generate') {
-          // Assert headers
-          expect(request.headers['X-Api-Key'], isNotEmpty);
-          expect(request.headers['X-Install-Id'], isNotEmpty);
+    for (final source in ['mock', 'cloud']) {
+      test('ProxyService accepts $source lessons', () async {
+        final mockHttpClient = MockClient((request) async {
+          if (request.url.path == '/api/v1/lessons/generate') {
+            // Assert headers
+            expect(request.headers['X-Api-Key'], isNotEmpty);
+            expect(request.headers['X-Install-Id'], isNotEmpty);
 
-          final mockResponseJson = {
-            'schemaVersion': 1,
-            'title': 'Photosynthesis Synthesis',
-            'meta': {
-              'profile': 'Dyslexia',
-              'source': 'mock',
-              'promptVersion': 'v1',
-            },
-            'conceptMap': {
-              'nodes': [
-                {
-                  'id': 'n1',
-                  'label': 'Chloroplasts',
-                  'sourceLines': [1],
-                },
-                {
-                  'id': 'n2',
-                  'label': 'Chlorophyll',
-                  'sourceLines': [2],
-                },
-              ],
-              'edges': [
-                {'from': 'n1', 'to': 'n2', 'label': 'contains'},
-              ],
-            },
-            'flashcards': [
-              {
-                'id': 'c1',
-                'question': 'Where does photosynthesis occur?',
-                'answer': 'Inside plant chloroplasts.',
-                'sourceLines': [1],
-                'chunks': [
-                  'Where does photosynthesis occur?',
-                  'Inside chloroplasts.',
+            final mockResponseJson = {
+              'schemaVersion': 1,
+              'title': 'Photosynthesis Synthesis',
+              'meta': {
+                'profile': 'Dyslexia',
+                'source': source,
+                'promptVersion': 'v1',
+              },
+              'conceptMap': {
+                'nodes': [
+                  {
+                    'id': 'n1',
+                    'label': 'Chloroplasts',
+                    'sourceLines': [1],
+                  },
+                  {
+                    'id': 'n2',
+                    'label': 'Chlorophyll',
+                    'sourceLines': [2],
+                  },
+                ],
+                'edges': [
+                  {'from': 'n1', 'to': 'n2', 'label': 'contains'},
                 ],
               },
-            ],
-            'verificationQuestion': {
-              'question': 'What organelle hosts photosynthesis?',
-              'sourceLines': [1],
-            },
-          };
+              'flashcards': [
+                {
+                  'id': 'c1',
+                  'question': 'Where does photosynthesis occur?',
+                  'answer': 'Inside plant chloroplasts.',
+                  'sourceLines': [1],
+                  'chunks': [
+                    'Where does photosynthesis occur?',
+                    'Inside chloroplasts.',
+                  ],
+                },
+              ],
+              'verificationQuestion': {
+                'question': 'What organelle hosts photosynthesis?',
+                'sourceLines': [1],
+              },
+            };
 
-          return http.Response(
-            jsonEncode(mockResponseJson),
-            200,
-            headers: {
-              'content-type': 'application/json',
-              'X-RateLimit-Limit': '20',
-              'X-RateLimit-Remaining': '19',
-            },
-          );
-        }
-        return http.Response('Not Found', 404);
+            return http.Response(
+              jsonEncode(mockResponseJson),
+              200,
+              headers: {
+                'content-type': 'application/json',
+                'X-RateLimit-Limit': '20',
+                'X-RateLimit-Remaining': '19',
+              },
+            );
+          }
+          return http.Response('Not Found', 404);
+        });
+
+        final service = ProxyService(
+          config: const AppConfig(
+            proxyBaseUrl: 'http://localhost:5000',
+            apiKey: 'test-api-key',
+          ),
+          httpClient: mockHttpClient,
+          installId: 'test-install-uuid',
+        );
+
+        final ocrLines = [
+          const OcrLine(
+            lineNumber: 1,
+            text: 'Photosynthesis occurs inside chloroplasts.',
+          ),
+          const OcrLine(
+            lineNumber: 2,
+            text: 'Chlorophyll pigments absorb blue and red light.',
+          ),
+        ];
+
+        final lesson = await service.generateLesson(
+          noteHash: 'abc123hash',
+          ocrLines: ocrLines,
+          profileName: 'Dyslexia',
+        );
+
+        expect(lesson.meta.source, source);
+        expect(lesson.schemaVersion, equals(1));
+        expect(lesson.title, equals('Photosynthesis Synthesis'));
+        expect(lesson.flashcards.length, equals(1));
+        expect(
+          lesson.flashcards[0].question,
+          contains('Where does photosynthesis occur?'),
+        );
+        expect(lesson.flashcards[0].sourceLines, equals([1]));
+        expect(lesson.conceptMap.nodes.length, equals(2));
+        expect(lesson.conceptMap.edges.length, equals(1));
       });
-
-      final service = ProxyService(
-        config: const AppConfig(
-          proxyBaseUrl: 'http://localhost:5000',
-          apiKey: 'test-api-key',
-        ),
-        httpClient: mockHttpClient,
-        installId: 'test-install-uuid',
-      );
-
-      final ocrLines = [
-        const OcrLine(
-          lineNumber: 1,
-          text: 'Photosynthesis occurs inside chloroplasts.',
-        ),
-        const OcrLine(
-          lineNumber: 2,
-          text: 'Chlorophyll pigments absorb blue and red light.',
-        ),
-      ];
-
-      final lesson = await service.generateLesson(
-        noteHash: 'abc123hash',
-        ocrLines: ocrLines,
-        profileName: 'Dyslexia',
-      );
-
-      expect(lesson.schemaVersion, equals(1));
-      expect(lesson.title, equals('Photosynthesis Synthesis'));
-      expect(lesson.flashcards.length, equals(1));
-      expect(
-        lesson.flashcards[0].question,
-        contains('Where does photosynthesis occur?'),
-      );
-      expect(lesson.flashcards[0].sourceLines, equals([1]));
-      expect(lesson.conceptMap.nodes.length, equals(2));
-      expect(lesson.conceptMap.edges.length, equals(1));
-    });
-
+    }
     test('ProxyService handles HTTP 429 RateLimitException with Retry-After header', () async {
       final mockHttpClient = MockClient((request) async {
         return http.Response(

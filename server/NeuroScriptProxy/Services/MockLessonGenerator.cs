@@ -36,7 +36,7 @@ public class MockLessonGenerator : ILessonGenerator
         // Determine title
         var firstLine = cleanLines[0].Text;
         var title = firstLine.Length > 40 ? firstLine[..37] + "..." : firstLine;
-        if (title.EndsWith(':') || title.EndsWith('.'))
+        if (title.Length > 1 && (title.EndsWith(':') || title.EndsWith('.')))
         {
             title = title[..^1];
         }
@@ -72,6 +72,12 @@ public class MockLessonGenerator : ILessonGenerator
                 answer = lineText;
             }
 
+            if (string.IsNullOrWhiteSpace(answer) || lineText.StartsWith(':'))
+            {
+                question = $"What does line {lineNum} say?";
+                answer = lineText;
+            }
+
             var cardId = $"c{lineNum}";
             flashcards.Add(new FlashcardDto(
                 Id: cardId,
@@ -90,15 +96,10 @@ public class MockLessonGenerator : ILessonGenerator
             ));
         }
 
-        // Link nodes sequentially with semantic edges
+        // Preserve reading order without implying causal relationships
         for (int i = 0; i < nodes.Count - 1; i++)
         {
-            var edgeLabel = (i % 3) switch
-            {
-                0 => "leads to",
-                1 => "requires",
-                _ => "synthesizes"
-            };
+            const string edgeLabel = "next in notes";
 
             edges.Add(new ConceptEdgeDto(
                 From: nodes[i].Id,

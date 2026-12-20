@@ -1,199 +1,132 @@
 # NeuroScript AI
 
-[![CI](https://github.com/zaintahir2025/neuroscript-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zaintahir2025/neuroscript-ai/actions/workflows/ci.yml)
-[![Flutter](https://img.shields.io/badge/Flutter-%3E%3D3.47.5-blue.svg)](https://flutter.dev)
-[![Dart](https://img.shields.io/badge/Dart-%5E3.13.4-blue.svg)](https://dart.dev)
-[![.NET](https://img.shields.io/badge/.NET-10.0%20LTS-purple.svg)](https://dotnet.microsoft.com)
-[![Tests](https://img.shields.io/badge/Automated-Test%20Suites-brightgreen.svg)](docs/TESTING.md)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+NeuroScript AI is a mobile learning assistant for university students with dyslexia, ADHD, or autism. Its purpose is to help students work with study material through adjustable presentation, review, and note-transcription tools. The initial project scope focuses on these three groups; support for additional disabilities is future scope. The profiles are interface presets, not diagnoses or clinical recommendations. Students differ, including within each group, so the app does not claim that one preset suits everyone.
 
-NeuroScript AI is an offline-first study app for university learners who want adjustable reading and study layouts. The current M1–M3 build has ADHD, Dyslexia, and Autism presentation profiles; encrypted local storage; three bundled study units with flashcards and concept maps; Leitner review scheduling; and camera/gallery capture with on-device OCR and transcript editing. Confirmed scans are saved locally as transcripts.
+Open **Study assistant** from a lesson to ask follow-up questions, see cited note lines, listen to text, dictate a draft or practise at your own pace. For setup and evaluation steps, see the [study assistant guide](docs/STUDY_ASSISTANT.md).
 
----
+## Android phone test
 
-## What Works Today vs What is Planned
+The private Android test build is `apk/NeuroScript-Gemini-WiFi.apk` (4011). This locally generated file is excluded from version control. It uses the debug signing key and is intended for private testing only.
 
-| Capability | Milestone | Status | Technical Details |
-| :--- | :--- | :--- | :--- |
-| **Note Ingestion & Camera** | M1–M3 | **Implemented** | Camera viewfinder with framing guide, gallery image import (1–5 pages). |
-| **Image Preprocessing** | M1–M3 | **Implemented** | Pure-Dart `image` package in background isolate (grayscale, contrast, smoothing, deskew). |
-| **On-Device OCR & Review** | M1–M3 | **Implemented** | Google ML Kit Text Recognition with 1-based line numbering (`L1`, `L2`, ...) & full editor. |
-| **Encrypted Database** | M1–M3 | **Implemented** | Drift ORM on SQLite with `sqlite3mc` (SQLCipher AES-256 mode), key in `FlutterSecureStorage`. |
-| **Spaced Repetition & Maps** | M1–M3 | **Implemented** | Deterministic 5-box Leitner scheduler, interactive canvas concept map with pinch-to-zoom. |
-| **M3 Proxy Scaffold** | M3 | **Implemented separately** | ASP.NET Core rate-limiting gateway with deterministic mock response; it is not called by the capture/review UI. |
+Use an in-place update to preserve saved notes. Local study cards use rules. Optional Android offline passage selection has a separate model download.
 
----
+### Private Wi-Fi test
 
-## App Interface Preview
+Keep the Gemini APK private because it contains the proxy client credential. The Gemini API key stays on the server. Use a confirmed free-tier project for zero-cost testing.
 
-| ADHD Profile (Focus) | Dyslexia Profile (Soft Cream) | Autism Profile (Calm Teal) |
-| :---: | :---: | :---: |
-| ![ADHD Profile Library](docs/images/library_adhd.png) | ![Dyslexia Profile Library](docs/images/library_dyslexia.png) | ![Autism Profile Library](docs/images/library_autism.png) |
-| *5-card micro-sessions, minimal clutter* | *Anti-glare background, high readability* | *Predictable structure, low sensory noise* |
+1. In PowerShell 7, publish the .NET service with `dotnet publish server/NeuroScriptProxy/NeuroScriptProxy.csproj -c Release -o build/phone-proxy`. Configure `server/.env` as described below.
+2. Run `./tool/phone-https.ps1` on the laptop and keep it awake. The default Wi-Fi address is 192.168.1.21. Run `./tool/phone-https.ps1 -BuildApk` to build the matching private APK. If the address changes, use the same new `-Address` for both commands and rebuild the APK.
+3. Connect the phone to the same trusted Wi-Fi. Open Settings → Security & Privacy → Online lessons and tap the sync icon. This checks server reachability without calling Google. For generation, use a fresh synthetic scan and select **Save & Create Flashcards & Mind Map**. Existing lessons reopen without regeneration.
 
-| Concept Map Navigation | Flashcard Active Recall | Accessibility Settings |
-| :---: | :---: | :---: |
-| ![Concept Map View](docs/images/concept_map.png) | ![Flashcard Review](docs/images/flashcard_review.png) | ![Settings Screen](docs/images/settings.png) |
-| *Visual relationship graph with zoom* | *Dual study paths with source line citations* | *Profile selection, scale & motion toggles* |
+## Gemini lessons in development builds
 
----
+Use PowerShell 7 from the repository root. For a new checkout, copy `server/.env.example` to `server/.env` and fill in two different credentials. Keep the ignored file private. Never pass the whole file to Flutter.
 
-## How It Works
+1. Run `dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln` and `./server/run-gemini.ps1 -TestLive` to send a synthetic example to Google. The live check may incur API charges.
+2. Run `./server/run-gemini.ps1` to serve the proxy at `https://localhost:7076` with a trusted development certificate. For a phone, provide a trusted HTTPS endpoint reachable from the phone. Phone localhost points to the phone itself.
+3. In another terminal run `./tool/run-online.ps1 -ProxyUrl https://your-trusted-proxy-host`. Only the proxy client credential goes into Flutter. It can be extracted from a build. Keep these builds private.
+4. Review a new scan or open a saved scan without an existing lesson. Read the disclosure before sending. Check generated cards and concept links against the notes. Regular builds without proxy configuration retain local generation.
+
+For deployment, inject `LESSON_PROVIDER=gemini`, `GEMINI_MODEL`, `GEMINI_API_KEY` and `NEUROSCRIPT_PROXY_API_KEY` in the server environment. Without a provider setting the server uses the mock. Public deployment and physical-device operation are NOT TESTED YET.
+
+## Current capabilities and pending milestones
+
+| Area | Current implementation | Evidence boundary |
+| --- | --- | --- |
+| Study material | Three bundled JSON study units, with flashcards and concept maps | Seed data is included under `assets/seed/`. |
+| Profiles and display | ADHD, dyslexia, and autism presentation presets; text scaling, high contrast, and reduced-motion settings | These preferences have not been evaluated with students. |
+| Review | Five-box Leitner scheduling; queue limit is five cards for the ADHD preset and ten for other presets by default | This describes code behavior; it does not establish learning benefit. |
+| Note capture | Camera or gallery image selection, preprocessing in a Dart isolate, Google ML Kit Latin text recognition, and an editable transcript | Handwriting accuracy and physical-device behavior are NOT MEASURED YET / NOT TESTED YET. |
+| Local storage | Drift database using sqlite3mc in SQLCipher-compatible mode; database key uses `FlutterSecureStorage` | Automated checks exist; physical-device key storage behavior is NOT TESTED YET. |
+| Proxy | Separate ASP.NET Core service with Gemini and mock lesson providers | Optional after consent in configured builds. The shared APK works offline. |
+| M4 — Generation and validation | Gemini lessons and tutoring through the local proxy. Citation range and schema checks. Optional on-device passage selection. | Semantic grounding and local-model accuracy are NOT MEASURED YET. |
+| M5 — Accessible study | Short self-paced rounds, adjustable explanations, speech controls and optional support check-ins. | Physical speech and screen reader testing is NOT TESTED YET. Student benefit is NOT MEASURED YET. |
+| M6 — Evaluation and handover | Setup guide and test protocol available. | Participant review and full hardware testing are NOT TESTED YET. |
+
+Pending scope follows the [milestone roadmap](docs/ROADMAP.md). Candidate technologies for later milestones are tracked in [TECH_STACK.md](docs/TECH_STACK.md).
+
+## Data flow
 
 ```mermaid
 flowchart LR
-    A["Bundled seed JSON units"] --> B["Encrypted SQLite\n(AES-256 sqlite3mc)"]
-    B --> C["Flashcards & Concept Maps"]
-    C --> D["Leitner Review"]
-    E["Camera / Gallery"] --> F["Image preprocessing\n(Dart isolate)"]
-    F --> G["On-device OCR\n(Google ML Kit)"]
-    G --> H["Editable numbered transcript"]
-    H --> I["Confirm & hash transcript"]
+    A[Bundled study units] --> B[Encrypted local database]
+    B --> C[Flashcards and concept maps]
+    C --> D[Leitner review]
+    E[Camera or gallery] --> F[Image preprocessing in Dart isolate]
+    F --> G[On-device Google ML Kit OCR]
+    G --> H[Editable transcript]
+    H --> I[Confirm and hash transcript]
     I --> B
 ```
 
----
-
-## Tech Stack Summary
-
-| Layer | Component | Version | Role & Notes |
-| :--- | :--- | :--- | :--- |
-| **Mobile App** | Flutter SDK | `>=3.47.5` | Mobile client (Android API 24+, iOS Podfile target 15.5). |
-| **Language** | Dart SDK | `^3.13.4` | Sound null-safe client application logic. |
-| **State & Router** | Riverpod / GoRouter | `3.5.0` / `18.1.4` | Reactive unidirectional data flow and declarative routing. |
-| **Database** | Drift / sqlite3mc | `2.35.4` / `3.9.1` | Encrypted local persistence (`PRAGMA cipher = 'sqlcipher'`). |
-| **Platform Secure Storage** | flutter_secure_storage | `11.2.0` | Stores the 256-bit database key through the platform secure-storage API; physical hardware backing is NOT TESTED YET. |
-| **OCR Engine** | ML Kit Text Recognition | `1.0.3` | Sole optical character recognition engine (on-device CNN). |
-| **Image Pipeline** | Pure-Dart `image` | `4.13.1` | Bounded resize, grayscale, dynamic contrast, spatial smoothing, deskew. |
-| **Backend Gateway** | ASP.NET Core | `.NET 10 LTS` | Rate-limiting proxy gateway (`server/NeuroScriptProxy/`). |
-| **Lesson Response** | ASP.NET Core proxy | .NET 10 LTS | M3 proxy demo uses deterministic mock responses; it is not called by the current mobile flow. |
-
-*For a full explanation and file-by-file index, see [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md). For package details and planned packages, see [docs/TECH_STACK.md](docs/TECH_STACK.md).*
-
----
-
-## Getting Started
+## Run the mobile app
 
 ### Prerequisites
 
-* Flutter SDK `>=3.47.5` and Dart SDK `^3.13.4`
-* Android SDK (API 24+) or iOS toolchain (Xcode 15+)
-* .NET 10.0 SDK (for running the backend proxy)
+- Flutter SDK `>=3.47.5` and Dart SDK `^3.13.4`
+- Android SDK for Android API 24 or later, or macOS with Xcode for iOS
+The Podfile and Xcode project use iOS 15.5. The proposed iOS 14 target is unsupported by this configuration. iOS builds are NOT TESTED YET.
 
-### 1. Run the Mobile App
-
-```bash
-# Clone the repository
-git clone https://github.com/zaintahir2025/neuroscript-ai.git
-cd neuroscript-ai
-
-# Install dependencies and build generated code
+```sh
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
-
-# Launch the app on a connected Android/iOS device or emulator
 flutter run
 ```
 
-### 2. Run the Backend Proxy Server
+Regenerate Drift code after changing database declarations:
 
-Create `server/.env` from the example, then replace its placeholder with a local proxy key:
-
-```powershell
-Copy-Item server/.env.example server/.env
+```sh
+dart run build_runner build --delete-conflicting-outputs
 ```
 
-```bash
-docker compose --env-file server/.env -f server/docker-compose.yml up --build
+## Run the separate proxy
+
+The proxy can be started independently for API development. Its generation endpoint requires a server-side `NEUROSCRIPT_PROXY_API_KEY` and defaults to a mock provider. The optional online action is available after saving a scan.
+
+```sh
+dotnet run --project server/NeuroScriptProxy --launch-profile http
 ```
 
-The proxy listens on `http://localhost:5000`. Its endpoint is available for M3 API work and tests; the capture/review UI does not call it.
+The health route is `GET /health`. See [API.md](docs/API.md) for the current endpoint contract and limitations.
 
-### 3. Run Automated Tests
+## Checks
 
-```bash
-# Run the Flutter unit, widget, and contract test suite
+```sh
+dart format .
+flutter analyze
 flutter test
-
-# Run C# backend proxy tests
+dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln
 dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln
+flutter build apk --debug
 ```
 
----
+These are the project check commands; this README does not report a result for any run. See [TESTING.md](docs/TESTING.md) for what the tests cover and what remains untested.
 
-## Milestone Status
+## Milestones
 
-| Milestone | Target | Description | Status | Reference |
-| :--- | :--- | :--- | :--- | :--- |
-| **M1** | Month 1 | Architecture, Requirements, Contracts & Seed Units | **Completed** | [docs/ROADMAP.md](docs/ROADMAP.md#m1-foundations--core-data-contracts) |
-| **M2** | Month 2 | Encrypted Database (sqlite3mc) & Spaced Repetition | **Completed** | [docs/ROADMAP.md](docs/ROADMAP.md#m2-encrypted-persistence--spaced-repetition) |
-| **M3** | Month 3 | Optical Capture, Isolate Preprocessing & OCR Editor | **Completed** | [docs/ROADMAP.md](docs/ROADMAP.md#m3-optical-capture-preprocessing--transcription-editor) |
+See the [study assistant guide](docs/STUDY_ASSISTANT.md) for the private build and known limits.
 
-M4 and later milestones remain future project scope. Future technologies are tracked in [docs/TECH_STACK.md](docs/TECH_STACK.md).
+## Important limits
 
----
+- The app does not diagnose, treat, or assess dyslexia, ADHD, or autism.
+- The profile presets and study tools have not been evaluated for their effects on learning, reading comfort, attention, or sensory experience: NOT MEASURED YET.
+- Real-device camera, OCR, and secure-storage behavior: NOT TESTED YET.
+- Handwriting recognition accuracy and capture-to-study-unit performance: NOT MEASURED YET. Confirmed scans are saved as transcripts. A saved scan can create a study set with local rules, or with Gemini after consent in configured builds.
+- The proxy is a separate service with selectable providers; deployed service security is NOT TESTED YET.
 
-## Privacy & Security Summary
+## Documentation
 
-* **Local-First Encrypted Storage:** All student notes, transcripts, lessons, and flashcards are encrypted on disk with AES-256 via `sqlite3mc` in SQLCipher-compatible mode. Verified in `test/encryption_verification_test.dart`.
-* **Platform Secure Storage:** The 256-bit database key is stored through `flutter_secure_storage`; physical hardware backing is NOT TESTED YET.
-* **Transcript Confirmation:** Confirmed text is stored locally with a SHA-256 document hash. The M1–M3 mobile UI does not submit note content to the proxy or generate a study unit from that scan.
-
-*For comprehensive architecture and threat analysis, see [docs/PRIVACY_AND_SECURITY.md](docs/PRIVACY_AND_SECURITY.md).*
-
----
-
-## Accessibility Design Summary
-
-NeuroScript AI provides three evidence-informed profiles created from neurodiversity accessibility literature:
-
-1. **ADHD:** High-contrast focus palette (`#3F51B5`), dopamine feedback animations, strict 5-card micro-session limits to mitigate executive dysfunction and fatigue.
-2. **Dyslexia:** Anti-glare warm cream canvas (`#FBF8EE`), relaxed line spacing (1.6), increased letter tracking (+0.6), high-contrast text (`#2B2D42`).
-3. **Autism:** Calm low-arousal palette (`#3D6B7A`, `#EEF3F4`), predictable linear navigation, reduced motion toggle to eliminate unexpected sensory visual transitions.
-
-*Compliance Note:* All theme color combinations pass WCAG 2.1 AA contrast requirements ($\ge 4.5:1$), verified in `test/theme_wcag_test.dart`. The UI supports up to $2.0\times$ system text scaling without overflow, verified in `test/golden_test.dart`. Formal clinical evaluation with professional educational psychologists is in progress ([docs/EXPERT_REVIEW.md](docs/EXPERT_REVIEW.md)).
-
----
-
-## Known Limitations
-
-1. **Hardware OCR Benchmarks:** Automated tests execute in CI and emulators, but physical hardware execution benchmarks across consumer device matrices are **NOT MEASURED YET** ([docs/DEVICE_VERIFICATION_MATRIX.md](docs/DEVICE_VERIFICATION_MATRIX.md)).
-2. **Scanned-note generation:** The M1–M3 app saves reviewed transcripts only; generated study units from scans are planned for a later milestone.
-3. **Clinical Validation:** Profiles follow published accessibility design principles, but formal psychological efficacy trials are **NOT COMPLETED YET**.
-
----
-
-## Team & Academic Metadata
-
-* **Institution:** Department of Computer Science, University of Engineering & Technology (UET) Taxila
-* **Course:** CS-400 Final Year Project (Academic Year 2026–2027)
-* **Supervisor:** Mr. Awais Mehmood
-* **Authors:**
-  * **Zain Tahir** (23-CS-115) – Architecture, Database, Mobile Client & Backend Proxy
-  * **Ujala Sahar** (23-CS-135) – UI/UX Design System, Accessibility & Testing
-
----
-
-## Documentation Quick Links
-
-* [Documentation Index](docs/README.md)
-* [Full Project Guide and File Index](docs/PROJECT_GUIDE.md)
-* [System Architecture](docs/ARCHITECTURE.md)
-* [Database Schema & ER Model](docs/DATA_MODEL.md)
-* [Proxy API Specification](docs/API.md)
-* [Privacy & Security Architecture](docs/PRIVACY_AND_SECURITY.md)
-* [Accessibility Design Specification](docs/ACCESSIBILITY_DESIGN.md)
-* [Student User Guide](docs/USER_GUIDE.md)
-* [Developer Setup & Contributing](docs/DEVELOPMENT.md)
-* [Testing Guide & Metrics](docs/TESTING.md)
-* [Project Roadmap M1–M6](docs/ROADMAP.md)
-* [Evaluation & Traceability Matrix](docs/EVALUATION.md)
-* [Expert Review Protocol](docs/EXPERT_REVIEW.md)
-* [Glossary](docs/GLOSSARY.md) & [FAQ](docs/FAQ.md)
-* [Manual / Hardware Action Items](docs/MANUAL_TODO.md)
-
----
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+- [Documentation index](docs/README.md)
+- [Accessibility and learner profiles](docs/ACCESSIBILITY_DESIGN.md)
+- [System requirements](docs/requirements.md)
+- [Personas](docs/personas.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Data model](docs/DATA_MODEL.md)
+- [Privacy and security](docs/PRIVACY_AND_SECURITY.md)
+- [API specification](docs/API.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Evaluation traceability](docs/EVALUATION.md)
+- [Device verification](docs/DEVICE_VERIFICATION_MATRIX.md)
+- [Technical stack](docs/TECH_STACK.md)
+- [Development setup](docs/DEVELOPMENT.md)
+- [Testing guide](docs/TESTING.md)
+- [Contributing](CONTRIBUTING.md)

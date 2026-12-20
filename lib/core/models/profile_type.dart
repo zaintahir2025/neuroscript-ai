@@ -1,28 +1,28 @@
 // ============================================================================
-// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// NeuroScript AI: Learning Assistant for Students with Dyslexia, ADHD, and Autism
 // File: lib/core/models/profile_type.dart
 //
 // Description:
-//   Core domain model representing supported neurodivergent learner profiles.
+//   Core domain model for the three profile presets in the initial project scope.
 //   Decoupled from presentation and UI theme tokens so data and service layers
 //   can utilize profile logic without importing Flutter theme packages.
 //
 // Key Concepts:
 //   - Clean Architecture / Layer Isolation: Keeps domain enums independent of
 //     Flutter UI widgets, enabling pure-Dart unit testing and repository sharing.
-//   - Profile-Adaptive Pacing: Maps each enum value to its cognitive profile
-//     name and default study session cap (e.g., 5 cards for ADHD vs. 10 cards).
+//   - Profile Defaults: Maps a preset to a display name, description, and review
+//     queue default. Presets are not assessments of individual student needs.
 // ============================================================================
 
-/// Supported neurodivergent learner profiles.
+/// Optional presentation presets for the initial target groups.
 enum ProfileType {
-  /// Focuses on micro-learning sessions, dopamine feedback loops, and minimal distraction.
+  /// Uses the ADHD presentation preset.
   adhd,
 
-  /// Focuses on scotopic sensitivity alleviation, anti-glare warm backgrounds, and readable typography.
+  /// Uses the dyslexia presentation preset.
   dyslexia,
 
-  /// Focuses on low sensory noise, literal language, predictable structures, and reduced motion.
+  /// Uses the autism presentation preset.
   autism;
 
   /// Returns the human-readable display name of the profile.
@@ -37,15 +37,15 @@ enum ProfileType {
     }
   }
 
-  /// Returns a concise description of the profile's accessibility adaptations.
+  /// Returns a concise description of the preset's implemented settings.
   String get description {
     switch (this) {
       case ProfileType.adhd:
-        return '5-card micro-sessions, visual progress cues, and high focus.';
+        return 'Indigo and ochre colors with a five-card default review limit.';
       case ProfileType.dyslexia:
-        return 'Soft cream background, relaxed letter spacing, and line height.';
+        return 'Warm background with adjusted theme typography.';
       case ProfileType.autism:
-        return 'Calm pastel palette, predictable layout, and low sensory noise.';
+        return 'Muted teal color preset.';
     }
   }
 

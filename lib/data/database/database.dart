@@ -27,11 +27,16 @@ part 'database.g.dart';
 )
 class AppDatabase extends _$AppDatabase {
   /// Default constructor opening the encrypted database in app storage.
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
+  AppDatabase([QueryExecutor? executor])
+    : _usesAppFile = executor == null,
+      super(executor ?? openConnection());
 
   /// In-memory constructor utilized for high-speed, isolated automated unit tests.
   AppDatabase.memory([QueryExecutor? executor])
-    : super(executor ?? openMemoryConnection());
+    : _usesAppFile = false,
+      super(executor ?? openMemoryConnection());
+
+  final bool _usesAppFile;
 
   @override
   int get schemaVersion => 2;
@@ -53,7 +58,7 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
-  /// Atomic transaction that purges all user data and encryption keys from the local device.
+  /// Delete records, then retire the app database before removing its key.
   /// Triggered via Settings -> "Clear All Study Data" with user confirmation.
   Future<void> clearAllData({dynamic secureStorage}) async {
     await transaction(() async {
@@ -63,6 +68,10 @@ class AppDatabase extends _$AppDatabase {
       await delete(sourceNotes).go();
       await delete(userProfiles).go();
     });
+    if (_usesAppFile) {
+      await close();
+      await removeEncryptedDatabase();
+    }
     await deleteDatabaseEncryptionKey(secureStorage: secureStorage);
   }
 }

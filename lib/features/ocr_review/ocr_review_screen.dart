@@ -21,9 +21,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/document_hash.dart';
 import '../../core/widgets/app_button.dart';
+import '../../data/models/lesson_model.dart';
 import '../../data/models/ocr_models.dart';
 import '../../services/image_preprocessor.dart';
+import '../../services/local_lesson_generator.dart';
 import '../../services/ocr_service.dart';
+import '../../services/proxy_service.dart';
 import '../providers.dart';
 
 class OcrReviewScreen extends ConsumerStatefulWidget {
@@ -49,6 +52,7 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
   String _statusMessage = 'Enhancing images and transcribing handwriting...';
   String? _processingError;
   bool _isSaving = false;
+  final _processed = <Uint8List>[];
 
   @override
   void initState() {
@@ -96,10 +100,11 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
             _statusMessage = 'Stage 1: Enhancing image contrast & deskewing...',
       );
       const preprocessor = ImagePreprocessor();
-      final processedPages = <Uint8List>[];
+      final processedPages = _processed;
 
       for (final raw in widget.capturedPages) {
         try {
+          if (!mounted) return;
           final res = await preprocessor.preprocess(raw);
           processedPages.add(res.processedBytes);
         } on Exception catch (e) {
@@ -108,6 +113,7 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
         }
       }
 
+      if (!mounted) return;
       // 2. Transcribe lines
       setState(
         () => _statusMessage =
@@ -177,7 +183,7 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
       ),
     );
 
-    if (updatedText != null && updatedText.isNotEmpty) {
+    if (mounted && updatedText != null && updatedText.isNotEmpty) {
       setState(() {
         _lines[index] = line.copyWith(text: updatedText);
       });
@@ -237,7 +243,7 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
       ),
     );
 
-    if (newText != null && newText.isNotEmpty) {
+    if (mounted && newText != null && newText.isNotEmpty) {
       setState(() {
         _lines.insert(
           targetIndex,
@@ -261,13 +267,40 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
         action: SnackBarAction(
           label: 'UNDO',
           onPressed: () {
+            if (!mounted) return;
             setState(() {
-              _lines.insert(index, removed);
+              _lines.insert(index.clamp(0, _lines.length), removed);
               _renumberLines();
             });
           },
         ),
       ),
+    );
+  }
+
+  Future<({String noteId, String noteHash, bool alreadySaved})?>
+  _saveTranscriptNote() async {
+    if (_lines.isEmpty || _lines.every((line) => line.text.trim().isEmpty)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Add transcript text before confirming.')),
+      );
+      return null;
+    }
+
+    final rawNoteText = _lines.map((line) => line.text.trim()).join('\n');
+    final noteHash = DocumentHash.compute(rawNoteText);
+    final noteRepository = ref.read(noteRepositoryProvider);
+    final existingNoteId = await noteRepository.getNoteIdByHash(noteHash);
+    final id =
+        existingNoteId ??
+        await noteRepository.saveNote(
+          rawOcrText: rawNoteText,
+          documentHash: noteHash,
+        );
+    return (
+      noteId: id,
+      noteHash: noteHash,
+      alreadySaved: existingNoteId != null,
     );
   }
 
@@ -281,32 +314,27 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
 
     setState(() => _isSaving = true);
     try {
-      final rawNoteText = _lines.map((line) => line.text.trim()).join('\n');
-      final noteHash = DocumentHash.compute(rawNoteText);
-      final noteRepository = ref.read(noteRepositoryProvider);
-      final existingNoteId = await noteRepository.getNoteIdByHash(noteHash);
+      final saved = await _saveTranscriptNote();
+      if (saved == null || !mounted) return;
 
-      if (existingNoteId == null) {
-        await noteRepository.saveNote(
-          rawOcrText: rawNoteText,
-          documentHash: noteHash,
-        );
-      }
-
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            existingNoteId == null
-                ? 'Transcript confirmed and saved.'
-                : 'This transcript was already saved.',
+            saved.alreadySaved
+                ? 'This transcript was already saved.'
+                : 'Transcript confirmed and saved.',
           ),
         ),
       );
 
       final router = GoRouter.maybeOf(context);
       if (router != null) {
-        context.go('/library');
+        final db = ref.read(appDatabaseProvider);
+        final note = await (db.select(
+          db.sourceNotes,
+        )..where((n) => n.noteId.equals(saved.noteId))).getSingle();
+        if (!mounted) return;
+        context.go('/library/scans/read', extra: note);
       } else if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
       }
@@ -314,7 +342,128 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
       debugPrint('Transcript save failed: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save transcript: $error')),
+          const SnackBar(
+            content: Text('Could not save. Check device storage and retry.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Future<void> _saveAndCreateStudySet() async {
+    if (_lines.isEmpty || _lines.every((line) => line.text.trim().isEmpty)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Add transcript text before confirming.')),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      final saved = await _saveTranscriptNote();
+      if (saved == null || !mounted) return;
+
+      final lessonRepo = ref.read(lessonRepositoryProvider);
+      final existing = await lessonRepo.getLessonsByNoteId(saved.noteId);
+      if (!mounted) return;
+
+      String lessonId;
+      if (existing.isNotEmpty) {
+        lessonId = existing.first.lessonId;
+      } else {
+        final profile = await ref.read(activeProfileProvider.future);
+        if (!mounted) return;
+        final profileName = profile?.displayName ?? 'Dyslexia';
+        final config = ref.read(appConfigProvider);
+        final orderedLines = [
+          for (var i = 0; i < _lines.length; i++)
+            OcrLine(lineNumber: i + 1, text: _lines[i].text.trim()),
+        ];
+
+        final LessonModel lesson;
+        if (config.demoEnabled) {
+          final host = Uri.parse(config.proxyBaseUrl).host;
+          final consent = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              scrollable: true,
+              title: const Text('Create a lesson online?'),
+              content: Text(
+                'Send this text, its hash, your $profileName preset and an installation ID to $host. Photos stay on this device. The server may send your text to Google Gemini. Remove personal details first. AI can make mistakes. Check the cards against your notes.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Keep private'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Send and generate'),
+                ),
+              ],
+            ),
+          );
+          if (consent != true || !mounted) {
+            final db = ref.read(appDatabaseProvider);
+            final note = await (db.select(
+              db.sourceNotes,
+            )..where((n) => n.noteId.equals(saved.noteId))).getSingle();
+            if (!mounted) return;
+            GoRouter.maybeOf(context)?.go('/library/scans/read', extra: note);
+            return;
+          }
+          final service = await ref.read(proxyServiceProvider.future);
+          if (!mounted) return;
+          lesson = await service.generateLesson(
+            noteHash: saved.noteHash,
+            profileName: profileName,
+            ocrLines: orderedLines,
+          );
+        } else {
+          lesson = const LocalLessonGenerator().generate(
+            ocrLines: orderedLines,
+            profileName: profileName,
+          );
+        }
+
+        if (!mounted) return;
+        lessonId = await lessonRepo.saveLesson(
+          noteId: saved.noteId,
+          lesson: lesson,
+        );
+        ref.invalidate(allLessonsProvider);
+        ref.invalidate(schedulerMetricsProvider);
+      }
+
+      if (!mounted) return;
+      final router = GoRouter.maybeOf(context);
+      if (router != null) {
+        router.go('/lesson/$lessonId');
+      } else if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    } on ProxyException catch (e) {
+      if (mounted) {
+        final msg = switch (e.errorCode) {
+          'TIMEOUT' => 'The server took too long. Your scan is saved.',
+          'NETWORK_ERROR' =>
+            'Check your connection and try again. Your scan is saved.',
+          _ => 'Could not create online lesson. Your scan is saved.',
+        };
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
+      }
+    } on Exception catch (error) {
+      debugPrint('Study set creation failed: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not create flashcards & mind map. Your scan is saved.',
+            ),
+          ),
         );
       }
     } finally {
@@ -324,6 +473,10 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Keep the auto-disposed HTTP client alive during online generation.
+    if (_isSaving && ref.watch(appConfigProvider).demoEnabled) {
+      ref.watch(proxyServiceProvider);
+    }
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -359,7 +512,36 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Review OCR Lines'),
-        actions: [const SizedBox(width: 8)],
+        actions: [
+          if (_lines.isNotEmpty)
+            IconButton(
+              tooltip: 'Add line',
+              icon: const Icon(Icons.add),
+              onPressed: () => _addNewLine(),
+            ),
+          if (_processed.isNotEmpty)
+            IconButton(
+              tooltip: 'Check cleaned pages',
+              icon: const Icon(Icons.image_outlined),
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (context) => Dialog.fullscreen(
+                  child: Scaffold(
+                    appBar: AppBar(title: const Text('Cleaned pages')),
+                    body: PageView(
+                      children: [
+                        for (final bytes in _processed)
+                          InteractiveViewer(
+                            maxScale: 5,
+                            child: Image.memory(bytes, fit: BoxFit.contain),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
       body: SafeArea(
         child: Center(
@@ -367,40 +549,50 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
             constraints: const BoxConstraints(maxWidth: 1080),
             child: Column(
               children: [
-                // Header Info Banner
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  color: colorScheme.surfaceContainerHighest.withValues(
-                    alpha: 0.5,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.edit_note, color: colorScheme.primary),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${_lines.length} Numbered Lines Transcribed',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
+                // Keep space for the editable lines on narrow phones.
+                if (MediaQuery.sizeOf(context).width < 400 &&
+                    MediaQuery.textScalerOf(context).scale(1) > 1.3)
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(
+                      '${_lines.length} Numbered Lines Transcribed',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    color: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.5,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_note, color: colorScheme.primary),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${_lines.length} Numbered Lines Transcribed',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Verify accuracy, edit typos, merge split lines, or reorder before compiling.',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                'Tap a line to correct it. Hold and drag to reorder.',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
 
                 // Numbered Lines Reorderable List
                 Expanded(
@@ -477,57 +669,66 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
                                   horizontal: 12,
                                   vertical: 10,
                                 ),
-                                child: Row(
+                                child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    // Line Number Badge
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: colorScheme.primary.withValues(
-                                          alpha: 0.12,
-                                        ),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        'L${line.lineNumber}',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: colorScheme.primary,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-
-                                    // Text Content
-                                    Expanded(
-                                      child: InkWell(
-                                        onTap: () => _editLine(index),
-                                        child: Semantics(
-                                          button: true,
-                                          label:
-                                              'Edit line ${line.lineNumber}: ${line.text}',
-                                          child: ExcludeSemantics(
-                                            child: Text(
-                                              line.text,
-                                              style: theme.textTheme.bodyLarge
-                                                  ?.copyWith(
-                                                    height: 1.5,
-                                                    color:
-                                                        colorScheme.onSurface,
-                                                  ),
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        // Line Number Badge
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: colorScheme.primary
+                                                .withValues(alpha: 0.12),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            'L${line.lineNumber}',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                              color: colorScheme.primary,
                                             ),
                                           ),
                                         ),
-                                      ),
-                                    ),
+                                        const SizedBox(width: 12),
 
+                                        // Text Content
+                                        Expanded(
+                                          child: InkWell(
+                                            onTap: () => _editLine(index),
+                                            child: Semantics(
+                                              button: true,
+                                              label:
+                                                  'Edit line ${line.lineNumber}: ${line.text}',
+                                              child: ExcludeSemantics(
+                                                child: Text(
+                                                  line.text,
+                                                  style: theme
+                                                      .textTheme
+                                                      .bodyLarge
+                                                      ?.copyWith(
+                                                        height: 1.5,
+                                                        color: colorScheme
+                                                            .onSurface,
+                                                      ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                     // Actions (Edit, Merge, Delete)
                                     Row(
+                                      mainAxisAlignment: MainAxisAlignment.end,
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         IconButton(
@@ -584,16 +785,30 @@ class _OcrReviewScreenState extends ConsumerState<OcrReviewScreen> {
                       ),
                     ],
                   ),
-                  child: AppButton(
-                    label: _isSaving
-                        ? 'Saving Transcript...'
-                        : ref.watch(appConfigProvider).apiKey.isNotEmpty
-                        ? 'Review and Continue (${_lines.length} lines)'
-                        : 'Confirm Transcript (${_lines.length} lines)',
-                    isLoading: _isSaving,
-                    onPressed: _lines.isNotEmpty && !_isSaving
-                        ? _confirmTranscript
-                        : null,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppButton(
+                        label: _isSaving
+                            ? 'Saving Transcript...'
+                            : ref.watch(appConfigProvider).demoEnabled
+                            ? 'Review and Continue (${_lines.length} lines)'
+                            : 'Confirm Transcript (${_lines.length} lines)',
+                        isLoading: _isSaving,
+                        onPressed: _lines.isNotEmpty && !_isSaving
+                            ? _confirmTranscript
+                            : null,
+                      ),
+                      const SizedBox(height: 8),
+                      AppButton(
+                        label: 'Save & Create Flashcards & Mind Map',
+                        icon: Icons.auto_awesome_outlined,
+                        isSecondary: true,
+                        onPressed: _lines.isNotEmpty && !_isSaving
+                            ? _saveAndCreateStudySet
+                            : null,
+                      ),
+                    ],
                   ),
                 ),
               ],

@@ -1,6 +1,6 @@
 # Local Database Guide
 
-This page explains the database used by the current Android/iOS app. The authoritative table definitions are in `tables.dart`; the generated Drift implementation is `database.g.dart`. For the full project flow and all files, see [PROJECT_GUIDE.md](../../../docs/PROJECT_GUIDE.md). For detailed columns and relationships, see [DATA_MODEL.md](../../../docs/DATA_MODEL.md).
+This page explains the database used by the current Android/iOS app. The authoritative table definitions are in `tables.dart`; the generated Drift implementation is `database.g.dart`. For the documentation index, see [docs/README.md](../../../docs/README.md). For detailed columns and relationships, see [DATA_MODEL.md](../../../docs/DATA_MODEL.md).
 
 ## What is stored
 

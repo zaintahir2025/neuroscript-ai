@@ -1,15 +1,13 @@
 // ============================================================================
-// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// NeuroScript AI: Learning Assistant for Students with Dyslexia, ADHD, and Autism
 // File: lib/core/widgets/progress_ring.dart
 //
 // Description:
-//   Custom circular progress indicator delivering immediate visual mastery feedback.
-//   Follows WP2.5 specifications for neurodivergent motivation and dopamine loops
-//   (specifically ADHD learners), rendering percentage completion and status metrics.
+//   Custom circular progress indicator showing percentage completion and status
+//   metrics. It reports review progress, not measured learning or mastery.
 //
 // Key Concepts:
-//   - Visual Feedback Loop: Renders a smooth, rounded circular arc providing
-//     unambiguous task completion awareness.
+//   - Visual Indicator: Renders a circular arc based on the supplied progress.
 //   - Accessible Semantics: Wraps the graphical ring in screen-reader announcements
 //     so non-visual or TalkBack users receive the exact numeric progress.
 //   - Constrained Dimensions: Clamps progress values between 0.0 and 1.0 to prevent

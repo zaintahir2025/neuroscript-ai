@@ -1,43 +1,45 @@
-# NeuroScript AI Documentation Index
+# Documentation Index
 
-This directory contains the complete technical specifications, architectural diagrams, privacy models, accessibility rationale, and operational guides for NeuroScript AI.
+NeuroScript AI is a mobile learning assistant for university students with dyslexia, ADHD, or autism. The initial project scope focuses on these three groups; support for additional disabilities is future scope. The documents below describe the current M1–M3 implementation, project requirements, and evaluation limits. Profile presets are interface options; they are not diagnoses or evidence of clinical or educational benefit.
 
----
+## Start here
 
-## Audience Guide
+| Document | Purpose |
+| --- | --- |
+| [Accessibility and learner profiles](ACCESSIBILITY_DESIGN.md) | Current profile settings, general accessibility controls, and limits of available evidence. |
+| [System requirements](requirements.md) | Functional and non-functional requirements, including planned work. |
+| [Illustrative learner profiles](personas.md) | Hypothetical design prompts, not user research findings. |
+| [Milestone roadmap](ROADMAP.md) | Repository status for M1–M3 and remaining project milestones. |
+| [Evaluation traceability](EVALUATION.md) | Links between current implementation, tests, and unverified claims. |
 
-Documentation is organized to serve three primary stakeholder groups:
+## Engineering reference
 
-* **`[Examiners]`**: Academic evaluators, university supervisors, and technical reviewers assessing milestone completion, design decisions, and system verification.
-* **`[Psychologist/Non-Tech]`**: Educational psychologists, accessibility auditors, clinicians, and learners evaluating cognitive accommodation, user experience, and safety.
-* **`[Developers]`**: Software engineers and contributors installing, building, testing, and extending the codebase.
+| Document | Purpose |
+| --- | --- |
+| [Architecture](ARCHITECTURE.md) | Mobile app layers, current scan flow, local storage, and separate proxy. |
+| [Data model](DATA_MODEL.md) | Drift tables, relationships, migrations, and database limits. |
+| [API specification](API.md) | Standalone ASP.NET Core proxy endpoints and request boundaries. |
+| [Privacy and security](PRIVACY_AND_SECURITY.md) | Mobile data flow, encrypted local storage, and proxy boundary. |
+| [Technical stack](TECH_STACK.md) | Current dependencies and planned technologies. |
+| [Development setup](DEVELOPMENT.md) | SDKs, project commands, and repository conventions. |
+| [Testing guide](TESTING.md) | Test file coverage and checks that remain outstanding. |
+| [Device verification matrix](DEVICE_VERIFICATION_MATRIX.md) | Platform configuration and physical-device test status. |
+| [Local database guide](../lib/data/database/README.md) | Database implementation details for contributors. |
 
----
+## Architecture decisions and contracts
 
-## Document Index
+- [ADR-001: Drift ORM](adr/ADR-001-drift-orm.md)
+- [ADR-002: Riverpod state management](adr/ADR-002-riverpod-state-management.md)
+- [ADR-003: Leitner review scheduler](adr/ADR-003-leitner-srs-engine.md)
+- [ADR-004: sqlite3mc encryption](adr/ADR-004-sqlite3mc-encryption-migration.md)
+- [ADR-005: Pure-Dart image preprocessing](adr/ADR-005-pure-dart-image-preprocessing.md)
+- [Lesson JSON schema](contracts/lesson.schema.json)
+- [Proxy OpenAPI contract](contracts/proxy-api.openapi.yaml)
+- [Future persistence planning sketch](schema.sql) — not part of the current database; review its header before use.
+- [Architecture diagram](diagrams/architecture.md)
+- [Database relationship diagram](diagrams/database_er.md)
+- [Sequence diagrams](diagrams/sequence_diagrams.md)
+- [OCR fixture notes](testdata/ocr/README.md)
+- [Project proposal and milestone plan](proposal/README.md)
 
-Start with [PROJECT_GUIDE.md](PROJECT_GUIDE.md) for the current behavior, architecture, and file-by-file explanations.
-
-| Document | Target Audience | Summary |
-| :--- | :--- | :--- |
-| **[PROJECT_GUIDE.md](PROJECT_GUIDE.md)** | `[Developers]` `[Examiners]` | Plain-language system walkthrough, actual runtime boundaries, and file-by-file repository index. |
-| **[ARCHITECTURE.md](ARCHITECTURE.md)** | `[Examiners]` `[Developers]` | System context, component hierarchy, Riverpod state flow, sequence diagrams, and directory map. |
-| **[DATA_MODEL.md](DATA_MODEL.md)** | `[Examiners]` `[Developers]` | Mermaid Entity-Relationship diagram, Drift tables, columns, foreign keys, cascade rules, and schema rationale. |
-| **[API.md](API.md)** | `[Examiners]` `[Developers]` | ASP.NET Core proxy REST endpoints, JSON Schema contract compliance, status codes, and rate limiting. |
-| **[PRIVACY_AND_SECURITY.md](PRIVACY_AND_SECURITY.md)** | `[Examiners]` `[Psychologist/Non-Tech]` `[Developers]` | On-device encryption (sqlite3mc AES-256), secure storage key lifecycle, zero-note server policy, and third-party terms. |
-| **[ACCESSIBILITY_DESIGN.md](ACCESSIBILITY_DESIGN.md)** | `[Examiners]` `[Psychologist/Non-Tech]` | Design choices for ADHD, Dyslexia, and Autism profiles, WCAG 2.1 AA evidence, and clinical review status. |
-| **[USER_GUIDE.md](USER_GUIDE.md)** | `[Psychologist/Non-Tech]` | Plain-language step-by-step walkthrough with real screenshots for university students. |
-| **[DEVELOPMENT.md](DEVELOPMENT.md)** | `[Developers]` | Development environment setup, standard commands, code style rules, and contribution workflow. |
-| **[TESTING.md](TESTING.md)** | `[Examiners]` `[Developers]` | Test file catalog, reproduction commands, and coverage scope. |
-| **[ROADMAP.md](ROADMAP.md)** | `[Examiners]` `[Developers]` | Detailed milestone breakdown (M1–M6), demonstration criteria, verified status, and future deliverables. |
-| **[EVALUATION.md](EVALUATION.md)** | `[Examiners]` | Requirement-by-requirement traceability matrix mapping claims to automated tests and verified evidence. |
-| **[EXPERT_REVIEW.md](EXPERT_REVIEW.md)** | `[Examiners]` `[Psychologist/Non-Tech]` | Educational psychologist evaluation protocol, instrument links, and post-review modification log. |
-| **[TECH_STACK.md](TECH_STACK.md)** | `[Examiners]` `[Developers]` | Authoritative catalog of all proposal dependencies, chosen pinned versions, and planned packages. |
-| **[GLOSSARY.md](GLOSSARY.md)** | `[Examiners]` `[Psychologist/Non-Tech]` `[Developers]` | Domain definitions for OCR, CER/WER, Leitner systems, grounding scores, SLMs, and SQLCipher. |
-| **[FAQ.md](FAQ.md)** | `[Examiners]` `[Psychologist/Non-Tech]` `[Developers]` | Frequently asked questions regarding architectural trade-offs, privacy, and system boundaries. |
-| **[MANUAL_TODO.md](MANUAL_TODO.md)** | `[Examiners]` `[Developers]` | Tracking register of physical hardware benchmarks and clinical trials awaiting execution. |
-| **[DEVICE_VERIFICATION_MATRIX.md](DEVICE_VERIFICATION_MATRIX.md)** | `[Examiners]` `[Developers]` | Hardware verification matrix documenting real device testing status and platform support. |
-| **[requirements.md](requirements.md)** | `[Examiners]` | Formal System Requirements Specification (SRS) detailing FR-01 through FR-15 and NFR-01 through NFR-08. |
-| **[personas.md](personas.md)** | `[Psychologist/Non-Tech]` `[Examiners]` | Evidence-based learner personas for ADHD (Bilal), Dyslexia (Sara), and Autism (Hamza). |
-| **[contracts/lesson.schema.json](contracts/lesson.schema.json)** | `[Developers]` `[Examiners]` | Universal JSON Schema draft-07 contract defining valid lesson synthesis output structure. |
-| **[contracts/proxy-api.openapi.yaml](contracts/proxy-api.openapi.yaml)** | `[Developers]` `[Examiners]` | OpenAPI 3.0 specification for the backend rate-limiting proxy gateway. |
+The repository also contains a frozen [milestone execution plan PDF](NeuroScript_AI_Milestone_Execution_Plan.pdf). It records proposal planning and may describe technologies that differ from the current implementation; use the current engineering documents above for M1–M3 behavior.

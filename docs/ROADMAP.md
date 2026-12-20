@@ -1,101 +1,38 @@
-# NeuroScript AI Milestone Execution Roadmap
+# Milestone Roadmap
 
-This document outlines the six-milestone project lifecycle (M1 through M6), detailing verified deliverables, current status, demonstration statements, and remaining work items.
+This roadmap summarizes the implementation recorded in the repository. “Complete” means that the corresponding M1–M3 code and documentation are present; it does not mean that all platforms or intended users have evaluated the feature. Future work remains planned until it is implemented and supported by evidence.
 
----
+## M1: Foundations and requirements
 
-## Roadmap Overview
+**Repository status: Complete.** The project includes the Flutter app foundation, profile selection and themes, study-data contracts, bundled study units, and initial requirements documentation.
 
-```mermaid
-timeline
-    title NeuroScript AI Milestone Trajectory
-    section Completed
-        M1 : Project Foundations : SRS, Personas, JSON Contracts & Seed Units
-        M2 : Encrypted Persistence : sqlite3mc AES-256, Drift ORM & 5-Box Leitner SRS
-        M3 : Optical Ingestion : Camera Viewfinder, Isolate Image Preprocessing & OCR Editor
-    section Active
-        M4 : AI Synthesis and Grounding : Planned
-    section Future
-        M5 : Semantic Synthesis : all-MiniLM-L6-v2 Embeddings : Vector Clustering
-        M6 : Clinical Evaluation : flutter_tts Audio Narration : Psychologist Clinical Trials
-```
+## M2: Local study and persistence
 
----
+**Repository status: Complete.** The app includes a Drift data layer, local encrypted SQLite configuration, bundled study content, flashcard review scheduling, concept maps, and progress views. Automated tests cover selected database, scheduler, and interface behavior. Physical-device storage and student outcomes are NOT TESTED YET / NOT MEASURED YET.
 
-## M1: Foundations & Core Data Contracts
+## M3: December — capture, transcript review and demo lessons
 
-* **Target Window:** Month 1
-* **Status:** **Completed**
-* **Goals:**
-  * Define comprehensive System Requirements Specification (`docs/requirements.md`) covering FR-01 through FR-15 and NFR-01 through NFR-08.
-  * Establish evidence-based neurodivergent personas for ADHD, Dyslexia, and Autism (`docs/personas.md`).
-  * Author and freeze universal lesson schema (`docs/contracts/lesson.schema.json`) and OpenAPI 3.0 specification (`docs/contracts/proxy-api.openapi.yaml`).
-  * Curate three author-written academic seed units under `assets/seed/`.
-* **Demonstration Statement:**
-  * *"The repository contains frozen JSON contracts, schema validation unit tests, and three complete seed units across distinct academic subjects."*
-* **Verification Evidence:**
-  * `test/seed_contract_test.dart` passes contract validation.
+**Implementation in progress.** The app includes camera/gallery intake, a pure-Dart preprocessing pipeline, on-device Google ML Kit text recognition, an editable transcript, duplicate detection, and local transcript storage. The optional demo request in Saved scans calls the ASP.NET Core mock and saves a validated response as a labeled study set. The shared offline APK omits the proxy key. Hosted deployment, the physical camera journey and iOS are NOT TESTED YET. Handwriting accuracy is NOT MEASURED YET.
 
----
+The current image pipeline differs from some methods named in the original proposal. See [ADR-005](adr/ADR-005-pure-dart-image-preprocessing.md) and [FR-02](requirements.md) for the implemented method and evaluation limits.
 
-## M2: Encrypted Persistence & Spaced Repetition
+## M4: Study material generation and validation
 
-* **Target Window:** Month 2
-* **Status:** **Completed**
-* **Goals:**
-  * Implement local relational database with Drift ORM over `sqlite3mc` (SQLite3MultipleCiphers 3.9.1).
-  * Enforce SQLCipher-compatible mode (`PRAGMA cipher = 'sqlcipher'`) with fail-closed cryptographic verification.
-  * Store 256-bit AES database key securely in Android KeyStore / iOS Keychain via `FlutterSecureStorage`.
-  * Implement deterministic 5-box Leitner spaced repetition scheduler (`lib/services/leitner_scheduler.dart`).
-  * Implement 2D interactive canvas concept map with pinch-to-zoom gestures.
-* **Demonstration Statement:**
-  * *"The app opens its encrypted local database, loads seed study sets, schedules card reviews with a 5-box Leitner algorithm, and visualizes concepts on a 2D interactive canvas."*
-* **Verification Evidence:**
-  * `test/encryption_verification_test.dart` (asserts DB file header is not plaintext and wrong keys fail).
-  * `test/cascade_delete_test.dart` (asserts referential integrity and cascading deletes).
+**Partly implemented.** Gemini lesson creation and tutoring validate response shape and citation bounds. Optional Android offline mode retrieves passages. Semantic validation, model-generated offline lessons and automatic retry queues remain open.
 
----
+## M5: Accessibility and quality review
 
-## M3: Optical Capture, Preprocessing & Transcription Editor
+**Partly implemented.** Read aloud, voice typing, support check-ins and profile-based study styles are available. Voice quality and accessibility with students are NOT MEASURED YET.
 
-* **Target Window:** Month 3
-* **Status:** **Completed**
-* **Goals:**
-  * Implement camera viewfinder with rectangular framing guide and multi-page capture counter (up to 5 pages).
-  * Implement gallery image picker for importing existing lecture photos.
-  * Build pure-Dart background-isolate image preprocessor (`lib/services/image_preprocessor.dart`) performing bounded resize, grayscale conversion, contrast adjustment, Gaussian smoothing, and coarse-to-fine horizontal projection tilt estimation with optional deskew. It is not CLAHE.
-  * Integrate Google ML Kit Text Recognition (`google_mlkit_text_recognition`) with deterministic 1-based line numbering (`L1`, `L2`, ...).
-  * Implement full-screen OCR review editor permitting inline typo corrections, line merging, insertion, and deletion.
-  * Implement SHA-256 document hashing to prevent duplicate confirmed transcript storage.
-  * Implement the ASP.NET Core proxy scaffold with authentication, request validation, rate limiting, and a deterministic mock provider. The current mobile capture/review UI does not call it.
-  * **Implementation difference:** The proposal's FR-02 mentions OpenCV/CLAHE/adaptive thresholding; the current code uses the pure-Dart pipeline described above. Comparative OCR results and real-device performance are NOT MEASURED YET.
-* **Demonstration Statement:**
-  * *"The student can photograph up to 5 pages or import photos, preprocess them, inspect and edit numbered OCR text, and save the confirmed transcript locally."*
-* **Verification Evidence:**
-  * `test/phase3_widget_test.dart` (widget tests for capture, gallery, and editor behavior).
-  * `test/document_hash_test.dart` (hashing and deduplication tests).
-  * Real emulator screenshots captured in `docs/images/`.
+The current project focuses on dyslexia, ADHD, and autism. Any expansion to additional disability groups requires its own requirements and student-centered review; it is not part of the current M1–M3 implementation.
 
----
+## M6: Evaluation and handover
 
-## M4 — AI Integration and Validation
+**In progress.** The [setup and acceptance guide](STUDY_ASSISTANT.md) covers handover. Physical-device tests and approved student evaluation are NOT TESTED YET.
 
-**Status:** Planned; not included in the current M1–M3 runtime.
+## Evidence and release practice
 
-- **M4A: Gemini proxy provider.** Add server-side AI generation behind the M3 proxy. Keep provider credentials in server environment configuration.
-- **M4B: Grounding verification.** Add and measure a source-checking method before presenting generated cards as supported by source lines.
-- **M4C: On-device SLM.** Evaluate a local model runtime and supported model size for offline generation.
-
-## M5 — Accessibility Features and Quality Assurance
-
-**Status:** Planned; not included in the current runtime.
-
-- Add read-aloud/TTS and Simplify mode as specified by the proposal.
-- Complete the accessibility audit and address findings.
-
-## M6 — Finalisation and Evaluation
-
-**Status:** Planned; not included in the current runtime.
-
-- Complete user acceptance testing, SUS evaluation, final academic documentation, and project handover.
-- Record any psychologist/user evaluation using the prepared instruments. Outcomes remain NOT MEASURED YET until collected.
+- Report a test or build result only with output from the relevant revision.
+- Store benchmark, OCR accuracy, and device-validation logs under `docs/evidence/` before reporting measurements.
+- Keep implementation status separate from planned requirements and evaluation targets.
+- See [EVALUATION.md](EVALUATION.md), [DEVICE_VERIFICATION_MATRIX.md](DEVICE_VERIFICATION_MATRIX.md), and [TECH_STACK.md](TECH_STACK.md) for the current evidence boundary and planned technologies.

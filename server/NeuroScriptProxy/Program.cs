@@ -59,7 +59,32 @@ if (builder.Environment.IsProduction())
 
 // Register dependencies
 builder.Services.AddSingleton<RateLimiter>();
-builder.Services.AddSingleton<ILessonGenerator, MockLessonGenerator>();
+var provider = builder.Configuration["LESSON_PROVIDER"] ?? "mock";
+if (provider == "gemini")
+{
+    var key = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+    var model = builder.Configuration["GEMINI_MODEL"];
+    if (string.IsNullOrWhiteSpace(key) || key == proxyApiKey ||
+        !System.Text.RegularExpressions.Regex.IsMatch(model ?? "", @"\Agemini-[a-zA-Z0-9.-]+\z"))
+        throw new InvalidOperationException("Set GEMINI_MODEL and a separate GEMINI_API_KEY.");
+
+    builder.Services.AddHttpClient("Gemini")
+        // The generator owns the overall deadline. Keep connect timeouts distinct.
+        .ConfigureHttpClient(client => client.Timeout = Timeout.InfiniteTimeSpan)
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            ConnectTimeout = TimeSpan.FromSeconds(8),
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+        })
+        .RemoveAllLoggers();
+    builder.Services.AddTransient<ILessonGenerator>(sp => new GeminiLessonGenerator(
+        sp.GetRequiredService<IHttpClientFactory>().CreateClient("Gemini"), key, model!));
+}
+else if (provider == "mock")
+    builder.Services.AddSingleton<ILessonGenerator, MockLessonGenerator>();
+else
+    throw new InvalidOperationException("Unknown LESSON_PROVIDER.");
 
 var app = builder.Build();
 
@@ -101,7 +126,7 @@ app.MapPost("/api/v1/lessons/generate", async (
     if (string.IsNullOrWhiteSpace(configuredApiKey))
     {
         return Results.Json(new ProblemDetailsDto(
-            Type: "https://neuroscript.uet.edu.pk/errors/proxy-not-configured",
+            Type: "about:blank",
             Title: "Proxy Not Configured",
             Status: 503,
             Detail: "The proxy API key has not been configured on this server.",
@@ -114,7 +139,7 @@ app.MapPost("/api/v1/lessons/generate", async (
     if (!CryptographicOperations.FixedTimeEquals(suppliedKey, expectedKey))
     {
         return Results.Json(new ProblemDetailsDto(
-            Type: "https://neuroscript.uet.edu.pk/errors/unauthorized",
+            Type: "about:blank",
             Title: "Unauthorized",
             Status: 401,
             Detail: "The supplied proxy API key is invalid.",
@@ -140,7 +165,7 @@ app.MapPost("/api/v1/lessons/generate", async (
         logger.LogWarning("[AUDIT] Rate limit exceeded for InstallId: {InstallId}", maskedId);
 
         return Results.Json(new ProblemDetailsDto(
-            Type: "https://neuroscript.uet.edu.pk/errors/rate-limited",
+            Type: "about:blank",
             Title: "Rate Limit Exceeded",
             Status: 429,
             Detail: $"Rate limit of {rateLimiter.Limit} requests per minute exceeded. Please retry after {retryAfter} seconds.",
@@ -149,10 +174,10 @@ app.MapPost("/api/v1/lessons/generate", async (
     }
 
     // Validate input body presence and basic structure
-    if (request == null || string.IsNullOrWhiteSpace(request.NoteHash) || request.Lines == null || request.Lines.Count == 0)
+    if (request == null || string.IsNullOrWhiteSpace(request.NoteHash) || request.Lines == null || request.Lines.Count == 0 || request.Lines.Any(line => line is null) || request.Lines.All(string.IsNullOrWhiteSpace))
     {
         return Results.Json(new ProblemDetailsDto(
-            Type: "https://neuroscript.uet.edu.pk/errors/invalid-input",
+            Type: "about:blank",
             Title: "Invalid Request Payload",
             Status: 400,
             Detail: "Payload must contain noteHash and non-empty lines array.",
@@ -164,7 +189,7 @@ app.MapPost("/api/v1/lessons/generate", async (
     if (request.Lines.Count > 200)
     {
         return Results.Json(new ProblemDetailsDto(
-            Type: "https://neuroscript.uet.edu.pk/errors/payload-too-large",
+            Type: "about:blank",
             Title: "Too Many Lines",
             Status: 413,
             Detail: $"Submitted note contains {request.Lines.Count} lines, which exceeds the maximum limit of 200 lines per lesson request.",
@@ -177,7 +202,7 @@ app.MapPost("/api/v1/lessons/generate", async (
     if (totalChars > 25000)
     {
         return Results.Json(new ProblemDetailsDto(
-            Type: "https://neuroscript.uet.edu.pk/errors/payload-too-large",
+            Type: "about:blank",
             Title: "Content Exceeds Character Limit",
             Status: 413,
             Detail: $"Submitted note contains {totalChars} characters, which exceeds the maximum limit of 25,000 characters per lesson request.",
@@ -187,6 +212,38 @@ app.MapPost("/api/v1/lessons/generate", async (
 
     try
     {
+        if (request.Mode == "tutor")
+        {
+            if (request.Tutor?.Valid() != true)
+            {
+                return Results.Json(new ProblemDetailsDto(
+                    Type: "about:blank",
+                    Title: "Invalid Tutor Request",
+                    Status: 400,
+                    Detail: "The tutor payload is missing or outside the allowed limits.",
+                    ErrorCode: "INVALID_INPUT"
+                ), statusCode: 400, contentType: "application/problem+json");
+            }
+            if (generator is not GeminiLessonGenerator tutor)
+            {
+                return Results.Json(new ProblemDetailsDto(
+                    Type: "about:blank",
+                    Title: "Tutor Unavailable",
+                    Status: 503,
+                    Detail: "The tutor requires the Gemini provider.",
+                    ErrorCode: "TUTOR_UNAVAILABLE"
+                ), statusCode: 503, contentType: "application/problem+json");
+            }
+            var tutorReply = await tutor.TeachAsync(request, cancellationToken);
+            sw.Stop();
+            var tutorMaskedId = effectiveInstallId.Length > 8
+                ? $"{effectiveInstallId[..4]}...{effectiveInstallId[^4..]}"
+                : "****";
+            logger.LogInformation(
+                "[AUDIT] Method=POST Endpoint=/api/v1/lessons/generate Mode=tutor Action={Action} ClientId={ClientId} Lines={LineCount} Status=200 Latency={ElapsedMs}ms",
+                request.Tutor!.Action, tutorMaskedId, request.Lines.Count, sw.ElapsedMilliseconds);
+            return Results.Ok(tutorReply);
+        }
         var lesson = await generator.GenerateLessonAsync(request, cancellationToken);
         sw.Stop();
 
@@ -205,11 +262,11 @@ app.MapPost("/api/v1/lessons/generate", async (
     catch (Exception ex)
     {
         sw.Stop();
-        logger.LogError(ex, "Internal error generating study lesson for Profile: {Profile}", request.Profile);
+        logger.LogError("Lesson generation failed: {ErrorType} {UpstreamStatus} {Transport} Inner={Inner} ElapsedMs={ElapsedMs} ClientCancelled={Cancelled}", ex.GetType().Name, (ex as HttpRequestException)?.StatusCode, (ex as HttpRequestException)?.HttpRequestError, ex.InnerException?.GetType().Name, sw.ElapsedMilliseconds, cancellationToken.IsCancellationRequested);
 
         // Sanitize error detail: never leak raw stack traces or internal exception messages
         return Results.Json(new ProblemDetailsDto(
-            Type: "https://neuroscript.uet.edu.pk/errors/upstream-error",
+            Type: "about:blank",
             Title: "Generation Failed",
             Status: 502,
             Detail: "An internal error occurred while generating the study lesson. Please try again later.",

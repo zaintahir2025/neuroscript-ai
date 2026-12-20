@@ -1,25 +1,25 @@
 # ASP.NET Core Proxy Gateway API Specification
 
-This document specifies the REST API endpoints exposed by the NeuroScript AI backend proxy gateway (`server/NeuroScriptProxy/`), built with ASP.NET Core (.NET 10 LTS).
+This document describes the current REST endpoints exposed by the standalone NeuroScript AI proxy (`server/NeuroScriptProxy/`), built with ASP.NET Core (.NET 10). Configured builds call the proxy from transcript review or Saved scans after consent.
 
 ---
 
 ## 1. Overview & Authentication
 
-The proxy gateway provides rate limiting and a stateless M3 API scaffold. Its lesson endpoint returns deterministic mock data and is not called by the current Flutter capture/review flow.
+The proxy gateway provides rate limiting and a stateless API. The default provider is mock. Setting `LESSON_PROVIDER=gemini`, `GEMINI_MODEL` and `GEMINI_API_KEY` in the server environment enables Gemini for lesson generation and tutor mode. See the README for setup.
 
-* **Base URL:** `http://localhost:5000` (development) or `https://neuroscript.uet.edu.pk` (production).
-* **OpenAPI Specification:** Frozen contract located at [`docs/contracts/proxy-api.openapi.yaml`](contracts/proxy-api.openapi.yaml).
+* **Local URL:** The `http` launch profile uses `http://localhost:5255`; use the address printed by ASP.NET Core if running another profile. No production deployment URL is configured or verified.
+* **OpenAPI Specification:** Planning contract at [`docs/contracts/proxy-api.openapi.yaml`](contracts/proxy-api.openapi.yaml). It includes a proposed operation not implemented in the current runtime; this page describes current routes.
 * **Authentication Header:** All protected endpoints require an `X-Api-Key` HTTP header.
   * The server performs a constant-time cryptographic equality check (`CryptographicOperations.FixedTimeEquals`) against the configured server secret (`NEUROSCRIPT_PROXY_API_KEY`).
   * Empty or missing keys return `HTTP 401 Unauthorized`.
-* **Client Identification Header:** The mobile client supplies `X-Install-Id` containing the device installation UUID stored in `FlutterSecureStorage`. This ID is hashed and used for token-bucket rate limiting.
+* **Client Identification Header:** Callers may supply `X-Install-Id`. The current service uses its value as an in-memory rate-limit key; if omitted it uses `anonymous-client`. Configured builds can call it from Saved scans.
 
 ---
 
 ## 2. Rate Limiting & Quotas
 
-The proxy enforces a per-device sliding-window token bucket rate limiter:
+The proxy uses an in-memory sliding-window rate limiter:
 
 * **Default Limit:** 20 requests per minute per `X-Install-Id`.
 * **Standard Response Headers:**
@@ -41,10 +41,12 @@ Returns the operational status of the proxy gateway and the active lesson genera
 
 #### Response 200 OK
 
+`timestamp` is generated at runtime; the value below is a placeholder.
+
 ```json
 {
   "status": "Healthy",
-  "timestamp": "2026-11-19T09:30:00.000Z",
+  "timestamp": "<UTC date-time generated at runtime>",
   "provider": "Mock Generator (M3 Baseline)"
 }
 ```
@@ -53,14 +55,14 @@ Returns the operational status of the proxy gateway and the active lesson genera
 
 ### 3.2 Lesson Generation (`POST /api/v1/lessons/generate`)
 
-Generates a structured, line-grounded study unit (concept map and active-recall flashcards) from confirmed OCR note lines.
+Returns a mock or Gemini lesson. Gemini responses use source "cloud". The server checks reference bounds and graph endpoints. When `mode` is `tutor`, the endpoint instead returns a tutor reply for the `tutor` object (actions `ask`, `hint` and `grade`); tutor mode is available only with the Gemini provider. Citation range checks do not prove semantic support. Factual accuracy is NOT MEASURED YET.
 
 * **Method:** `POST`
 * **Path:** `/api/v1/lessons/generate`
 * **Headers:**
   * `Content-Type: application/json`
   * `X-Api-Key: <client-proxy-key>`
-  * `X-Install-Id: <uuid-v4-installation-id>`
+  * Optional `X-Install-Id: <installation-id>`; omitted IDs share the `anonymous-client` rate-limit key.
 * **Payload Constraints:**
   * Maximum request body size: 256 KB (enforced at Kestrel web server level).
   * Maximum lines array count: 200 lines.
@@ -70,12 +72,13 @@ Generates a structured, line-grounded study unit (concept map and active-recall 
 
 ```json
 {
-  "noteHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "noteHash": "36ee46c1ffe25295fa612eea57275be5c05f13fff87d58e803949599c150653c",
   "profile": "Dyslexia",
+  "mode": "standard",
+  "clientVersion": "0.3.1-m3",
   "lines": [
-    "Photosynthesis occurs in plant chloroplasts.",
-    "Light-dependent reactions take place within thylakoids.",
-    "The Calvin cycle synthesizes glucose in the stroma."
+    "Photosynthesis",
+    "Chloroplast: contains chlorophyll."
   ]
 }
 ```
@@ -84,10 +87,12 @@ Generates a structured, line-grounded study unit (concept map and active-recall 
 
 *Conforms strictly to [`docs/contracts/lesson.schema.json`](contracts/lesson.schema.json)*.
 
+The mock provider returns a lesson-shaped response. Source-line references in mock data do not establish that content is accurate or grounded.
+
 ```json
 {
   "schemaVersion": 1,
-  "title": "Photosynthesis Fundamentals",
+  "title": "Photosynthesis",
   "meta": {
     "profile": "Dyslexia",
     "source": "mock",
@@ -95,29 +100,34 @@ Generates a structured, line-grounded study unit (concept map and active-recall 
   },
   "conceptMap": {
     "nodes": [
-      { "id": "n1", "label": "Chloroplast", "sourceLines": [1] },
-      { "id": "n2", "label": "Thylakoids", "sourceLines": [2] },
-      { "id": "n3", "label": "Calvin Cycle", "sourceLines": [3] }
+      { "id": "n1", "label": "Photosynthesis", "sourceLines": [1] },
+      { "id": "n2", "label": "Chloroplast: contains chl...", "sourceLines": [2] }
     ],
     "edges": [
-      { "from": "n1", "to": "n2", "label": "houses" },
-      { "from": "n2", "to": "n3", "label": "drives" }
+      { "from": "n1", "to": "n2", "label": "leads to" }
     ]
   },
   "flashcards": [
     {
       "id": "c1",
-      "question": "Where do light-dependent reactions take place?",
-      "answer": "Inside the thylakoid membranes of plant chloroplasts.",
-      "sourceLines": [1, 2]
+      "question": "Explain the concept from line 1: Photosynthesis",
+      "answer": "Photosynthesis",
+      "sourceLines": [1],
+      "chunks": ["Explain the concept from line 1: Photosynthesis", "Photosynthesis"]
     },
     {
       "id": "c2",
-      "question": "What is the primary product of the Calvin cycle?",
-      "answer": "Glucose synthesized inside the chloroplast stroma.",
-      "sourceLines": [3]
+      "question": "What is Chloroplast?",
+      "answer": "contains chlorophyll.",
+      "sourceLines": [2],
+      "chunks": ["What is Chloroplast?", "contains chlorophyll."]
     }
-  ]
+  ],
+  "rawNotes": "Photosynthesis\nChloroplast: contains chlorophyll.",
+  "verificationQuestion": {
+    "question": "Based on line 1, what is the main topic introduced?",
+    "sourceLines": [1]
+  }
 }
 ```
 
@@ -125,19 +135,19 @@ Generates a structured, line-grounded study unit (concept map and active-recall 
 
 ## 4. Error Responses (`application/problem+json`)
 
-All non-200 responses return standard RFC 7807 Problem Details objects:
+Errors created by the endpoint use RFC 7807-style Problem Details objects. Oversized request bodies may be rejected by Kestrel before the endpoint runs, so their response body is not guaranteed to use this format.
 
 ```json
 {
-  "type": "https://neuroscript.uet.edu.pk/errors/rate-limited",
+  "type": "about:blank",
   "title": "Rate Limit Exceeded",
   "status": 429,
-  "detail": "Rate limit of 20 requests per minute exceeded. Please retry after 45 seconds.",
+  "detail": "Rate limit of 20 requests per minute exceeded. Retry after the interval shown in the Retry-After header.",
   "errorCode": "RATE_LIMITED"
 }
 ```
 
-### Error Code Reference Table
+### Error code reference
 
 | Status Code | Error Code | Root Cause |
 | :--- | :--- | :--- |
@@ -146,16 +156,17 @@ All non-200 responses return standard RFC 7807 Problem Details objects:
 | **413 Payload Too Large** | `LINE_LIMIT_EXCEEDED` | Request contains more than 200 lines. |
 | **413 Payload Too Large** | `CHAR_LIMIT_EXCEEDED` | Cumulative text exceeds 25,000 characters. |
 | **429 Too Many Requests** | `RATE_LIMITED` | Install ID exceeded 20 requests in 60 seconds. |
-| **502 Bad Gateway** | `UPSTREAM_ERROR` | The configured mock lesson provider failed. |
+| **502 Bad Gateway** | `UPSTREAM_ERROR` | The configured lesson provider failed. |
 | **503 Service Unavailable** | `PROXY_NOT_CONFIGURED` | Server missing `NEUROSCRIPT_PROXY_API_KEY` configuration. |
+| **503 Service Unavailable** | `TUTOR_UNAVAILABLE` | Tutor mode was requested while the mock provider is active. |
 
 ---
 
-## 5. Security & Privacy Guarantees
+## 5. Security and privacy boundary
 
-1. **Stateless Server Processing:**
-   * The proxy never persists student notes, transcripts, or flashcard contents in any database or file system.
-2. **Metadata Audit Logging:**
-   * Audit logs record only: timestamp, masked install ID (e.g. `1a2b...9z8y`), line count, total characters, status code, and latency in milliseconds.
+1. **Current service behavior:**
+   * The proxy implementation has no database or file-based request-content store. Request content is passed to the provider in memory; the selected provider can be Gemini. This code review does not establish behavior of a future deployment or hosting environment.
+2. **Logging:**
+   * Success and rate-limit log messages include metadata such as a masked install ID, profile, line/character counts, status, and elapsed time. The error handler also logs exception diagnostics and profile. The endpoint code does not deliberately log transcript or card text.
 3. **Mock provider scope:**
-   * The lesson endpoint uses `MockLessonGenerator`; it does not call Gemini or another AI provider. The proxy processes request content in memory and does not persist it.
+   * In Gemini mode, Google receives numbered transcript lines and style instructions derived from the preset. Photos, the installation ID, hash and profile label are excluded from the provider payload.

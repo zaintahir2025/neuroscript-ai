@@ -18,6 +18,9 @@
 //     in-memory mocks using ProviderScope overrides.
 // ============================================================================
 
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show OrderingTerm, Variable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/app_config.dart';
@@ -79,18 +82,22 @@ final installIdProvider = FutureProvider<String>((ref) async {
 });
 
 /// Provider supplying the configured ProxyService with the device-unique install ID.
-final proxyServiceProvider = Provider<ProxyService>((ref) {
+final proxyServiceProvider = FutureProvider.autoDispose<ProxyService>((
+  ref,
+) async {
   final config = ref.watch(appConfigProvider);
-  final installIdAsync = ref.watch(installIdProvider);
-  final installId = installIdAsync.value ?? 'inst_init';
-  return ProxyService(config: config, installId: installId);
+  final id = await ref.watch(installIdProvider.future);
+  if (!ref.mounted) throw StateError('Request cancelled');
+  final service = ProxyService(config: config, installId: id);
+  ref.onDispose(service.close);
+  return service;
 });
 
 /// FutureProvider reading the currently active learner profile from persistent storage.
 final activeProfileProvider = FutureProvider<ProfileType?>((ref) async {
   final repo = ref.watch(profileRepositoryProvider);
   return repo.getActiveProfile();
-});
+}, retry: (_, _) => null);
 
 /// FutureProvider loading the list of all available lessons for the study library.
 final allLessonsProvider = FutureProvider<List<LessonSummary>>((ref) async {
@@ -139,7 +146,50 @@ class AccessibilityPreferencesNotifier
     extends Notifier<AccessibilityPreferences> {
   @override
   AccessibilityPreferences build() {
-    return const AccessibilityPreferences();
+    final db = ref.read(appDatabaseProvider);
+    const initial = AccessibilityPreferences();
+    var changed = false;
+    listenSelf((previous, _) {
+      if (previous != null) changed = true;
+    });
+    ref.onDispose(() => changed = true);
+    Future<void> restore() async {
+      try {
+        final profile =
+            await (db.select(db.userProfiles)
+                  ..orderBy([(p) => OrderingTerm.desc(p.id)])
+                  ..limit(1))
+                .getSingleOrNull();
+        if (changed || profile == null || !ref.mounted) return;
+        final values = jsonDecode(profile.themeSettings);
+        if (values is Map) {
+          final scale = values['scale'];
+          state = AccessibilityPreferences(
+            textScale: scale is num ? scale.clamp(1, 2).toDouble() : 1,
+            reducedMotion: values['motion'] == true,
+            highContrast: values['contrast'] == true,
+          );
+        }
+      } on Exception {
+        // Preserve defaults if a legacy settings record cannot be read.
+      }
+    }
+
+    restore();
+    return initial;
+  }
+
+  Future<void> persist() async {
+    final db = ref.read(appDatabaseProvider);
+    final json = jsonEncode({
+      'scale': state.textScale,
+      'motion': state.reducedMotion,
+      'contrast': state.highContrast,
+    });
+    await db.customUpdate(
+      'UPDATE user_profiles SET theme_settings = ? WHERE id = (SELECT MAX(id) FROM user_profiles)',
+      variables: [Variable.withString(json)],
+    );
   }
 
   void setTextScale(double scale) {

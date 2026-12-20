@@ -1,16 +1,12 @@
 // ============================================================================
-// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// NeuroScript AI: Learning Assistant for Students with Dyslexia, ADHD, and Autism
 // File: lib/core/widgets/section_header.dart
 //
 // Description:
-//   Section header widget providing predictable semantic milestones and visual
-//   hierarchy across all feature screens.
+//   Section header widget providing a consistent title style across feature screens.
 //
 // Key Concepts:
-//   - Visual Anchoring: Breaks down long scrollable pages into easily scannable,
-//     predictable chunks for learners with executive dysfunction or ADHD.
-//   - Heading Semantics: Formats titles with bold typography and accessibility
-//     labels so screen readers recognize content sections.
+//   - Heading Semantics: Formats titles and exposes them as semantic headings.
 // ============================================================================
 
 import 'package:flutter/material.dart';

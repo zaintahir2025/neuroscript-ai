@@ -215,14 +215,14 @@ class WhereIsThisFromSheet extends StatelessWidget {
                     ],
                   ),
                 )
-              else if (source == 'mock')
+              else if (source == 'mock' || source == 'cloud')
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 8,
                   ),
                   child: Text(
-                    'M3 demo content. Citation quality has not been evaluated.',
+                    'Check these references against your original notes.',
                     style: TextStyle(color: colorScheme.onSurfaceVariant),
                   ),
                 ),

@@ -47,6 +47,16 @@ class _ProfileSelectScreenState extends ConsumerState<ProfileSelectScreen> {
       if (mounted) {
         context.go('/library');
       }
+    } on Exception {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not save your preset. Check device storage and try again.',
+            ),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -66,11 +76,34 @@ class _ProfileSelectScreenState extends ConsumerState<ProfileSelectScreen> {
   String _getProfileBadge(ProfileType type) {
     switch (type) {
       case ProfileType.adhd:
-        return 'Short focus sessions';
+        return 'Five-card default';
       case ProfileType.dyslexia:
-        return 'Reading comfort';
+        return 'Warm-color theme';
       case ProfileType.autism:
-        return 'Calm and predictable';
+        return 'Muted teal theme';
+    }
+  }
+
+  List<Color> _getProfileSwatches(ProfileType type) {
+    switch (type) {
+      case ProfileType.adhd:
+        return const [
+          AppPalettes.adhdPrimary,
+          AppPalettes.adhdSecondary,
+          AppPalettes.adhdBackground,
+        ];
+      case ProfileType.dyslexia:
+        return const [
+          AppPalettes.dyslexiaPrimary,
+          AppPalettes.dyslexiaSecondary,
+          AppPalettes.dyslexiaBackground,
+        ];
+      case ProfileType.autism:
+        return const [
+          AppPalettes.autismPrimary,
+          AppPalettes.autismSecondary,
+          AppPalettes.autismBackground,
+        ];
     }
   }
 
@@ -131,6 +164,13 @@ class _ProfileSelectScreenState extends ConsumerState<ProfileSelectScreen> {
                             selected: isSelected,
                             child: Card(
                               elevation: isSelected ? 3 : 1,
+                              color: isSelected
+                                  ? Color.lerp(
+                                      colorScheme.surface,
+                                      colorScheme.primary,
+                                      0.06,
+                                    )
+                                  : colorScheme.surface,
                               margin: const EdgeInsets.symmetric(vertical: 8),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
@@ -205,26 +245,70 @@ class _ProfileSelectScreenState extends ConsumerState<ProfileSelectScreen> {
                                                   ),
                                             ),
                                             const SizedBox(height: 8),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 3,
+                                            Wrap(
+                                              spacing: 8,
+                                              runSpacing: 6,
+                                              crossAxisAlignment:
+                                                  WrapCrossAlignment.center,
+                                              children: [
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 8,
+                                                        vertical: 3,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: colorScheme.secondary
+                                                        .withValues(
+                                                          alpha: 0.12,
+                                                        ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          6,
+                                                        ),
                                                   ),
-                                              decoration: BoxDecoration(
-                                                color: colorScheme.secondary
-                                                    .withValues(alpha: 0.12),
-                                                borderRadius:
-                                                    BorderRadius.circular(6),
-                                              ),
-                                              child: Text(
-                                                _getProfileBadge(p),
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: colorScheme.secondary,
+                                                  child: Text(
+                                                    _getProfileBadge(p),
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color:
+                                                          colorScheme.secondary,
+                                                    ),
+                                                  ),
                                                 ),
-                                              ),
+                                                Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    for (final color
+                                                        in _getProfileSwatches(
+                                                          p,
+                                                        ))
+                                                      Container(
+                                                        width: 16,
+                                                        height: 16,
+                                                        margin:
+                                                            const EdgeInsets.only(
+                                                              right: 4,
+                                                            ),
+                                                        decoration: BoxDecoration(
+                                                          color: color,
+                                                          shape:
+                                                              BoxShape.circle,
+                                                          border: Border.all(
+                                                            color: colorScheme
+                                                                .outline
+                                                                .withValues(
+                                                                  alpha: 0.5,
+                                                                ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                  ],
+                                                ),
+                                              ],
                                             ),
                                           ],
                                         ),

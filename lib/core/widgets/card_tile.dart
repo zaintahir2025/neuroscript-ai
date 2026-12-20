@@ -1,16 +1,13 @@
 // ============================================================================
-// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// NeuroScript AI: Learning Assistant for Students with Dyslexia, ADHD, and Autism
 // File: lib/core/widgets/card_tile.dart
 //
 // Description:
-//   Structured information chunking card tile component.
-//   Follows cognitive load reduction principles for neurodivergent learners by
-//   encapsulating individual lessons, metrics, and options into distinct,
-//   high-contrast visual blocks.
+//   Reusable card tile for displaying a title, supporting content, and optional
+//   actions in a consistent visual container.
 //
 // Key Concepts:
-//   - Visual Information Chunking: Prevents cognitive overload (especially for
-//     ADHD and Autistic students) by isolating complex datasets into bite-sized cards.
+//   - Visual Grouping: Places related card content within one container.
 //   - Accessible InkWell: Provides tactile, visible ripple feedback on tap while
 //     maintaining the card's rounded border radius.
 //   - Badge Annotation: Displays verification statuses (e.g., 'Verified', 'Seed')

@@ -35,8 +35,17 @@ Use the command output from the run being reported as evidence for a pass/fail r
 | `test/phase3_proxy_test.dart` | Dart proxy HTTP client requests and error responses using a test client. |
 | `test/m3_complete_pipeline_test.dart` | M3 OCR review and local transcript storage behavior. |
 | `test/router_guard_test.dart` | Route redirects before/after profile selection. |
+| `test/lesson_connection_test.dart` | Settings health check behavior with and without online configuration. |
+| `test/study_assistant_test.dart` | Consent, tutor replies, dictation, read-aloud, offline passage checks, and narrow-screen layouts. |
+| `test/december_m3_test.dart` | Startup failure, small-screen layouts, page crop and rotation, saved scans, preferences, and proxy retry rules. |
+| `test/gemini_live_journey_test.dart` | Optional live Gemini journey through a local proxy; skipped unless live configuration is provided. |
+| `test/proxy_roundtrip_test.dart` | Optional loopback Flutter-to-proxy round trip; runs with `--dart-define=TEST_LOCAL_PROXY=true`. |
 | `test/journey_test.dart` | Combined onboarding and existing offline study journey. |
 | `integration_test/app_journey_test.dart` | Device/emulator integration-test entry point. |
+
+## December M3 checks
+
+Run `flutter test test/december_m3_test.dart` for the narrow-screen layout, crop and rotation, saved scans, preferences and response handling. After building the proxy in Debug, run `flutter test --dart-define=TEST_LOCAL_PROXY=true test/proxy_roundtrip_test.dart` from the repository root. The test starts a temporary loopback service, submits synthetic lines, saves the response to in-memory Drift and reads the cards back for review. It does not exercise a deployed service.
 
 ## ASP.NET Core tests
 

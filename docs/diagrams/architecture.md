@@ -27,4 +27,4 @@ flowchart TB
     Mock -. "M3 demonstration response" .-> UI
 ```
 
-The proxy uses a deterministic mock provider and is not called by the current mobile capture/review flow. The mobile app stores confirmed transcripts locally.
+The proxy uses a deterministic mock provider for configured demo builds. The mobile app stores confirmed transcripts locally.

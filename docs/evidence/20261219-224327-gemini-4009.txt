@@ -1,0 +1,475 @@
+Android emulator NeuroScript4009, synthetic water cycle image from gallery. Physical camera NOT TESTED YET.
+D8BFAF458904002566051E8A090DB62D9D5CF57815FE562EDB9E7334AA3EA3D6
+    versionCode=4009 minSdk=24 targetSdk=36
+    versionName=0.4.1-gemini
+2026-12-19T22:43:29.0998619+05:00
+
+check:5 Numbered OK 5 Numbered Lines Transcribed
+74,210 android.widget.Button Back
+412,209 android.view.View Review OCR Lines
+891,210 android.widget.Button Add line
+1017,210 android.widget.Button Check cleaned pages
+406,343 android.view.View 5 Numbered Lines Transcribed
+504,402 android.view.View Tap a line to correct it. Hold and drag to reorder.
+540,625 android.widget.Button L1
+Edit line 1: The water cycle
+137,651 android.widget.Button Edit line 1
+263,651 android.widget.Button Merge with next line
+389,651 android.widget.Button Delete line
+540,923 android.widget.Button L2
+Edit line 2: Evaporation turns liquid water into water vapor.
+137,976 android.widget.Button Edit line 2
+263,976 android.widget.Button Merge with next line
+389,976 android.widget.Button Delete line
+540,1249 android.widget.Button L3
+Edit line 3: Condensation turns water vapor into droplets.
+137,1302 android.widget.Button Edit line 3
+263,1302 android.widget.Button Merge with next line
+389,1302 android.widget.Button Delete line
+540,1574 android.widget.Button L4
+Edit line 4: Precipitation brings water back to Earth as rain.
+137,1627 android.widget.Button Edit line 4
+263,1627 android.widget.Button Merge with next line
+389,1627 android.widget.Button Delete line
+540,1856 android.widget.Button L5
+Edit line 5: Heat from the Sun drives evaporation.
+137,1897 android.widget.Button Edit line 5
+263,1897 android.widget.Button Delete line
+540,2080 android.widget.Button Review and Continue (5 lines)
+540,2080 android.widget.Button Review and Continue (5 lines)
+540,2234 android.widget.Button Save & Create Flashcards & Mind Map
+540,2234 android.widget.Button Save & Create Flashcards & Mind Map
+tap:Save & Create OK Save & Create Flashcards & Mind Map
+540,1168 android.view.View Dismiss
+540,919 android.view.View Create a lesson online?
+540,1205 android.view.View Send this text, its hash, your Dyslexia preset and an installation ID to 192.168.1.21. Photos stay on this device. The server may send your text to Google Gemini. Remove personal details first. AI can make mistakes. Check the cards against your notes.
+318,1533 android.widget.Button Keep private
+693,1533 android.widget.Button Send and generate
+
+2026-12-19T22:43:40.1721566+05:00
+
+tap:Send and generate OK Send and generate
+await:Gemini ·|Could not create|took too long|Check your connection|try again later|Review Now OK Could not create online lesson. Your scan is saved.
+74,210 android.widget.Button Back
+412,209 android.view.View Review OCR Lines
+891,210 android.widget.Button Add line
+1017,210 android.widget.Button Check cleaned pages
+406,343 android.view.View 5 Numbered Lines Transcribed
+504,402 android.view.View Tap a line to correct it. Hold and drag to reorder.
+540,625 android.widget.Button L1
+Edit line 1: The water cycle
+137,651 android.widget.Button Edit line 1
+263,651 android.widget.Button Merge with next line
+389,651 android.widget.Button Delete line
+540,923 android.widget.Button L2
+Edit line 2: Evaporation turns liquid water into water vapor.
+137,976 android.widget.Button Edit line 2
+263,976 android.widget.Button Merge with next line
+389,976 android.widget.Button Delete line
+540,1249 android.widget.Button L3
+Edit line 3: Condensation turns water vapor into droplets.
+137,1302 android.widget.Button Edit line 3
+263,1302 android.widget.Button Merge with next line
+389,1302 android.widget.Button Delete line
+540,1574 android.widget.Button L4
+Edit line 4: Precipitation brings water back to Earth as rain.
+137,1627 android.widget.Button Edit line 4
+263,1627 android.widget.Button Merge with next line
+389,1627 android.widget.Button Delete line
+540,1856 android.widget.Button L5
+Edit line 5: Heat from the Sun drives evaporation.
+137,1897 android.widget.Button Edit line 5
+263,1897 android.widget.Button Delete line
+540,2080 android.widget.Button Review and Continue (5 lines)
+540,2080 android.widget.Button Review and Continue (5 lines)
+540,2234 android.widget.Button Save & Create Flashcards & Mind Map
+540,2234 android.widget.Button Save & Create Flashcards & Mind Map
+540,2251 android.view.View Could not create online lesson. Your scan is saved.
+
+2026-12-19T22:46:21.3458976+05:00
+
+tap:Save & Create OK Save & Create Flashcards & Mind Map
+tap:Send and generate OK Send and generate
+await:Review Now|Could not create|took too long|Check your connection|try again later OK Could not create online lesson. Your scan is saved.
+74,210 android.widget.Button Back
+412,209 android.view.View Review OCR Lines
+891,210 android.widget.Button Add line
+1017,210 android.widget.Button Check cleaned pages
+406,343 android.view.View 5 Numbered Lines Transcribed
+504,402 android.view.View Tap a line to correct it. Hold and drag to reorder.
+540,625 android.widget.Button L1
+Edit line 1: The water cycle
+137,651 android.widget.Button Edit line 1
+263,651 android.widget.Button Merge with next line
+389,651 android.widget.Button Delete line
+540,923 android.widget.Button L2
+Edit line 2: Evaporation turns liquid water into water vapor.
+137,976 android.widget.Button Edit line 2
+263,976 android.widget.Button Merge with next line
+389,976 android.widget.Button Delete line
+540,1249 android.widget.Button L3
+Edit line 3: Condensation turns water vapor into droplets.
+137,1302 android.widget.Button Edit line 3
+263,1302 android.widget.Button Merge with next line
+389,1302 android.widget.Button Delete line
+540,1574 android.widget.Button L4
+Edit line 4: Precipitation brings water back to Earth as rain.
+137,1627 android.widget.Button Edit line 4
+263,1627 android.widget.Button Merge with next line
+389,1627 android.widget.Button Delete line
+540,1856 android.widget.Button L5
+Edit line 5: Heat from the Sun drives evaporation.
+137,1897 android.widget.Button Edit line 5
+263,1897 android.widget.Button Delete line
+540,2080 android.widget.Button Review and Continue (5 lines)
+540,2080 android.widget.Button Review and Continue (5 lines)
+540,2234 android.widget.Button Save & Create Flashcards & Mind Map
+540,2234 android.widget.Button Save & Create Flashcards & Mind Map
+540,2251 android.view.View Could not create online lesson. Your scan is saved.
+
+2026-12-19T22:46:51.6171792+05:00
+
+tap:Save & Create OK Save & Create Flashcards & Mind Map
+tap:Send and generate OK Send and generate
+await:Review Now|Could not create|took too long|Check your connection|try again later OK Could not create online lesson. Your scan is saved.
+74,210 android.widget.Button Back
+412,209 android.view.View Review OCR Lines
+891,210 android.widget.Button Add line
+1017,210 android.widget.Button Check cleaned pages
+406,343 android.view.View 5 Numbered Lines Transcribed
+504,402 android.view.View Tap a line to correct it. Hold and drag to reorder.
+540,625 android.widget.Button L1
+Edit line 1: The water cycle
+137,651 android.widget.Button Edit line 1
+263,651 android.widget.Button Merge with next line
+389,651 android.widget.Button Delete line
+540,923 android.widget.Button L2
+Edit line 2: Evaporation turns liquid water into water vapor.
+137,976 android.widget.Button Edit line 2
+263,976 android.widget.Button Merge with next line
+389,976 android.widget.Button Delete line
+540,1249 android.widget.Button L3
+Edit line 3: Condensation turns water vapor into droplets.
+137,1302 android.widget.Button Edit line 3
+263,1302 android.widget.Button Merge with next line
+389,1302 android.widget.Button Delete line
+540,1574 android.widget.Button L4
+Edit line 4: Precipitation brings water back to Earth as rain.
+137,1627 android.widget.Button Edit line 4
+263,1627 android.widget.Button Merge with next line
+389,1627 android.widget.Button Delete line
+540,1856 android.widget.Button L5
+Edit line 5: Heat from the Sun drives evaporation.
+137,1897 android.widget.Button Edit line 5
+263,1897 android.widget.Button Delete line
+540,2080 android.widget.Button Review and Continue (5 lines)
+540,2080 android.widget.Button Review and Continue (5 lines)
+540,2234 android.widget.Button Save & Create Flashcards & Mind Map
+540,2234 android.widget.Button Save & Create Flashcards & Mind Map
+540,2251 android.view.View Could not create online lesson. Your scan is saved.
+
+2026-12-19T22:48:33.5458414+05:00
+
+tap:^Saved scans$ OK Saved scans
+tap:The water cycle OK The water cycle
+Sat, Dec 19
+74,210 android.widget.Button Back
+330,209 android.view.View Saved scan
+540,399 android.widget.Button Open or create Flashcards & Mind Map
+540,674 android.view.View The water cycle
+Evaporation turns liquid water into water vapor.
+Condensation turns water vapor into droplets.
+Precipitation brings water back to Earth as rain.
+Heat from the Sun drives evaporation.
+
+2026-12-19T22:48:56.4492872+05:00
+
+tap:Open or create OK Open or create Flashcards & Mind Map
+tap:Send and generate OK Send and generate
+await:Review Now|unavailable|took too long|Check your connection|try again later|incomplete|still saved OK The lesson service is unavailable. Try again later.
+74,210 android.widget.Button Back
+330,209 android.view.View Saved scan
+540,399 android.widget.Button Open or create Flashcards & Mind Map
+540,511 android.view.View The lesson service is unavailable. Try again later.
+540,753 android.view.View The water cycle
+Evaporation turns liquid water into water vapor.
+Condensation turns water vapor into droplets.
+Precipitation brings water back to Earth as rain.
+Heat from the Sun drives evaporation.
+
+2026-12-19T22:50:20.1380583+05:00
+
+tap:Open or create OK Open or create Flashcards & Mind Map
+tap:Send and generate OK Send and generate
+await:Review Now|unavailable|took too long|Check your connection|try again later|incomplete|still saved OK The lesson service is unavailable. Try again later.
+74,210 android.widget.Button Back
+330,209 android.view.View Saved scan
+540,399 android.widget.Button Open or create Flashcards & Mind Map
+540,511 android.view.View The lesson service is unavailable. Try again later.
+540,753 android.view.View The water cycle
+Evaporation turns liquid water into water vapor.
+Condensation turns water vapor into droplets.
+Precipitation brings water back to Earth as rain.
+Heat from the Sun drives evaporation.
+
+2026-12-19T22:50:37.9069750+05:00
+
+tap:Open or create OK Open or create Flashcards & Mind Map
+tap:Send and generate OK Send and generate
+await:Review Now|unavailable|took too long|Check your connection|try again later|incomplete|still saved OK Review Now
+74,210 android.widget.Button Back
+613,210 android.view.View The Water Cycle
+839,210 android.widget.Button Edit Flashcards
+964,210 android.widget.Button Delete Flashcards
+540,624 android.view.View The Water Cycle
+Adaptive Active Recall & Concept Map Study Module
+Gemini · Check against your notes
+4 Flashcards
+5 Concept Nodes
+540,1023 android.widget.Button Review Now
+540,1023 android.widget.Button Review Now
+540,1183 android.widget.Button Concept Map
+540,1183 android.widget.Button Concept Map
+540,1314 android.view.View Included Flashcards
+540,1579 android.view.View Card 1
+What drives evaporation?
+Heat from the Sun.
+851,1501 android.widget.Button Source Lines
+540,1978 android.view.View Card 2
+What is evaporation?
+Liquid water turns into water vapor.
+851,1900 android.widget.Button Source Lines
+540,2257 android.view.View Card 3
+What does condensation do?
+It turns water vapor into droplets.
+851,2286 android.widget.Button Source Lines
+
+2026-12-19T22:50:50.8612750+05:00
+
+tap:^Source Lines$ OK Source Lines
+540,327 android.view.View Scrim
+425,779 android.view.View Where is this from?
+553,877 android.view.View Line-level grounding evidence from your original notes.
+964,804 android.widget.Button Close sheet
+576,1025 android.view.View Derived from note line: 5
+540,1142 android.view.View Check these references against your original notes.
+540,1349 android.view.View 1
+The water cycle
+540,1525 android.view.View 2
+Evaporation turns liquid water into water vapor.
+540,1730 android.view.View 3
+Condensation turns water vapor into droplets.
+540,1935 android.view.View 4
+Precipitation brings water back to Earth as rain.
+540,2113 android.view.View 5
+Heat from the Sun drives evaporation.
+
+2026-12-19T22:50:57.3565955+05:00
+
+tap:Close sheet OK Close sheet
+tap:^Concept Map$ OK Concept Map
+check:Concept: OK Concept: Sun, Double tap to open source note lines for Sun
+74,210 android.widget.Button Back
+476,209 android.view.View The Water Cycle – Map
+1017,210 android.widget.Button Reset Zoom & Center
+540,1310 android.view.View 
+381,578 android.widget.Button Concept: Sun, Double tap to open source note lines for Sun
+920,670 android.widget.Button Concept: Evaporation, Double tap to open source note lines for Evaporation
+381,919 android.widget.Button Concept: Condensation, Double tap to open source note lines for Condensation
+920,1011 android.widget.Button Concept: Precipitation, Double tap to open source note lines for Precipitation
+579,2190 android.view.View Pinch to zoom. Tap any node to inspect source line grounding.
+
+2026-12-19T22:51:07.0797182+05:00
+
+tap:Concept: Condensation OK Concept: Condensation, Double tap to open source note lines for Condensation
+540,327 android.view.View Scrim
+425,779 android.view.View Where is this from?
+553,877 android.view.View Line-level grounding evidence from your original notes.
+964,804 android.widget.Button Close sheet
+576,1025 android.view.View Derived from note line: 3
+540,1250 android.view.View 1
+The water cycle
+540,1426 android.view.View 2
+Evaporation turns liquid water into water vapor.
+540,1632 android.view.View 3
+Condensation turns water vapor into droplets.
+540,1839 android.view.View 4
+Precipitation brings water back to Earth as rain.
+540,2015 android.view.View 5
+Heat from the Sun drives evaporation.
+
+2026-12-19T22:51:33.1874222+05:00
+
+tap:Close sheet OK Close sheet
+pan done
+74,210 android.widget.Button Back
+476,209 android.view.View The Water Cycle – Map
+1017,210 android.widget.Button Reset Zoom & Center
+540,1310 android.view.View 
+195,670 android.widget.Button Concept: Evaporation, Double tap to open source note lines for Evaporation
+771,578 android.widget.Button Concept: Water vapor, Double tap to open source note lines for Water vapor
+195,1011 android.widget.Button Concept: Precipitation, Double tap to open source note lines for Precipitation
+579,2190 android.view.View Pinch to zoom. Tap any node to inspect source line grounding.
+tap:Reset Zoom OK Reset Zoom & Center
+tap:^Back$ OK Back
+tap:^Review Now$ OK Review Now
+74,210 android.widget.Button Back
+613,210 android.view.View The Water Cycle
+964,210 android.widget.Button Where is this from?
+165,349 android.view.View Card 1 of 4
+890,348 android.view.View Box 1 (Next: 1d)
+540,414 android.widget.ProgressBar 25
+540,1302 android.widget.Button Flashcard front: What drives evaporation?. Double tap to flip to answer., Flips the flashcard between question and answer
+540,1302 android.view.View 
+540,1302 android.view.View QUESTION
+Tap card to flip
+794,614 android.widget.Button Where from?
+540,1340 android.view.View What drives evaporation?
+287,2237 android.widget.Button Not yet
+287,2237 android.widget.Button Not yet
+793,2237 android.widget.Button Got it!
+793,2237 android.widget.Button Got it!
+
+      Lesson generation failed: TaskCanceledException (null) (null)
+      [AUDIT] Method=POST Endpoint=/api/v1/lessons/generate Profile=Dyslexia Lines=5 Chars=194 Status=200 Latency=2067ms
+2026-12-20T08:11:03.9938962+05:00
+Gemini 3.1 Flash-Lite, separate live synthetic backend test passed. Backend suite passed 14 offline tests.
+2026-12-20T08:15:29.9079786+05:00
+
+249,210 android.widget.ImageView NeuroScript AI
+744,210 android.widget.Button Saved scans
+870,210 android.widget.Button Recently Deleted Sets
+996,210 android.widget.Button More options
+540,526 android.view.View 19 cards ready to review
+0 of 19 cards mastered
+340,611 android.widget.Button Choose a set to study
+540,850 android.widget.EditText 
+962,850 android.widget.Button Sort lessons (Default)
+135,1015 android.widget.Button All
+380,1015 android.widget.Button Due Today
+662,1015 android.widget.Button Caught up
+540,1180 android.view.View My Study Lessons
+540,1401 android.widget.Button Photosynthesis Fundamentals. 5 cards • 5 due today, Opens this study set
+540,1401 android.view.View Photosynthesis Fundamentals
+5 cards • 5 due today
+812,1401 android.widget.Button Concept Map
+938,1401 android.widget.Button Lesson Options
+540,1711 android.widget.Button CPU Pipeline & Memory Hierarchy. 5 cards • 5 due today, Opens this study set
+540,1711 android.view.View CPU Pipeline & Memory Hierarchy
+5 cards • 5 due today
+812,1711 android.widget.Button Concept Map
+938,1711 android.widget.Button Lesson Options
+540,2021 android.widget.Button Binary Search & Divide-and-Conquer. 5 cards • 5 due today, Opens this study set
+540,2021 android.view.View Binary Search & Divide-and-Conquer
+5 cards • 5 due today
+812,2021 android.widget.Button Concept Map
+938,2021 android.widget.Button Lesson Options
+540,2288 android.widget.Button The Water Cycle. Gemini · 4 cards • 4 due today, Opens this study set
+540,2288 android.view.View The Water Cycle
+Gemini · 4 cards • 4 due today
+812,2325 android.widget.Button Concept Map
+938,2325 android.widget.Button Lesson Options
+862,2284 android.widget.Button Scan Note
+
+2026-12-20T08:15:49.6203621+05:00
+
+java.lang.AssertionError: Missing tap:^Saved scans$
+540,1103 android.widget.TextView System UI isn't responding
+540,1241 android.widget.Button Close app
+540,1367 android.widget.Button Wait
+
+2026-12-20T08:16:17.7701609+05:00
+
+tap:^Wait$ OK Wait
+tap:^Saved scans$ OK Saved scans
+tap:The water cycle OK The Water Cycle. Gemini · 4 cards • 4 due today, Opens this study set
+java.lang.AssertionError: Missing tap:Open or create
+74,210 android.widget.Button Back
+344,209 android.view.View Saved scans
+540,377 android.widget.Button The water cycle
+Sat, Dec 19
+
+2026-12-20T08:17:24.1925146+05:00
+
+tap:^The water cycle\s+Sat OK The water cycle
+Sat, Dec 19
+tap:Open or create OK Open or create Flashcards & Mind Map
+check:4 Flashcards OK The Water Cycle
+Adaptive Active Recall & Concept Map Study Module
+Gemini · Check against your notes
+4 Flashcards
+5 Concept Nodes
+tap:^Review Now$ OK Review Now
+check:Flashcard front OK Flashcard front: What drives evaporation?. Double tap to flip to answer., Flips the flashcard between question and answer
+
+2026-12-20T08:17:49.0436297+05:00
+
+tap:Flashcard front OK Flashcard front: What drives evaporation?. Double tap to flip to answer., Flips the flashcard between question and answer
+check:Flashcard back OK Flashcard back: Heat from the Sun.. Double tap to flip to question., Flips the flashcard between question and answer
+tap:^Got it OK Got it!
+tap:Flashcard front OK Flashcard front: What is evaporation?. Double tap to flip to answer., Flips the flashcard between question and answer
+check:Flashcard back OK Flashcard back: Liquid water turns into water vapor.. Double tap to flip to question., Flips the flashcard between question and answer
+tap:^Not yet OK Not yet
+tap:Flashcard front OK Flashcard front: What does condensation do?. Double tap to flip to answer., Flips the flashcard between question and answer
+check:Flashcard back OK Flashcard back: It turns water vapor into droplets.. Double tap to flip to question., Flips the flashcard between question and answer
+tap:^Got it OK Got it!
+tap:Flashcard front OK Flashcard front: How does water return to Earth?. Double tap to flip to answer., Flips the flashcard between question and answer
+check:Flashcard back OK Flashcard back: Through precipitation, like rain.. Double tap to flip to question., Flips the flashcard between question and answer
+tap:^Got it OK Got it!
+check:Session Complete OK Session Complete
+74,210 android.widget.Button Back
+413,209 android.view.View Session Complete
+540,774 android.view.View Great Job!
+540,873 android.view.View You finished this study slice.
+540,1120 android.view.View 3
+Got It
+1
+Review Again
+75%
+Accuracy
+540,2185 android.widget.Button Back to Library
+540,2185 android.widget.Button Back to Library
+
+2026-12-20T08:18:46.8759728+05:00
+
+tap:Back to Library OK Back to Library
+java.lang.AssertionError: Missing tap:^Scan Note$
+74,210 android.widget.Button Back
+613,210 android.view.View The Water Cycle
+839,210 android.widget.Button Edit Flashcards
+964,210 android.widget.Button Delete Flashcards
+540,624 android.view.View The Water Cycle
+Adaptive Active Recall & Concept Map Study Module
+Gemini · Check against your notes
+4 Flashcards
+5 Concept Nodes
+540,1023 android.widget.Button Review Now
+540,1023 android.widget.Button Review Now
+540,1183 android.widget.Button Concept Map
+540,1183 android.widget.Button Concept Map
+540,1314 android.view.View Included Flashcards
+540,1579 android.view.View Card 1
+What drives evaporation?
+Heat from the Sun.
+851,1501 android.widget.Button Source Lines
+540,1978 android.view.View Card 2
+What is evaporation?
+Liquid water turns into water vapor.
+851,1900 android.widget.Button Source Lines
+540,2257 android.view.View Card 3
+What does condensation do?
+It turns water vapor into droplets.
+851,2286 android.widget.Button Source Lines
+
+2026-12-20T08:19:46.7295401+05:00
+
+tap:^Back$ OK Back
+74,210 android.widget.Button Back
+330,209 android.view.View Saved scan
+540,399 android.widget.Button Open or create Flashcards & Mind Map
+540,674 android.view.View The water cycle
+Evaporation turns liquid water into water vapor.
+Condensation turns water vapor into droplets.
+Precipitation brings water back to Earth as rain.
+Heat from the Sun drives evaporation.
+

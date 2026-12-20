@@ -1,0 +1,356 @@
+NeuroScript Gemini 0.4.1 build 4010 - Android test emulator NeuroScript4009. Gallery image only. Physical phone and camera NOT TESTED YET.
+00:10 +10: All tests passed!
+2026-12-20T08:29:10.1814384+05:00
+FFC73043865C6304087C27F2BDF5F96A272D35A09A2626DA39CB2DB72F3B6432
+apk/NeuroScript-Gemini-WiFi.apk credential scan and configuration OK
+
+Signer #1 certificate SHA-256 digest: 2df89ba7a928e031a3326d9ef59ff06e0b8c75f836df6446f8a512e251800523
+package: name='ai.neuroscript.app' versionCode='4010' versionName='0.4.1-gemini' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+Performing Streamed Install
+Success
+Starting: Intent { cmp=ai.neuroscript.app/com.example.neuro_script.MainActivity }
+Status: timeout
+LaunchState: UNKNOWN (-1)
+Activity: ai.neuroscript.app/com.example.neuro_script.MainActivity
+WaitTime: 13591
+Complete
+    versionCode=4010 minSdk=24 targetSdk=36
+    versionName=0.4.1-gemini
+  mCurrentFocus=Window{d35b62d u0 ai.neuroscript.app/com.example.neuro_script.MainActivity}
+
+2026-12-20T08:32:09.4481949+05:00
+
+tap:^Scan Note$ OK Scan Note
+tap:Choose from Gallery OK Choose from Gallery
+Pick note photos from your device gallery
+await:Photo taken|No photos OK Photo taken on Dec 20, 2026, 8:04:28 AM
+540,271 android.widget.TextView This app can only access the photos you select
+540,574 android.widget.TextView Recent
+177,825 android.widget.FrameLayout Photo taken on Dec 20, 2026, 8:04:28 AM
+539,825 android.widget.FrameLayout Photo taken on Dec 19, 2026, 10:32:59 PM
+73,416 android.widget.ImageButton Cancel
+403,417 android.widget.LinearLayout Photos
+403,416 android.widget.TextView Photos
+676,417 android.widget.LinearLayout Albums
+676,416 android.widget.TextView Albums
+1027,416 android.widget.ImageView More options
+
+2026-12-20T08:33:02.2645165+05:00
+
+tap:Photo taken on Dec 20 OK Photo taken on Dec 20, 2026, 8:04:28 AM
+tap:^Add OK Add (1)
+tap:^Review OCR$ OK Review OCR
+await:Save & Create|not detect|failed OK Save & Create Flashcards & Mind Map
+74,210 android.widget.Button Back
+412,209 android.view.View Review OCR Lines
+891,210 android.widget.Button Add line
+1017,210 android.widget.Button Check cleaned pages
+406,343 android.view.View 5 Numbered Lines Transcribed
+504,402 android.view.View Tap a line to correct it. Hold and drag to reorder.
+540,625 android.widget.Button L1
+Edit line 1: Plant biology
+137,651 android.widget.Button Edit line 1
+263,651 android.widget.Button Merge with next line
+389,651 android.widget.Button Delete line
+540,896 android.widget.Button L2
+Edit line 2: Roots take in water from the soil.
+137,921 android.widget.Button Edit line 2
+263,921 android.widget.Button Merge with next line
+389,921 android.widget.Button Delete line
+540,1166 android.widget.Button L3
+Edit line 3: Stems transport water to leaves.
+137,1191 android.widget.Button Edit line 3
+263,1191 android.widget.Button Merge with next line
+389,1191 android.widget.Button Delete line
+540,1464 android.widget.Button L4
+Edit line 4: Leaves absorb sunlight using chlorophyll.
+137,1517 android.widget.Button Edit line 4
+263,1517 android.widget.Button Merge with next line
+389,1517 android.widget.Button Delete line
+540,1790 android.widget.Button L5
+Edit line 5: Plants make sugars through photosynthesis.
+137,1842 android.widget.Button Edit line 5
+263,1842 android.widget.Button Delete line
+540,2080 android.widget.Button Review and Continue (5 lines)
+540,2080 android.widget.Button Review and Continue (5 lines)
+540,2234 android.widget.Button Save & Create Flashcards & Mind Map
+540,2234 android.widget.Button Save & Create Flashcards & Mind Map
+
+2026-12-20T08:34:57.9098829+05:00
+2026-12-20T08:41:50.0718227+05:00
+
+await:^Scan Note$|^Wait$|Could not open OK Scan Note
+249,210 android.widget.ImageView NeuroScript AI
+744,210 android.widget.Button Saved scans
+870,210 android.widget.Button Recently Deleted Sets
+996,210 android.widget.Button More options
+540,526 android.view.View 15 cards ready to review
+0 of 19 cards mastered
+340,611 android.widget.Button Choose a set to study
+540,850 android.widget.EditText 
+962,850 android.widget.Button Sort lessons (Default)
+135,1015 android.widget.Button All
+380,1015 android.widget.Button Due Today
+662,1015 android.widget.Button Caught up
+540,1180 android.view.View My Study Lessons
+540,1401 android.widget.Button Photosynthesis Fundamentals. 5 cards • 5 due today, Opens this study set
+540,1401 android.view.View Photosynthesis Fundamentals
+5 cards • 5 due today
+812,1401 android.widget.Button Concept Map
+938,1401 android.widget.Button Lesson Options
+540,1711 android.widget.Button CPU Pipeline & Memory Hierarchy. 5 cards • 5 due today, Opens this study set
+540,1711 android.view.View CPU Pipeline & Memory Hierarchy
+5 cards • 5 due today
+812,1711 android.widget.Button Concept Map
+938,1711 android.widget.Button Lesson Options
+540,2021 android.widget.Button Binary Search & Divide-and-Conquer. 5 cards • 5 due today, Opens this study set
+540,2021 android.view.View Binary Search & Divide-and-Conquer
+5 cards • 5 due today
+812,2021 android.widget.Button Concept Map
+938,2021 android.widget.Button Lesson Options
+540,2288 android.widget.Button The Water Cycle. Gemini · 4 cards • 0 due today, Opens this study set
+540,2288 android.view.View The Water Cycle
+Gemini · 4 cards • 0 due today
+812,2325 android.widget.Button Concept Map
+938,2325 android.widget.Button Lesson Options
+862,2284 android.widget.Button Scan Note
+
+2026-12-20T08:43:01.5785080+05:00
+
+tap:^Saved scans$ OK Saved scans
+check:^Saved scans$ OK Saved scans
+74,210 android.widget.Button Back
+344,209 android.view.View Saved scans
+540,377 android.widget.Button The water cycle
+Sat, Dec 19
+74,210 android.widget.Button Back
+344,209 android.view.View Saved scans
+540,377 android.widget.Button The water cycle
+Sat, Dec 19
+
+2026-12-20T08:43:48.1144111+05:00
+
+tap:^Back$ OK Back
+tap:^Scan Note$ OK Scan Note
+tap:Choose from Gallery OK Choose from Gallery
+Pick note photos from your device gallery
+await:Photo taken|No photos|^Wait$ OK Wait
+540,1135 android.widget.TextView Process system isn't responding
+540,1269 android.widget.Button Close app
+540,1395 android.widget.Button Wait
+
+2026-12-20T08:44:17.9001326+05:00
+
+tap:^Wait$ OK Wait
+await:Photo taken|No photos|^Wait$ OK Photo taken on Dec 20, 2026, 8:04:28 AM
+540,271 android.widget.TextView This app can only access the photos you select
+540,574 android.widget.TextView Recent
+177,825 android.widget.FrameLayout Photo taken on Dec 20, 2026, 8:04:28 AM
+539,825 android.widget.FrameLayout Photo taken on Dec 19, 2026, 10:32:59 PM
+73,416 android.widget.ImageButton Cancel
+403,417 android.widget.LinearLayout Photos
+403,416 android.widget.TextView Photos
+676,417 android.widget.LinearLayout Albums
+676,416 android.widget.TextView Albums
+1027,416 android.widget.ImageView More options
+
+2026-12-20T08:44:52.0669798+05:00
+
+tap:Photo taken on Dec 20 OK Photo taken on Dec 20, 2026, 8:04:28 AM
+tap:^Add OK Add (1)
+java.lang.AssertionError: Missing tap:^Review OCR$
+540,1135 android.widget.TextView System UI isn't responding
+540,1273 android.widget.Button Close app
+540,1399 android.widget.Button Wait
+
+2026-12-20T08:45:30.0446482+05:00
+
+java.lang.AssertionError: Missing tap:^Wait$
+540,1113 android.view.View NeuroScript AI
+540,1247 android.view.View Privacy-Preserving Study Platform
+for Neurodivergent Learners
+540,2021 android.view.View Initializing secure offline workspace...
+
+2026-12-20T08:46:24.5957149+05:00
+
+
+2026-12-20T08:47:06.6778110+05:00
+
+java.lang.AssertionError: Missing check:System UI isn
+249,210 android.widget.ImageView NeuroScript AI
+744,210 android.widget.Button Saved scans
+870,210 android.widget.Button Recently Deleted Sets
+996,210 android.widget.Button More options
+540,526 android.view.View 15 cards ready to review
+0 of 19 cards mastered
+340,611 android.widget.Button Choose a set to study
+540,850 android.widget.EditText 
+962,850 android.widget.Button Sort lessons (Default)
+135,1015 android.widget.Button All
+380,1015 android.widget.Button Due Today
+662,1015 android.widget.Button Caught up
+540,1180 android.view.View My Study Lessons
+540,1401 android.widget.Button Photosynthesis Fundamentals. 5 cards • 5 due today, Opens this study set
+540,1401 android.view.View Photosynthesis Fundamentals
+5 cards • 5 due today
+812,1401 android.widget.Button Concept Map
+938,1401 android.widget.Button Lesson Options
+540,1711 android.widget.Button CPU Pipeline & Memory Hierarchy. 5 cards • 5 due today, Opens this study set
+540,1711 android.view.View CPU Pipeline & Memory Hierarchy
+5 cards • 5 due today
+812,1711 android.widget.Button Concept Map
+938,1711 android.widget.Button Lesson Options
+540,2021 android.widget.Button Binary Search & Divide-and-Conquer. 5 cards • 5 due today, Opens this study set
+540,2021 android.view.View Binary Search & Divide-and-Conquer
+5 cards • 5 due today
+812,2021 android.widget.Button Concept Map
+938,2021 android.widget.Button Lesson Options
+540,2256 android.widget.Button The Water Cycle. Gemini · 4 cards • 0 due today, Opens this study set
+540,2256 android.view.View The Water Cycle
+Gemini · 4 cards • 0 due today
+812,2299 android.widget.Button Concept Map
+938,2299 android.widget.Button Lesson Options
+862,2221 android.widget.Button Scan Note
+
+2026-12-20T08:47:50.0689285+05:00
+
+tap:^Scan Note$ OK Scan Note
+tap:Choose from Gallery OK Choose from Gallery
+Pick note photos from your device gallery
+await:Photo taken on Dec 20 OK Photo taken on Dec 20, 2026, 8:04:28 AM
+tap:Photo taken on Dec 20 OK Photo taken on Dec 20, 2026, 8:04:28 AM
+tap:^Add OK Add (1)
+await:^Review OCR$ OK Review OCR
+tap:^Review OCR$ OK Review OCR
+await:Save & Create|not detect|failed|^Wait$ OK Wait
+java.lang.AssertionError: Missing check:Plant biology
+
+2026-12-20T08:50:49.1773329+05:00
+
+await:Plant biology|^Wait$ OK Wait
+540,1135 android.widget.TextView System UI isn't responding
+540,1273 android.widget.Button Close app
+540,1399 android.widget.Button Wait
+
+2026-12-20T08:52:29.7380057+05:00
+
+java.lang.AssertionError: Missing check:Plant biology
+
+2026-12-20T08:55:47.5263456+05:00
+
+System busy; waited
+System busy; waited
+System busy; waited
+System busy; waited
+System busy; waited
+System busy; waited
+System busy; waited
+java.lang.AssertionError: Missing await:Plant biology|^Scan Note$|^Review OCR$
+540,1103 android.widget.TextView Bluetooth keeps stopping
+540,1241 android.widget.Button App info
+540,1367 android.widget.Button Close app
+
+2026-12-20T08:58:23.3249931+05:00
+
+System busy; waited
+System busy; waited
+System busy; waited
+java.lang.AssertionError: Missing check:Bluetooth keeps stopping
+561,367 android.view.ViewGroup 
+561,331 android.widget.TextView Sun, Dec 20 Sun, Dec 20
+162,1623 android.widget.TextView Play Store Play Store
+414,1623 android.widget.TextView Gmail Gmail
+666,1623 android.widget.TextView Photos Photos
+918,1623 android.widget.TextView YouTube YouTube
+540,1236 android.view.View Home
+162,1970 android.widget.TextView Phone Phone
+414,1970 android.widget.TextView Messages Messages
+666,1970 android.widget.TextView Chrome Chrome
+918,1970 android.widget.TextView NeuroScript AI Predicted app: NeuroScript AI
+539,2207 android.widget.FrameLayout Search
+149,2207 android.widget.ImageView Google app
+804,2207 android.widget.ImageView Voice search
+930,2207 android.widget.ImageButton Google Lens
+
+2026-12-20T09:00:35.5259728+05:00
+
+tap:^Close app$ OK Close app
+249,210 android.widget.ImageView NeuroScript AI
+744,210 android.widget.Button Saved scans
+870,210 android.widget.Button Recently Deleted Sets
+996,210 android.widget.Button More options
+540,526 android.view.View 15 cards ready to review
+0 of 19 cards mastered
+340,611 android.widget.Button Choose a set to study
+540,850 android.widget.EditText 
+962,850 android.widget.Button Sort lessons (Default)
+135,1015 android.widget.Button All
+380,1015 android.widget.Button Due Today
+662,1015 android.widget.Button Caught up
+540,1180 android.view.View My Study Lessons
+540,1401 android.widget.Button Photosynthesis Fundamentals. 5 cards • 5 due today, Opens this study set
+540,1401 android.view.View Photosynthesis Fundamentals
+5 cards • 5 due today
+812,1401 android.widget.Button Concept Map
+938,1401 android.widget.Button Lesson Options
+540,1711 android.widget.Button CPU Pipeline & Memory Hierarchy. 5 cards • 5 due today, Opens this study set
+540,1711 android.view.View CPU Pipeline & Memory Hierarchy
+5 cards • 5 due today
+812,1711 android.widget.Button Concept Map
+938,1711 android.widget.Button Lesson Options
+540,2021 android.widget.Button Binary Search & Divide-and-Conquer. 5 cards • 5 due today, Opens this study set
+540,2021 android.view.View Binary Search & Divide-and-Conquer
+5 cards • 5 due today
+812,2021 android.widget.Button Concept Map
+938,2021 android.widget.Button Lesson Options
+540,2256 android.widget.Button The Water Cycle. Gemini · 4 cards • 0 due today, Opens this study set
+540,2256 android.view.View The Water Cycle
+Gemini · 4 cards • 0 due today
+812,2299 android.widget.Button Concept Map
+938,2299 android.widget.Button Lesson Options
+862,2221 android.widget.Button Scan Note
+
+2026-12-20T09:02:43.7321777+05:00
+2026-12-20T09:05:21.9928897+05:00
+Host Flutter synthetic transcript test, separate from Android
+00:00 +0: loading C:/Users/Zain/StudioProjects/neuro_script/test/gemini_live_journey_test.dart
+00:00 +0: Plant scan transcript through Gemini, storage and review queue
+00:05 +1: All tests passed!
+      [AUDIT] Method=POST Endpoint=/api/v1/lessons/generate ClientId=neur...l-01 Profile=ADHD Lines=5 Chars=162 Status=200 Latency=3026ms
+
+tap:^Scan Note$ OK Scan Note
+tap:Choose from Gallery OK Choose from Gallery
+Pick note photos from your device gallery
+tap:Photo taken on Dec 20 OK Photo taken on Dec 20, 2026, 8:04:28 AM
+tap:^Add OK Add (1)
+System busy; waited
+tap:^Review OCR$ OK Review OCR
+System busy; waited
+System busy; waited
+java.lang.AssertionError: Missing await:Plant biology
+561,367 android.view.ViewGroup 
+561,331 android.widget.TextView Sun, Dec 20 Sun, Dec 20
+162,1623 android.widget.TextView Play Store Play Store
+414,1623 android.widget.TextView Gmail Gmail
+666,1623 android.widget.TextView Photos Photos
+918,1623 android.widget.TextView YouTube YouTube
+540,1236 android.view.View Home
+162,1970 android.widget.TextView Phone Phone
+414,1970 android.widget.TextView Messages Messages
+666,1970 android.widget.TextView Chrome Chrome
+918,1970 android.widget.TextView NeuroScript AI Predicted app: NeuroScript AI
+539,2207 android.widget.FrameLayout Search
+149,2207 android.widget.ImageView Google app
+804,2207 android.widget.ImageView Voice search
+930,2207 android.widget.ImageButton Google Lens
+
+2026-12-20T09:07:39.8223308+05:00
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 2026-12-19 23:06:06.595
+  package: ai.neuroscript.app
+    Historical Process Exit for uid=10191
+        ApplicationExitInfo #0:
+          timestamp=2026-12-20 09:06:09.012 pid=8799 realUid=10191 packageUid=10191 definingUid=10191 user=0
+          process=ai.neuroscript.app reason=12 (DEPENDENCY DIED) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=163MB rss=217MB description=depends on provider com.google.android.gms/.chimera.container.GmsModuleProvider in dying proc com.google.android.gms (adj 0) state=empty trace=null
+        ApplicationExitInfo #1:

@@ -1,0 +1,5 @@
+Synthetic 22-line plant transcript via local HTTPS proxy, host test
+2026-12-20T04:32:05.429Z before HTTP 502 UPSTREAM_ERROR 8127ms
+2026-12-20T04:33:49.936Z after HTTP 200 cloud 5 cards 4 nodes
+      [AUDIT] Method=POST Endpoint=/api/v1/lessons/generate ClientId=synt...t-22 Profile=ADHD Lines=22 Chars=471 Status=200 Latency=10632ms
+Passed!  - Failed:     0, Passed:    16, Skipped:     1, Total:    17, Duration: 1 s - NeuroScriptProxy.Tests.dll (net10.0)

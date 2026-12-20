@@ -1,16 +1,14 @@
 // ============================================================================
-// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// NeuroScript AI: Learning Assistant for Students with Dyslexia, ADHD, and Autism
 // File: lib/features/lesson/lesson_overview_screen.dart
 //
 // Description:
-//   Lesson overview and dual-mode study launcher (WP2.4).
-//   Provides learners with a structured summary of the synthesized topic,
+//   Lesson overview and study launcher.
+//   Provides learners with a summary of the study unit,
 //   offering dual revision paths: Active Recall Flashcards and Concept Map Exploration.
 //
 // Key Concepts:
-//   - Multi-Modal Revision: Neurodivergent students benefit from engaging with
-//     material through both sequential active recall (flashcards) and spatial/relational
-//     exploration (concept maps).
+//   - Study Options: Provides flashcard review and concept-map navigation.
 //   - Provenance Visibility: Displays cited line numbers and compiler metadata
 //     (seed, mock, or cloud source) up front for academic transparency.
 // ============================================================================
@@ -23,6 +21,7 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/section_header.dart';
 import '../../data/models/lesson_model.dart';
 import '../common/where_is_this_from_sheet.dart';
+import '../common/read_aloud.dart';
 import '../providers.dart';
 
 class LessonOverviewScreen extends ConsumerWidget {
@@ -106,6 +105,7 @@ class LessonOverviewScreen extends ConsumerWidget {
                   Expanded(
                     child: Text(lesson.title, overflow: TextOverflow.ellipsis),
                   ),
+                  if (rawLines.isNotEmpty) ReadAloud(rawLines.join('\n')),
                   IconButton(
                     icon: const Icon(Icons.edit_outlined),
                     tooltip: 'Edit Flashcards',
@@ -152,7 +152,7 @@ class LessonOverviewScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Adaptive Active Recall & Concept Map Study Module',
+                          'Ask questions, practise and review at your pace.',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colorScheme.primary,
                             fontWeight: FontWeight.w600,
@@ -169,10 +169,19 @@ class LessonOverviewScreen extends ConsumerWidget {
                                 'Seed lesson (author-written)',
                                 colorScheme,
                               ),
-                            if (lesson.meta.source == 'mock')
+                            if (lesson.meta.source == 'device')
+                              _infoBadge(
+                                Icons.offline_bolt_outlined,
+                                'Created on this device',
+                                colorScheme,
+                              ),
+                            if (lesson.meta.source == 'mock' ||
+                                lesson.meta.source == 'cloud')
                               _infoBadge(
                                 Icons.info_outline,
-                                'Demo content · not verified',
+                                lesson.meta.source == 'cloud'
+                                    ? 'Gemini · Check against your notes'
+                                    : 'Demo content · not verified',
                                 colorScheme,
                               ),
                             _infoBadge(
@@ -194,6 +203,14 @@ class LessonOverviewScreen extends ConsumerWidget {
 
                 const SizedBox(height: 16),
 
+                if (lesson.flashcards.isNotEmpty) ...[
+                  AppButton(
+                    label: 'Study assistant',
+                    icon: Icons.forum_outlined,
+                    onPressed: () => context.push('/study/$lessonId'),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 // Main Action Buttons (Responsive Layout)
                 LayoutBuilder(
                   builder: (context, constraints) {

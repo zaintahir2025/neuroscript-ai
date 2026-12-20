@@ -1,15 +1,15 @@
 openapi: 3.0.3
 info:
-  title: NeuroScript AI Proxy & Validation Service
+  title: NeuroScript AI Proxy API Contract
   description: >
-    M3 ASP.NET Core proxy validating OCR note requests, applying rate limits,
-    and returning deterministic mock lesson data.
+    Contract retained from project planning. The current ASP.NET Core proxy
+    applies request limits and returns mock or Gemini lesson data, and returns
+    tutor replies when mode is tutor. Semantic grounding verification is not
+    performed here. The current runtime is described in docs/API.md.
   version: 1.0.0-m1
 servers:
-  - url: https://api.neuroscript.uet.edu.pk
-    description: Production Cloud Proxy
-  - url: http://localhost:5000
-    description: Local Development Proxy
+  - url: http://localhost:5255
+    description: Local HTTP profile from server/NeuroScriptProxy/Properties/launchSettings.json; no production server is configured.
 
 paths:
   /health:
@@ -37,21 +37,20 @@ paths:
   /api/v1/lessons/generate:
     post:
       summary: Generate a study lesson from reviewed OCR notes
-      description: Returns deterministic demonstration data matching the lesson contract. This endpoint does not call an AI provider or verify grounding.
+      description: Returns lesson data matching the lesson contract from the mock provider, or from Gemini when configured. In tutor mode it returns a tutor reply. It checks citation bounds but does not verify semantic grounding.
       parameters:
         - in: header
           name: X-Api-Key
           required: true
           schema:
             type: string
-          description: Client application build authentication key.
+          description: Server-provisioned API key for callers of the standalone proxy.
         - in: header
           name: X-Install-Id
-          required: true
+          required: false
           schema:
             type: string
-            format: uuid
-          description: Unique install hash for client-level rate limiting.
+          description: Install identifier used as the in-memory rate-limit key. Optional in the current runtime.
       requestBody:
         required: true
         content:
@@ -68,15 +67,15 @@ paths:
                 noteHash:
                   type: string
                   description: SHA-256 of the normalized note text.
-                  example: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+                  example: 36ee46c1ffe25295fa612eea57275be5c05f13fff87d58e803949599c150653c
                 lines:
                   type: array
                   items:
                     type: string
                   description: 1-based ordered OCR lines extracted from the scanned note.
                   example:
-                    - "Photosynthesis converts light energy into chemical energy."
-                    - "Chlorophyll absorbs red and blue light inside chloroplasts."
+                    - "Photosynthesis"
+                    - "Chloroplast: contains chlorophyll."
                 profile:
                   type: string
                   enum: [ADHD, Dyslexia, Autism]
@@ -90,7 +89,7 @@ paths:
                   example: 0.2.0-m2
       responses:
         '200':
-          description: Successfully generated and grounded lesson.
+          description: Lesson-shaped response from the configured provider. Grounding accuracy is NOT MEASURED YET.
           headers:
             X-RateLimit-Limit:
               schema:
@@ -116,6 +115,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '413':
+          description: Request line count or total character limit exceeded. Kestrel may reject oversized request bodies before the endpoint runs.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
         '429':
           description: Rate limit exceeded.
           headers:
@@ -128,7 +133,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '502':
-          description: The M3 mock provider failed.
+          description: The selected lesson provider failed.
           content:
             application/problem+json:
               schema:
@@ -142,8 +147,8 @@ paths:
 
   /api/v1/text/simplify:
     post:
-      summary: Simplify complex wording for Autism profile
-      description: Rewrites provided sentence in literal, unembellished terms without altering facts.
+      summary: Proposed optional plain-language rewrite
+      description: Planned contract only; this operation is not implemented in the current M1-M3 proxy. Any future version should preserve the original source and make rewritten text optional for students.
       requestBody:
         required: true
         content:

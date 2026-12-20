@@ -1,71 +1,42 @@
 # Contributing to NeuroScript AI
 
-This repository contains the source code, design assets, and architectural contracts for **NeuroScript AI**, developed as a CS-400 Final Year Project at the University of Engineering & Technology (UET) Taxila.
+NeuroScript AI is a mobile learning assistant initially scoped for university students with dyslexia, ADHD, or autism. Additional disability groups are future scope. The repository contains the Flutter app, its separate ASP.NET Core proxy scaffold, assets, contracts, and documentation.
 
-To maintain demonstration readiness, prevent architectural drift, and ensure continuous stability, all contributors must strictly follow the development guidelines detailed below.
+## Development workflow
 
----
+1. Create a focused branch for the change (for example, `feat/lesson-review`, `fix/ocr-editor`, or `docs/profile-guidance`).
+2. Keep the change within the project's mobile targets and current architecture unless the project scope is intentionally revised.
+3. Update the relevant docs when behavior, dependencies, requirements, or evidence status changes.
+4. Before proposing a change, run the applicable project checks below and report the command result for the revision you changed.
 
-## 1. Core Branching Strategy
+```sh
+dart format .
+flutter analyze
+flutter test
+dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln
+dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln
+flutter build apk --debug
+```
 
-* **Protection of `main`:** Direct pushes to the `main` branch are restricted. All contributions must arrive via feature-branch pull requests.
-* **Continuous Demoability:** The `main` branch must remain in a runnable, compilable state at all times.
-* **Branch Naming Conventions:**
-  * Feature branches: `feat/<description>`
-  * Bug fixes: `fix/<description>`
-  * Documentation and cleanup: `docs/<description>` or `chore/<description>`
+The CI workflow runs formatting, analysis, tests, an Android debug build, and documentation checks. CI results do not establish physical-device behavior or learning benefit. See [docs/TESTING.md](docs/TESTING.md).
 
----
+## Documentation and evidence
 
-## 2. Development Workflow
+- Describe implemented behavior separately from planned requirements.
+- Treat profile names as selectable interface presets, not diagnoses or complete descriptions of students.
+- Do not claim that a feature improves learning, reading comfort, focus, or sensory experience without relevant evaluation evidence.
+- Do not invent benchmark scores, test results, device checks, study participants, or dates. Mark unmeasured results `NOT MEASURED YET` and untested behavior `NOT TESTED YET`.
+- Store measured OCR/benchmark and device-verification evidence in `docs/evidence/` with dated logs before reporting results.
+- Record candidate technologies for M4+ only in [docs/TECH_STACK.md](docs/TECH_STACK.md). Do not implement future features without updating the approved project scope.
+- Keep the current database schema in `lib/data/database/tables.dart`. Treat [docs/schema.sql](docs/schema.sql) as planning-only SQL; it is not a migration or description of the current schema.
+- The Podfile and Xcode project use iOS 15.5. iOS 14 remains an unmet target.
 
-1. **Synchronize Local Environment:**
+## Code structure
 
-   ```bash
-   git checkout main
-   git pull origin main
-   ```
+- Add screens and related widgets under `lib/features/<feature>/`.
+- Put shared app models, routing, theme tokens, and reusable widgets in `lib/core/`.
+- Keep persistence and repositories in `lib/data/`, and app services in `lib/services/`.
+- Keep proxy implementation in `server/NeuroScriptProxy/` and its tests in `server/NeuroScriptProxy.Tests/`.
+- Preserve the project target of Android API 24+ and iOS 14+; non-mobile platforms are outside current scope.
 
-2. **Create a Dedicated Branch:**
-
-   ```bash
-   git checkout -b feat/your-feature-name
-   ```
-
-3. **Verify Locally Before Committing:**
-
-   ```bash
-   # Dart & Flutter verification
-   dart format --output=none --set-exit-if-changed .
-   flutter analyze --fatal-infos
-   flutter test
-
-   # Backend proxy verification
-   dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln
-   dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln
-   ```
-
-4. **Commit Message Conventions:**
-   * Format commits using conventional commit syntax:
-     * `feat:` New features or functional modules
-     * `fix:` Bug fixes or logic corrections
-     * `docs:` Documentation, contracts, or specifications
-     * `test:` Unit, widget, or integration tests
-     * `chore:` Build scripts, dependencies, or tool configurations
-
-5. **Open a Pull Request:**
-
-   ```bash
-   git push -u origin feat/your-feature-name
-   ```
-
----
-
-## 3. Honesty & Verification Rules (Zero Hallucination Policy)
-
-All contributors must adhere strictly to the project rules:
-
-1. **Never Invent Measurements:** Never fabricate benchmark scores, test numbers, device verifications, or dates.
-2. **Explicit Uncertainty:** Any unmeasured capability MUST be marked as `"NOT MEASURED YET"` or `"NOT TESTED YET"`.
-3. **No Superlatives:** Avoid unsubstantiated marketing phrases (e.g. "production-hardened", "proven", "scientifically validated"). State exact architectural facts and test outcomes instead.
-4. **Target Platforms:** Mobile only — Android (API 24+) and iOS (14+). Do NOT re-introduce web or desktop platforms.
+For setup and package versions, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) and [docs/TECH_STACK.md](docs/TECH_STACK.md).

@@ -1,0 +1,55 @@
+2026-12-14T19:37:56.8557582+05:00
+flutter build apk --release
+√ Built build\app\outputs\flutter-apk\app-release.apk (49.1MB)
+apk/NeuroScript.apk SHA256 01187CAB75D2F4D2904100B8887B3F22C5DB5DD75345F8DF608AEE12F01B5C7C
+apksigner verify --print-certs
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: 2df89ba7a928e031a3326d9ef59ff06e0b8c75f836df6446f8a512e251800523
+aapt dump badging
+package: name='ai.neuroscript.app' versionCode='4004' versionName='0.3.1' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+sdkVersion:'24'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.CAMERA'
+uses-permission: name='android.permission.READ_EXTERNAL_STORAGE'
+uses-permission: name='ai.neuroscript.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+launchable-activity: name='com.example.neuro_script.MainActivity'  label='' icon=''
+native-code: 'arm64-v8a' 'armeabi-v7a' 'x86_64'
+Android emulator only. Physical devices NOT TESTED YET.
+2026-12-14T19:44:01.6967554+05:00
+dart format .
+Formatted 64 files (0 changed) in 10.40 seconds.
+flutter analyze --no-pub
+No issues found! (ran in 98.4s)
+flutter test --no-pub --dart-define=TEST_LOCAL_PROXY=true -r expanded
+01:22 +118: All tests passed!
+2026-12-14T19:44:35.7848239+05:00
+Pixel_7
+
+OK
+
+Android API 34
+Before upgrade
+adb install -r apk/NeuroScript.apk
+package:ai.neuroscript.app versionCode:4004
+Starting: Intent { cmp=ai.neuroscript.app/com.example.neuro_script.MainActivity }
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: ai.neuroscript.app/com.example.neuro_script.MainActivity
+WaitTime: 4184
+Complete
+Performing Streamed Install
+Success
+    versionCode=4004 minSdk=24 targetSdk=36
+    versionName=0.3.1
+Starting: Intent { cmp=ai.neuroscript.app/com.example.neuro_script.MainActivity }
+Status: timeout
+LaunchState: UNKNOWN (-1)
+Activity: ai.neuroscript.app/com.example.neuro_script.MainActivity
+WaitTime: 12802
+Complete
+    topResumedActivity=ActivityRecord{60d586d u0 ai.neuroscript.app/com.example.neuro_script.MainActivity t38}
+2026-12-14T19:48:02.6298160+05:00
+Observation: This intermediate build was superseded by 4005. The first launch attempt occurred during installation. After installation, the emulator displayed Android system responsiveness alerts and the app reached onboarding. Saving the profile failed.
+Flutter log excerpt from emulator, 19:47:52.236: DatabaseEncryptionException / SqliteException(26): file is not a database. The cause of the pre-existing file failure was not established. No existing learner data was recovered.
