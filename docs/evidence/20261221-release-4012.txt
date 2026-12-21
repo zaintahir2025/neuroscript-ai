@@ -1,0 +1,49 @@
+2026-12-21T10:15:00+05:00
+Release 0.4.2+4012 (public APK) and 0.4.2-gemini (private Wi-Fi APK)
+
+Checks run after the last code edits (before final APK builds):
+- dart format .  -> exit 0
+- flutter analyze -> No issues found
+- flutter test -> 133 passed
+- dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln -> 0 warnings, 0 errors
+- dotnet test -> 22 passed, 1 skipped (GeminiTests.LiveSyntheticLesson)
+- flutter build apk --debug -> exit 0, DEBUG_BUILD=0, built build/app/outputs/flutter-apk/app-debug.apk
+- Integration test (earlier run, before the last minor edits): integration_test/app_journey_test.dart on emulator-5554 -> 1 passed
+
+Public APK: apk/NeuroScript.apk
+- Size: 84,827,254 bytes
+- SHA-256: e9a348f85e492edfc92cb853314874292013914530100e4d82e229a8f6323b26
+- package ai.neuroscript.app, versionCode 4012, versionName 0.4.2
+- ABIs: arm64-v8a, armeabi-v7a, x86_64
+- Signed with the Android debug key. Signature verified.
+- Raw Gemini keys: 0. Proxy keys: 0. LAN references: 0.
+
+Private APK (kept local only, ignored by git): apk/NeuroScript-Gemini-WiFi.apk
+- Size: 84,844,206 bytes
+- SHA-256: b4dfd588d542b1f4418950ad595e0b82df00eb5578ef7fd93ddd294c7e67a620
+- package ai.neuroscript.app, versionCode 4012, versionName 0.4.2-gemini
+- RECORD_AUDIO declared. Debug signature verified.
+- Raw Gemini keys: 0. Proxy key present in 3 lib/*/libapp.so. LAN references: 3.
+
+Manual flow on emulator (Android 14, AVD NeuroScript4009, 1080x2400, -no-window):
+Public APK:
+- Onboarding, profile select, library.
+- Lesson overview.
+- Study assistant offline practice: round complete, "I lost focus" -> 1-question round.
+- Review Now: flashcard flip, Got it, summary.
+- Concept map and source-line sheet.
+- Settings/About shows 0.4.2.
+- Delete All Data -> back to onboarding.
+- Gallery OCR flow: 5 lines extracted, edit dialog, confirm transcript, saved scan, local lesson "Plant biology" (5 cards, 5 nodes).
+- Permission-denial message shown.
+- Data kept after reinstall.
+- Fixed dark Scan screen AppBar contrast (white title/icons on dark bar).
+- Fixed Study assistant text on builds with no Gemini proxy.
+Private APK:
+- Installed over public APK. Library shows "Study assistant" button (proxy mode on).
+
+Limits (NOT TESTED YET):
+- Physical device camera, hardware keystore, real speech input, TalkBack screen reader, real Wi-Fi LAN proxy from a phone.
+- Private APK Settings "Check server connection" (online health) showed a spinner on the emulator; result was not confirmed before the test session ended.
+- AI answer accuracy and local LLM download/inference on a real device.
+- Release with a real (non-debug) signing key.

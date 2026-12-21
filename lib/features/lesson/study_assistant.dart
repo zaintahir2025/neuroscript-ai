@@ -516,7 +516,7 @@ class _StudyAssistantState extends ConsumerState<StudyAssistant> {
                         ),
                       if (!online && !offline)
                         const Text(
-                          'Offline study · Practise and check answers on this device.',
+                          'Practise and check answers on this device. Tap the download icon for on-device note search.',
                         ),
                       if (online)
                         const Text(
@@ -572,7 +572,11 @@ class _StudyAssistantState extends ConsumerState<StudyAssistant> {
                       ] else if (turns.isEmpty) ...[
                         const SizedBox(height: 16),
                         passage(
-                          offline ? 'What are you looking for in your notes?' : 'What would you like to understand? Ask in your own words or choose a starting point.',
+                          offline
+                              ? 'What are you looking for in your notes?'
+                              : online
+                              ? 'What would you like to understand? Ask in your own words or choose a starting point.'
+                              : 'Read the notes, listen, or practise below.',
                         ),
                         if (online)
                           for (final p in [

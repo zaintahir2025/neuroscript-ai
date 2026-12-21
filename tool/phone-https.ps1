@@ -41,7 +41,7 @@ if($BuildApk){
     $defines=@{PROXY_CA_PEM_BASE64=$ca64;PROXY_URL=$url;API_KEY=$settings.NEUROSCRIPT_PROXY_API_KEY}
     $defines | ConvertTo-Json | Set-Content "$dir/phone.json"
     try {
-        flutter --no-version-check build apk --release --build-name=0.4.1-gemini "--dart-define-from-file=$dir/phone.json"
+        flutter --no-version-check build apk --release --build-name=0.4.2-gemini "--dart-define-from-file=$dir/phone.json"
         if($LASTEXITCODE){throw 'Build failed'}
         Copy-Item build/app/outputs/flutter-apk/app-release.apk apk/NeuroScript-Gemini-WiFi.apk
     } finally {Remove-Item -LiteralPath "$dir/phone.json"}

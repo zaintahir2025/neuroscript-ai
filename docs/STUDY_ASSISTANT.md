@@ -1,4 +1,4 @@
-# NeuroScript study assistant • Android build 4011
+# NeuroScript study assistant • Android build 4012
 
 ## Phone setup from scratch
 

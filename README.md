@@ -6,7 +6,9 @@ Open **Study assistant** from a lesson to ask follow-up questions, see cited not
 
 ## Android phone test
 
-The private Android test build is `apk/NeuroScript-Gemini-WiFi.apk` (4011). This locally generated file is excluded from version control. It uses the debug signing key and is intended for private testing only.
+The public Android release package is `apk/NeuroScript.apk` (0.4.2, build 4012). It has no proxy credential and uses bundled or local study sets, OCR, review and on-device assistant practice. It is also attached to [GitHub Releases](https://github.com/zaintahir2025/neuroscript-ai/releases).
+
+The private Android test build is `apk/NeuroScript-Gemini-WiFi.apk` (4012). This locally generated file is excluded from version control. It uses the debug signing key and is intended for private Wi-Fi testing only. Both packages use the debug signing key and are not production store builds.
 
 Use an in-place update to preserve saved notes. Local study cards use rules. Optional Android offline passage selection has a separate model download.
 

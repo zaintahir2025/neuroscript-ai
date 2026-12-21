@@ -30,7 +30,7 @@ The following are project targets, not measured results. Current evidence and li
 | ID | Area | Target | Status |
 | --- | --- | --- | --- |
 | NFR-01 | Privacy | Keep current note processing on device; protect locally stored data using the configured encrypted database and secure-storage key. | Code and automated checks exist; platform key storage behavior is NOT TESTED YET. |
-| NFR-02 | Performance | Establish an acceptable capture-to-study-material response time after generation is implemented. | No current capture-to-generation flow; NOT MEASURED YET. |
+| NFR-02 | Performance | Establish an acceptable capture-to-study-material response time after generation is implemented. | Capture-to-generation flow exists in configured builds; response time on a physical phone is NOT MEASURED YET. |
 | NFR-03 | Offline use | Make bundled study material and local review available without a network connection. | Designed for local use; airplane-mode behavior is NOT TESTED YET. |
 | NFR-04 | Accessibility | Review contrast, text scaling, control size, screen-reader behavior, and reduced-motion settings against applicable accessibility criteria. | Selected contrast and layout checks exist; full conformance and device audits are NOT TESTED YET. |
 | NFR-05 | Proxy reliability | Return defined error responses for invalid, unauthorized, oversized, and rate-limited requests. | Proxy implementation and automated tests exist; deployed behavior is NOT TESTED YET. |

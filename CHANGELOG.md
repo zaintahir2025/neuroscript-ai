@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.4.2] - December M4/M5 (build 4012)
+
+- Added the public Android release package `apk/NeuroScript.apk` (0.4.2, build 4012) for local study, OCR, review and on-device assistant practice without a proxy credential. The private Wi-Fi APK stays excluded from version control.
+- Updated the app version label, About dialog and proxy client version to 0.4.2.
+- Fixed low-contrast title and action icons on the dark scan screen.
+- Clarified Study assistant text when the Gemini proxy is not configured.
+- Updated requirement notes for the capture-to-generation flow.
+
 ## [0.4.1] - December M4/M5 (build 4011)
 
 - Added the Study assistant with consent-based questions, hints and answer checks through the proxy.

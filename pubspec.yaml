@@ -1,7 +1,7 @@
 name: neuro_script
 description: "Mobile learning assistant for students with dyslexia, ADHD, or autism."
 publish_to: none
-version: 0.4.1+4011
+version: 0.4.2+4012
 
 environment:
   sdk: ^3.13.4

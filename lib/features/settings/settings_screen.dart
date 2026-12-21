@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/app_config.dart';
 import '../../core/theme/app_palettes.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/card_tile.dart';
@@ -131,7 +132,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'NeuroScript AI · 0.4.1',
+                'NeuroScript AI · $kAppVersion',
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
               SizedBox(height: 6),
@@ -156,7 +157,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               SizedBox(height: 4),
               Text(
-                '• Milestone 1: Planning, architecture, and app shell\n• Milestone 2: Encrypted local study, spaced review, and concept maps\n• Milestone 3: Camera/gallery capture, image preprocessing, on-device OCR, transcript review, and saved scans and an optional lesson service.',
+                '• Milestone 1: Planning, architecture, and app shell\n• Milestone 2: Encrypted local study, spaced review, and concept maps\n• Milestone 3: Camera/gallery capture, image preprocessing, on-device OCR, transcript review, and saved scans\n• Milestone 4–5: Study assistant, read-aloud, dictation, optional offline passage selection, and Gemini lessons through the proxy.',
                 style: TextStyle(fontSize: 13, height: 1.4),
               ),
             ],

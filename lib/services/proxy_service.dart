@@ -93,7 +93,7 @@ class ProxyService {
             'lines': lines,
             'noteHash': 'session',
             'profile': 'custom',
-            'clientVersion': '0.4.1',
+            'clientVersion': kAppVersion,
             'tutor': {
               'action': action,
               'message': message,
@@ -180,7 +180,7 @@ class ProxyService {
       'lines': ocrLines.map((line) => line.text).toList(),
       'profile': profileName,
       'mode': mode,
-      'clientVersion': '0.4.1',
+      'clientVersion': kAppVersion,
     };
 
     try {

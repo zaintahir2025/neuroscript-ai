@@ -11,6 +11,9 @@
 //     committed to source control.
 // ============================================================================
 
+/// App display version. Keep in sync with `pubspec.yaml`.
+const String kAppVersion = '0.4.2';
+
 /// Application configuration driven by `--dart-define`.
 class AppConfig {
   const AppConfig({
