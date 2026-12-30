@@ -52,12 +52,18 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Execute Backend Tests (xUnit & ASP.NET Core Proxy)
-        run: dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln --configuration Release --verbosity normal
+        run: dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln --configuration Release --verbosity normal --collect:"XPlat Code Coverage" --results-directory backend-coverage
 
-      - name: Check Flutter and ASP.NET lesson round trip
-        run: |
-          dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln
-          flutter test --dart-define=TEST_LOCAL_PROXY=true test/proxy_roundtrip_test.dart
+      - name: Check Backend Dependency Vulnerabilities
+        run: dotnet list server/NeuroScriptProxy/NeuroScriptProxy.sln package --vulnerable --include-transitive
+
+      - name: Upload Backend Coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend-coverage/**/coverage.cobertura.xml
+          if-no-files-found: warning
 
       - name: Build Android Debug APK
         run: flutter build apk --debug

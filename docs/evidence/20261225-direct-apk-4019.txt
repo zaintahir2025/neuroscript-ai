@@ -1,0 +1,22 @@
+Direct (independent) APK build 0.4.9-independent+4019
+File: apk/NeuroScript.apk (gitignored; contains Gemini API key)
+Size: 39936212 bytes
+SHA256: e23a794b37d788cd6c7793addc718debf0a9409b1689612f238dd58267797fc0
+Signer cert SHA-1: 1cee88191dd7baaaae15f1ec0f37c5caf492bae4
+
+What changed:
+- New lib/services/gemini_direct.dart: calls Gemini over HTTPS directly from the
+  phone (lesson and tutor prompts, schemas, checks and retries match the proxy).
+- AppConfig reads GEMINI_API_KEY and GEMINI_MODEL dart-defines; directGemini
+  enables online mode without PROXY_URL, API_KEY or the laptop proxy.
+- ProxyService routes teach, generateLesson and checkHealth to GeminiDirect
+  when a direct Gemini key is present.
+- Consent dialog, settings check message and error text mention direct Gemini.
+- tool/phone-direct.ps1 rebuilds this APK from server/.env.
+- APK strings: generativelanguage.googleapis.com and gemini-3.1-flash-lite
+  present; 192.168.1.21:51795 not present. arm64 llama libs present.
+
+Checks: dart format exit 0; flutter analyze no issues; flutter test 168 passed
+(includes 5 new tests in test/gemini_direct_test.dart); release APK build exit 0;
+live direct Gemini POST from PC returned HTTP 200 with finishReason STOP.
+NOT TESTED YET: direct call, model download and inference on the physical phone.

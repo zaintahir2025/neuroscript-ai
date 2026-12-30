@@ -1,0 +1,66 @@
+NeuroScript AI — final review before presentation, build 4023 (version 0.4.13)
+
+Scope
+- Reviewed all documentation, version strings and handover material against the
+  current code and APK build 4023.
+- No Dart, native or server code was changed in this review. No APK rebuild
+  was needed: no source file was newer than apk/NeuroScript.apk.
+
+Checks (run 2026-12-28, build 4023 worktree)
+- dart format --output=none --set-exit-if-changed lib test: 86 files, 0 changed, exit 0.
+- flutter --no-version-check analyze --no-pub: No issues found, exit 0.
+- flutter --no-version-check test --no-pub: All tests passed, 168 tests, exit 0.
+- dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln: Build succeeded,
+  0 warnings, 0 errors, exit 0.
+- dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln --no-build:
+  Passed 32, Skipped 1 (GeminiTests.LiveSyntheticLesson, needs live credentials),
+  Failed 0, exit 0.
+
+APK verified
+- apk/NeuroScript.apk: 459,674,125 bytes
+- SHA-256: d7c47fbba55cdd9a192f14ed79d6157661b4962e0808f9a4063f1c0410448420
+- apksigner verify: exit 0
+- Version 0.4.13, versionCode 4023, package ai.neuroscript.app.
+- Earlier build log: docs/evidence/20261225-chat-ui-apk-4023.txt.
+
+Documentation changes in this review
+- README.md: phone build section updated to build 4023, 459,674,125 bytes,
+  private key warning; removed stale "build 4020 / about 530 MB" and the old
+  credential-free GitHub Releases sentence; capability table updated for
+  direct Gemini and bundled models.
+- CHANGELOG.md: Unreleased notes current private build 4023.
+- docs/PRESENTATION.md: new presentation brief (demo flow, tested items, limits,
+  viva questions). Linked from README and docs/README.md.
+- docs/ARCHITECTURE.md: direct Gemini path, Qwen3 offline lessons/fallback,
+  bundled MiniLM, validator storage; removed stale "not implemented" lines.
+- docs/PRIVACY_AND_SECURITY.md: bundled Qwen3 (396,705,472 bytes) and MiniLM
+  (23,026,053 bytes) copy wording; legacy download path noted; direct Gemini
+  data flow; removed old 491 MB size and "downloads from Hugging Face" text.
+- docs/EVALUATION.md: M1–M5 wording, direct Gemini, MiniLM advisory, bundled
+  model copy, added M6 row.
+- docs/ROADMAP.md: 4C updated to bundled Qwen3 0.6B; 6C and private APK notes.
+- docs/requirements.md: FR-05, FR-06, FR-11 and NFR-07 updated to current code
+  and measured APK size.
+- docs/TECH_STACK.md: direct Gemini client, optional proxy, MiniLM size.
+- docs/TESTING.md: added newer test files, latest run totals.
+- docs/DATA_MODEL.md: groundingScore and verified fields now describe
+  validator v1 behavior.
+- docs/ACCESSIBILITY_DESIGN.md: current Atkinson Hyperlegible font and
+  line-height/letter-spacing values.
+- docs/DEVELOPMENT.md: direct build and proxy description.
+- docs/DEVICE_VERIFICATION_MATRIX.md: current milestone, rows for bundled
+  Qwen3, direct Gemini and MiniLM.
+- docs/proposal/README.md: M4–M6 status updated.
+- docs/handover/REPORT.md: current build, direct Gemini and embedded key
+  warning, bundled MiniLM wording, final review check line.
+- docs/README.md: current scope wording, links to PRESENTATION.md and
+  STUDY_ASSISTANT.md.
+
+Known stale item left as history
+- CHANGELOG.md keeps older release entries (0.4.1, 0.4.2) that describe the
+  then-public build 4012. They are historical entries and were not rewritten.
+
+NOT TESTED YET
+- On-device install/update, first-start model copy, live Gemini direct call
+  from a phone, camera OCR, offline inference speed, chat layout on a phone,
+  iOS build, physical screen-reader use, release-signed distribution.

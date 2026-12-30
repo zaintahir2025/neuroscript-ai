@@ -1,0 +1,137 @@
+2026-12-22T21:11:26.8716662+05:00
+API 34 x86_64 emulator-5564, 4352 MB configured. Synthetic data only.
+Qwen and 50 ML Kit scans via separate debug diagnostic APK using the final Qwen and OCR logic. Android test runner previously stalled. Native CPU Qwen workload used pinned GGUF with byte and SHA checks. Time includes model load, one query and deck creation. RSS is a single process snapshot. Not physical-device performance.
+The emulator ran tool/local_device_check.dart with two typeset fixtures, varied size and margin. It had no physical camera input.
+4014-emulator-verified  2026-12-22T21:06:52.5603875+05:00
+12-22 20:47:56.631  9113  9113 I flutter : Waiting for local fixture /storage/emulated/0/Android/data/ai.neuroscript.app/files/qwen-4014.gguf
+12-22 20:53:35.854  9113  9113 I flutter : Android response roots absorb water. [1]
+12-22 20:56:43.314  9113  9113 I flutter : Android Qwen 2 cards 2 topics 337706ms RSS 1008533504
+12-22 20:57:17.700  9113  9113 I flutter : MLKIT page=0 fixture=0 CER=0.0 WER=0.0
+12-22 20:57:27.864  9113  9113 I flutter : MLKIT page=1 fixture=1 CER=0.0 WER=0.0
+12-22 20:57:45.986  9113  9113 I flutter : MLKIT page=2 fixture=0 CER=0.0 WER=0.0
+12-22 20:58:04.634  9113  9113 I flutter : MLKIT page=3 fixture=1 CER=0.0 WER=0.0
+12-22 20:58:13.670  9113  9113 I flutter : MLKIT page=4 fixture=0 CER=0.0 WER=0.0
+12-22 20:58:21.970  9113  9113 I flutter : MLKIT page=5 fixture=1 CER=0.002824858757062147 WER=0.03571428571428571
+12-22 20:58:28.183  9113  9113 I flutter : MLKIT page=6 fixture=0 CER=0.0 WER=0.0
+12-22 20:58:35.242  9113  9113 I flutter : MLKIT page=7 fixture=1 CER=0.0 WER=0.0
+12-22 20:58:50.136  9113  9113 I flutter : MLKIT page=8 fixture=0 CER=0.0 WER=0.0
+12-22 20:59:11.300  9113  9113 I flutter : MLKIT page=9 fixture=1 CER=0.0 WER=0.0
+12-22 20:59:32.300  9113  9113 I flutter : MLKIT page=10 fixture=0 CER=0.0 WER=0.0
+12-22 20:59:55.217  9113  9113 I flutter : MLKIT page=11 fixture=1 CER=0.0 WER=0.0
+12-22 21:00:19.504  9113  9113 I flutter : MLKIT page=12 fixture=0 CER=0.0 WER=0.0
+12-22 21:00:39.551  9113  9113 I flutter : MLKIT page=13 fixture=1 CER=0.002824858757062147 WER=0.03571428571428571
+12-22 21:00:59.408  9113  9113 I flutter : MLKIT page=14 fixture=0 CER=0.0 WER=0.0
+12-22 21:01:18.289  9113  9113 I flutter : MLKIT page=15 fixture=1 CER=0.0 WER=0.0
+12-22 21:01:36.810  9113  9113 I flutter : MLKIT page=16 fixture=0 CER=0.0 WER=0.0
+12-22 21:01:46.835  9113  9113 I flutter : MLKIT page=17 fixture=1 CER=0.0 WER=0.0
+12-22 21:01:59.896  9113  9113 I flutter : MLKIT page=18 fixture=0 CER=0.0 WER=0.0
+12-22 21:02:11.412  9113  9113 I flutter : MLKIT page=19 fixture=1 CER=0.002824858757062147 WER=0.03571428571428571
+12-22 21:02:15.310  9113  9113 I flutter : MLKIT page=20 fixture=0 CER=0.0 WER=0.0
+12-22 21:02:17.746  9113  9113 I flutter : MLKIT page=21 fixture=1 CER=0.0 WER=0.0
+12-22 21:02:20.252  9113  9113 I flutter : MLKIT page=22 fixture=0 CER=0.0 WER=0.0
+12-22 21:02:22.683  9113  9113 I flutter : MLKIT page=23 fixture=1 CER=0.002824858757062147 WER=0.03571428571428571
+12-22 21:02:27.256  9113  9113 I flutter : MLKIT page=24 fixture=0 CER=0.0 WER=0.0
+12-22 21:02:31.535  9113  9113 I flutter : MLKIT page=25 fixture=1 CER=0.002824858757062147 WER=0.03571428571428571
+12-22 21:02:42.403  9113  9113 I flutter : MLKIT page=26 fixture=0 CER=0.0 WER=0.0
+12-22 21:02:48.964  9113  9113 I flutter : MLKIT page=27 fixture=1 CER=0.002824858757062147 WER=0.017857142857142856
+12-22 21:02:54.186  9113  9113 I flutter : MLKIT page=28 fixture=0 CER=0.0 WER=0.0
+12-22 21:02:58.472  9113  9113 I flutter : MLKIT page=29 fixture=1 CER=0.0 WER=0.0
+12-22 21:03:19.794  9113  9113 I flutter : MLKIT page=30 fixture=0 CER=0.0 WER=0.0
+12-22 21:03:50.442  9113  9113 I flutter : MLKIT page=31 fixture=1 CER=0.0 WER=0.0
+12-22 21:04:08.831  9113  9113 I flutter : MLKIT page=32 fixture=0 CER=0.0022935779816513763 WER=0.017543859649122806
+12-22 21:04:19.220  9113  9113 I flutter : MLKIT page=33 fixture=1 CER=0.0 WER=0.0
+12-22 21:04:27.435  9113  9113 I flutter : MLKIT page=34 fixture=0 CER=0.0 WER=0.0
+12-22 21:04:40.095  9113  9113 I flutter : MLKIT page=35 fixture=1 CER=0.0 WER=0.0
+12-22 21:04:45.161  9113  9113 I flutter : MLKIT page=36 fixture=0 CER=0.0 WER=0.0
+12-22 21:04:51.118  9113  9113 I flutter : MLKIT page=37 fixture=1 CER=0.005649717514124294 WER=0.017857142857142856
+12-22 21:04:58.904  9113  9113 I flutter : MLKIT page=38 fixture=0 CER=0.0 WER=0.0
+12-22 21:05:10.989  9113  9113 I flutter : MLKIT page=39 fixture=1 CER=0.002824858757062147 WER=0.03571428571428571
+12-22 21:05:19.748  9113  9113 I flutter : MLKIT page=40 fixture=0 CER=0.0022935779816513763 WER=0.017543859649122806
+12-22 21:05:29.630  9113  9113 I flutter : MLKIT page=41 fixture=1 CER=0.0 WER=0.0
+12-22 21:05:42.408  9113  9113 I flutter : MLKIT page=42 fixture=0 CER=0.0 WER=0.0
+12-22 21:05:53.266  9113  9113 I flutter : MLKIT page=43 fixture=1 CER=0.002824858757062147 WER=0.03571428571428571
+12-22 21:06:07.746  9113  9113 I flutter : MLKIT page=44 fixture=0 CER=0.0 WER=0.0
+12-22 21:06:17.989  9113  9113 I flutter : MLKIT page=45 fixture=1 CER=0.002824858757062147 WER=0.03571428571428571
+12-22 21:06:24.834  9113  9113 I flutter : MLKIT page=46 fixture=0 CER=0.0 WER=0.0
+12-22 21:06:30.980  9113  9113 I flutter : MLKIT page=47 fixture=1 CER=0.0 WER=0.0
+12-22 21:06:37.153  9113  9113 I flutter : MLKIT page=48 fixture=0 CER=0.0 WER=0.0
+12-22 21:06:41.745  9113  9113 I flutter : MLKIT page=49 fixture=1 CER=0.0 WER=0.0
+12-22 21:06:41.747  9113  9113 I flutter : MLKIT 50 complete 597628ms
+12-22 21:06:41.752  9113  9113 I flutter : STUDY_CHECK_COMPLETE
+4015-ocr-summary  2026-12-22T21:07:22.7099755+05:00
+50 synthetic pages, two repeated text fixtures. Unweighted mean per page CER 0.07132%, WER 0.71303%. Pages with nonzero CER 12.
+4015-miniresults  2026-12-22T21:08:25.1946487+05:00
+12-22 21:08:19.279 12259 12259 I flutter : MINILM same=1.0 related=0.826248499737221 unrelated=0.030203867777748188
+12-22 21:08:19.288 12259 12259 I flutter : MINILM passed
+4015-suite  2026-12-22T20:57:13.8251965+05:00
+1000 due cards adhd 50217 us
+1000 due cards dyslexia 2567 us
+1000 due cards autism 1051 us
+03:24 +161: All tests passed!
+4015-analysis2  2026-12-22T20:57:07.2657853+05:00
+Analyzing lib, test, tool, integration_test...
+No issues found!
+4015-uat-analysis  2026-12-22T20:59:58.6076942+05:00
+Analyzing usability_summary.dart, usability_summary_test.dart...
+No issues found!
+4015-uat-test  2026-12-22T21:00:39.2388491+05:00
+00:00 +0: loading C:/Users/Zain/StudioProjects/neuro_script/test/usability_summary_test.dart
+00:00 +0: Synthetic SUS fixtures cover alternating direction and missing data
+00:00 +1: All tests passed!
+4014-grounding  2026-12-22T20:45:22.2716849+05:00
+cutoff=0.6 TP=5 FP=1 TN=7 FN=3
+cutoff=0.7 TP=5 FP=1 TN=7 FN=3
+Mismatch   Plants use sunlight.   ->   Plants need light from the sun.   accepted=false
+Mismatch   Binary search needs a sorted array.   ->   The array must be sorted for binary search.   accepted=false
+Mismatch   Glaciers move slowly.   ->   Glaciers move at a slow pace.   accepted=false
+cutoff=0.75 TP=5 FP=0 TN=8 FN=3
+cutoff=0.8 TP=5 FP=0 TN=8 FN=3
+cutoff=0.9 TP=5 FP=0 TN=8 FN=3
+cutoff=1.0 TP=5 FP=0 TN=8 FN=3
+4015-health  2026-12-22T21:05:44.2711512+05:00
+HTTPS private CA and IP verified, HTTP 200 provider Gemini status Healthy
+4015-checks  2026-12-22T21:05:11.8589525+05:00
+package: name='ai.neuroscript.app' versionCode='4015' versionName='0.4.5-gemini' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+B883C2ADC71027130AAA1AC4E183AEC7A55D98B75F2258B6558BBAC5A99947DA
+105736374
+Same signing certificate as private 4014
+No raw Gemini credential, .env, ONNX or GGUF model in APK. Private endpoint and proxy token present for 3 architectures. Native model libraries included for arm64.
+4015-launch  2026-12-22T21:11:16.8438614+05:00
+Starting: Intent { cmp=ai.neuroscript.app/com.example.neuro_script.MainActivity }
+Status: timeout
+LaunchState: UNKNOWN (-1)
+Activity: ai.neuroscript.app/com.example.neuro_script.MainActivity
+WaitTime: 12571
+Complete
+    versionCode=4015 minSdk=24 targetSdk=36
+    versionName=0.4.5-gemini
+System UI isn't responding
+Close app
+Wait
+2026-12-22T21:11:07.9373270+05:00
+Emulator System UI had a not responding dialog. Chose Wait. Observed onboarding after initial Activity Manager timeout.
+ NeuroScript AI [285,556][795,674]
+ A learning assistant for students with dyslexia, ADHD, or autism. [126,695][954,832]
+ Source-Linked Active Recall [260,997][833,1065]
+ Study cards and concept maps can show the source lines stored with each item. [260,1073][967,1173]
+ Interactive Concept Maps [260,1294][781,1362]
+ Explore structural visual relationships between terms with pinch-to-zoom. [260,1370][967,1470]
+ Local and Offline First [260,1590][712,1659]
+ Your photos stay on this device. Notes are saved locally. Online lessons ask before sharing text with the server and Google Gemini. [260,1666][967,1866]
+ Get Started [74,2138][1006,2274]
+ Get Started [74,2138][1006,2274]
+ Choose Your Learning Profile [0,179][1080,240]
+ Personalize Your Experience [63,336][1017,420]
+ Choose the colors and study pacing that feel right for you. You can change them anytime in Settings; this choice is not a diagnosis. [63,441][1017,614]
+ ADHD
+Indigo and ochre colors with a five-card default review limit.
+Five-card default [63,677][1017,1102]
+ Dyslexia
+Warm background with adjusted theme typography.
+Warm-color theme [63,1102][1017,1527]
+ Autism
+Muted teal color preset.
+Muted teal theme [63,1527][1017,1895]
+ Save & Continue [63,2148][1017,2285]
+ Save & Continue [63,2148][1017,2285]
+Synthetic checks cannot establish validity for handwriting or disability outcomes. 16 designed lexical cases are a regression check only. No UAT data were entered. Physical Android and iOS, TalkBack and VoiceOver NOT TESTED YET. Energy consumption and student outcomes NOT MEASURED YET.

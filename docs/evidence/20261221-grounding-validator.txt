@@ -1,0 +1,41 @@
+2026-12-21T12:18:44+05:00
+M4B grounding validator v1 and M6 guarded startup (uncommitted working tree)
+
+Implemented:
+- lib/services/grounding_validator.dart: text normalization, OCR hyphen repair,
+  cited lines plus one neighbour as evidence window, unigram and bigram
+  containment, number / formula / capitalized-name check, starting policy:
+  accept at score >= 0.75 with matching entities, needs review at 0.50-0.75,
+  discard below 0.50 or with a missing entity.
+- Validator filters Gemini-generated lessons before save in OCR review and
+  Saved scans. Accepted cards store grounding score and verified flag; a
+  Verified badge appears on the lesson overview. Removed items appear in a
+  dialog. When no card passes, the app shows:
+  "We could not verify enough. Rescan or edit the text."
+- FlashcardModel carries optional groundingScore and verified fields.
+  AppLessonRepository saves and reads them (existing database columns).
+- lib/main.dart: runZonedGuarded, FlutterError.onError, PlatformDispatcher
+  onError and a friendly ErrorWidget builder.
+- New test/grounding_validator_test.dart (8 tests).
+
+Checks:
+- dart format -> exit 0
+- flutter analyze -> No issues found! (ran in 188.8s), exit 0
+- flutter test test/grounding_validator_test.dart -> 8 passed
+- flutter test -> 146 passed, exit 0
+
+NOT IMPLEMENTED / NOT DONE:
+- 4A: prompt files as versioned files, local cache keyed by hash+profile+prompt
+  version, latency table.
+- 4B: MiniLM semantic score (v2), one-time regenerate step, threshold
+  calibration, evaluation table, debug "Why was this removed?" panel.
+- 4C: local model flashcard generation, GenerationRouter, PendingJobs queue,
+  model benchmark, debug failure-injection menu.
+- 5A remaining UI: bundled dyslexia font, voice/language picker, continuous
+  read mode, auto-read toggle, simplify mode endpoint and toggle.
+- 5B: device/TalkBack QA, OCR dataset run, load test, 1000-card test,
+  performance table.
+- 6A/6B/6C manual work: UAT with SUS, physical Android/iOS testing, release
+  signing key, final report, poster, slides, demo video.
+- Server and .NET tests were not re-run in this step; no server code changed.
+- Release APKs were not rebuilt; they still contain v0.4.2 code.

@@ -1,0 +1,17 @@
+2026-12-24T12:45:02+05:00
+Phone proxy Gemini failures on 2026-12-24:
+- Upstream Gemini returned HTTP 503 "high demand" for some requests.
+- On HTTP 200, Gemini returned meaning-map edges to terms that were not node IDs (example: nodes "roots","leaves"; edges to "water","sunlight"). Server validation threw InvalidDataException and the API returned 502.
+
+Fix:
+- GeminiLessonGenerator drops edges whose endpoints are not node IDs. Cards and nodes still require valid source lines.
+- Gemini HTTP 503 maps to a retryable UpstreamException (RATE_LIMITED, status 503, Retry-After 20).
+- Android capacity check now accepts phones sold as 4 GB (totalMem >= 3_400_000_000) with availMem >= 1_100_000_000 and 64-bit CPU.
+- Offline test and saved-scan errors show the short reason text.
+
+Checks:
+- dotnet build: 0 warnings, 0 errors. dotnet test: Passed 32, Skipped 1, Failed 0.
+- Live proxy POST with synthetic 2-line note after restart: HTTP 200 (2 cards, 2 nodes, 0 edges). Server log shows Status=200.
+- flutter test: 163 passed. dart format: exit 0.
+- Release APK rebuilt with same private Wi-Fi config (build 4017, 0.4.7-gemini) and copied to apk/NeuroScript-Gemini-WiFi.apk. Native arm64 llama libraries present.
+- Physical phone test of the new APK and of Qwen lesson generation: NOT TESTED YET.

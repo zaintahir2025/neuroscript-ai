@@ -1,0 +1,17 @@
+2026-12-24T10:36:37.9150967+05:00
+00:00 +0: loading C:/Users/Zain/StudioProjects/neuro_script/test/device_language_model_test.dart
+00:00 +0: Local replies reject citations outside the supplied notes
+00:00 +1: Generates sourced offline cards and linked concepts
+00:00 +2: Rejects fabricated terms and missing citations
+00:00 +3: Unsupported generated question becomes a source-only gap exercise
+00:00 +4: An exact answer and hint need no native engine or network
+00:00 +5: A repeated question is replaced by its cited note
+00:00 +6: Offline chat passes history and falls back to a direct quote for unsupported wording
+00:00 +7: On failure automatic routing preserves a basic deck and explicit Qwen fails honestly
+00:00 +8: Pinned GGUF local inference without any network client
+Pinned model loaded 2038 ms, RSS 622694400 bytes
+Qwen: How do roots absorb water? / Roots absorb water from soil. [2]
+Qwen: Roots absorb water from soil. [2]
+Qwen grade water correct, sunlight retry, hint [2], map nodes 4. Total 14084 ms, RSS 1027526656 bytes
+Self-check: roots absorb water. [1]
+00:26 +9: All tests passed!

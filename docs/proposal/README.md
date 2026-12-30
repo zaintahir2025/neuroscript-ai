@@ -18,9 +18,13 @@ The proposal and milestone execution plan is available as [NeuroScript AI Milest
 
 | Milestone | Planned area | Repository status |
 | --- | --- | --- |
-| M1 | Requirements, contracts, architecture, app foundation, and seed study units | Marked complete; see [requirements](../requirements.md) and [evaluation traceability](../EVALUATION.md). |
-| M2 | Local study workflow, persistence, review, and concept maps | Marked complete; see [architecture](../ARCHITECTURE.md) and [data model](../DATA_MODEL.md). |
-| M3 | Note capture and transcript review | Integrated with local cards and optional online generation. |
-| M4–M6 | Study assistant, accessibility and evaluation | See [implemented features and remaining evaluation](../STUDY_ASSISTANT.md). Student outcomes are NOT MEASURED YET. |
+| M1 | Requirements, contracts, architecture, app foundation, and seed study units | Complete in repository; see [requirements](../requirements.md) and [evaluation traceability](../EVALUATION.md). |
+| M2 | Local study workflow, persistence, review, and concept maps | Complete in repository; see [architecture](../ARCHITECTURE.md) and [data model](../DATA_MODEL.md). |
+| M3 | Note capture and transcript review | Complete in repository: capture, OCR, transcript review, saved scans and optional online generation after consent. |
+| M4 | AI integration and validation | Partly implemented: Gemini lessons and tutor (proxy or direct from the phone), on-device grounding validator v1, bundled Qwen3 0.6B offline lessons and fallback, and advisory MiniLM note comparison exist. Validator calibration and model accuracy are NOT MEASURED YET. A retry queue is NOT IMPLEMENTED. |
+| M5 | Accessibility and QA | Partly implemented: read aloud, dictation, profiles, study styles, Simplify and self-paced practice exist. Physical-device accessibility checks and student evaluation are NOT DONE. |
+| M6 | Finalisation and documentation | Not complete: user acceptance testing, physical-device tests and a release signing key are NOT DONE. The report, manual, poster, slides and demo video are present in [handover](../handover/REPORT.md) and [STUDY_ASSISTANT.md](../STUDY_ASSISTANT.md). |
+
+Open milestone items are listed in [ROADMAP.md](../ROADMAP.md). Student outcomes are NOT MEASURED YET.
 
 Milestone status describes the repository, not results from student evaluation or physical-device testing. See [ROADMAP.md](../ROADMAP.md) and [DEVICE_VERIFICATION_MATRIX.md](../DEVICE_VERIFICATION_MATRIX.md) for remaining work and limits.

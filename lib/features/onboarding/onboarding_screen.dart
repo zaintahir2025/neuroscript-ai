@@ -1,24 +1,14 @@
 // ============================================================================
-// NeuroScript AI: Learning Assistant for Students with Dyslexia, ADHD, and Autism
+// NeuroScript AI: Chat Learning Assistant
 // File: lib/features/onboarding/onboarding_screen.dart
 //
-// Description:
-//   First-run introduction screen for the mobile learning assistant.
-//   Explains current features: selectable presentation settings, local database
-//   encryption at rest, and source-linked cards in the bundled study units.
-//
-// Key Concepts:
-//   - Responsive Viewport Constraints: Uses scroll and width constraints to
-//     accommodate varying phone sizes and text scaling.
-//   - Clear Value Proposition: Sets expectations about privacy, offline support,
-//     and profile personalization prior to learner profiling.
+// First-run introduction. Explains what the app does and what it keeps private.
 // ============================================================================
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_button.dart';
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
@@ -26,182 +16,150 @@ class OnboardingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
+    final scheme = theme.colorScheme;
+    final features = <(IconData, String, String)>[
+      (
+        Icons.chat_bubble_outline,
+        'A chat that helps you study',
+        'Ask in your own words. Your chat history saves by itself on this device.',
+      ),
+      (
+        Icons.picture_as_pdf_outlined,
+        'Send your notes as a PDF or photo',
+        'Add a PDF file or a photo of your notes. The app reads the text on your phone.',
+      ),
+      (
+        Icons.lightbulb_outline,
+        'Clear breakdowns, not just maps',
+        'Get the big picture, key ideas, small steps, word help, mind maps, flashcards and a quiz.',
+      ),
+      (
+        Icons.record_voice_over_outlined,
+        'Made for easy reading',
+        'Big buttons, clear text and read-aloud. Choose the look that feels right for you.',
+      ),
+    ];
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight - 48,
-                    maxWidth: 640,
-                  ),
-                  child: IntrinsicHeight(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 24,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: AppTheme.headerGradient(colorScheme),
-                            borderRadius: BorderRadius.circular(26),
-                            boxShadow: [
-                              BoxShadow(
-                                color: colorScheme.primary.withValues(
-                                  alpha: 0.25,
-                                ),
-                                blurRadius: 24,
-                                offset: const Offset(0, 10),
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 40,
+                  maxWidth: 620,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: AppTheme.headerGradient(scheme),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Column(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: Image.asset(
+                              'assets/branding/app_icon_512.png',
+                              width: 76,
+                              height: 76,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => const Icon(
+                                Icons.psychology,
+                                size: 48,
+                                color: Colors.white,
                               ),
-                            ],
+                            ),
                           ),
-                          child: Column(
-                            children: [
-                              Container(
-                                width: 88,
-                                height: 88,
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(24),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.12,
-                                      ),
-                                      blurRadius: 14,
-                                      offset: const Offset(0, 5),
+                          const SizedBox(height: 12),
+                          Text(
+                            'NeuroScript AI',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineLarge?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'A study chat for students with different learning needs.',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: Colors.white.withValues(alpha: 0.94),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    for (final (icon, title, desc) in features)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: scheme.primary.withValues(
+                                      alpha: 0.12,
                                     ),
-                                  ],
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(19),
-                                  child: Image.asset(
-                                    'assets/branding/app_icon_512.png',
-                                    width: 76,
-                                    height: 76,
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (_, _, _) => Icon(
-                                      Icons.psychology,
-                                      size: 44,
-                                      color: colorScheme.primary,
-                                    ),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    icon,
+                                    size: 22,
+                                    color: scheme.primary,
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'NeuroScript AI',
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.headlineLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        title,
+                                        style: theme.textTheme.titleMedium,
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        desc,
+                                        style: theme.textTheme.bodyMedium,
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'A learning assistant for students with dyslexia, ADHD, or autism.',
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.92),
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 24),
-                        _featureRow(
-                          icon: Icons.verified_user_outlined,
-                          title: 'Source-Linked Active Recall',
-                          desc: 'Study cards and concept maps can show the source lines stored with each item.',
-                          colorScheme: colorScheme,
-                          theme: theme,
-                        ),
-                        const SizedBox(height: 16),
-                        _featureRow(
-                          icon: Icons.account_tree_outlined,
-                          title: 'Interactive Concept Maps',
-                          desc: 'Explore structural visual relationships between terms with pinch-to-zoom.',
-                          colorScheme: colorScheme,
-                          theme: theme,
-                        ),
-                        const SizedBox(height: 16),
-                        _featureRow(
-                          icon: Icons.lock_outline,
-                          title: 'Local and Offline First',
-                          desc: 'Your photos stay on this device. Notes are saved locally. Online lessons ask before sharing text with the server and Google Gemini.',
-                          colorScheme: colorScheme,
-                          theme: theme,
-                        ),
-                        const Spacer(),
-                        const SizedBox(height: 24),
-                        AppButton(
-                          label: 'Get Started',
-                          icon: Icons.arrow_forward,
-                          onPressed: () => context.go('/profile_select'),
-                        ),
-                      ],
+                      ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'The profile choices are optional study preferences, not diagnoses. You can combine any reading and accessibility settings with any profile.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall,
                     ),
-                  ),
+                    const SizedBox(height: 14),
+                    FilledButton.icon(
+                      onPressed: () => context.go('/profile_select'),
+                      icon: const Icon(Icons.arrow_forward),
+                      label: const Text('Get started'),
+                    ),
+                  ],
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _featureRow({
-    required IconData icon,
-    required String title,
-    required String desc,
-    required ColorScheme colorScheme,
-    required ThemeData theme,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colorScheme.outline.withValues(alpha: 0.45)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: colorScheme.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: 22, color: colorScheme.primary),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(desc, style: theme.textTheme.bodySmall),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

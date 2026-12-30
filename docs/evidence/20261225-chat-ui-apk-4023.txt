@@ -1,0 +1,33 @@
+NeuroScript AI — chat-style UI, build 4023 (version 0.4.13-independent)
+
+Changes
+- New lib/core/widgets/chat_bubble.dart: TutorAvatar, ChatBubble (tutor left with
+  avatar, student right in a tinted bubble), ChatLaunchBar (chat-style prompt bar).
+- lib/features/lesson/study_assistant.dart: tutor header with avatar and status
+  (On device · Qwen3 / Online · Gemini), greeting bubble, quick prompt buttons,
+  question and answer in tutor bubbles, reply shown as user bubble + tutor bubble,
+  composer with rounded top and shadow.
+- lib/features/library/library_screen.dart: tutor avatar in the today's plan card;
+  "Ask your study assistant anything…" chat bar replaces the Study assistant chip
+  (shown when online AI is configured and lessons exist).
+- lib/features/lesson/lesson_overview_screen.dart: Study assistant button replaced
+  by the chat-style launch bar.
+- Version 0.4.13 / 4023 in pubspec.yaml, lib/core/app_config.dart,
+  tool/phone-direct.ps1, README.md, docs/STUDY_ASSISTANT.md, CHANGELOG.md.
+
+Checks
+- dart format lib test: exit 0.
+- flutter --no-version-check analyze --no-pub: No issues found (exit 0).
+- flutter --no-version-check test --no-pub: 168 tests passed, exit 0.
+- Release build: tool/phone-direct.ps1 exit 0, app-release.apk 438.4MB.
+
+APK
+- apk/NeuroScript.apk: 459,674,125 bytes
+- SHA-256: d7c47fbba55cdd9a192f14ed79d6157661b4962e0808f9a4063f1c0410448420
+- package ai.neuroscript.app, versionCode 4023, versionName 0.4.13-independent
+- Contains assets/models/qwen3-0.6b-instruct-q4_k_m.gguf (396,705,472 bytes) and
+  assets/models/minilm-v2.onnx (23,026,053 bytes).
+
+NOT TESTED YET
+- On-device install/update, visual appearance on a phone, chat bubble layout at
+  large text size on a device, assistant reply flow on device.

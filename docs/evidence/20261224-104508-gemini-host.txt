@@ -1,0 +1,8 @@
+2026-12-24T10:45:08.5959607+05:00
+ask answer [2] Roots mitti se pani leti hain.
+ask answer [2] Pauday mitti se pani roots ke zariye lete hain.
+hint answer [2] Line 2 par ghaur karein. Sawaal ka aham lafz dhoond kar apne alfaaz mein koshish karein.
+grade correct [2] Roots mitti se pani leti hain. Yeh bilkul sahi jawab hai.
+grade retry [2] Line 2 par ghaur karein. Sawaal ka aham lafz dhoond kar apne alfaaz mein koshish karein.
+ask unsupported [] Is sawal ka jawab notes mein mojood nahi hai kyunke notes sirf plant biology ke bare mein hain.
+00:29 +1: All tests passed!

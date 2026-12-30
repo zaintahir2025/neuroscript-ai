@@ -1,18 +1,8 @@
 // ============================================================================
-// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// NeuroScript AI: Chat Learning Assistant
 // File: lib/features/settings/settings_screen.dart
 //
-// Description:
-//   Learner accessibility preferences, privacy governance, and app settings.
-//   Enables profile switching, typography scaling (1.0x - 2.0x) with live preview,
-//   sensory reduced-motion toggle, high-contrast toggle, academic project metadata,
-//   and atomic zero-retention database wipe.
-//
-// Key Concepts:
-//   - Dynamic Accessibility Overrides: Updates `accessibilityPreferencesProvider`
-//     (text scale up to 2.0x, reduced motion, high contrast) in real time.
-//   - Cryptographic Zero-Retention Wipe: Deletes all encrypted database rows
-//     and purges the 256-bit key through FlutterSecureStorage.
+// Profile preset, reading comfort settings, privacy details and data reset.
 // ============================================================================
 
 import 'package:flutter/material.dart';
@@ -20,10 +10,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/app_config.dart';
-import '../../core/theme/app_palettes.dart';
-import '../../core/widgets/app_button.dart';
-import '../../core/widgets/card_tile.dart';
+import '../../core/models/profile_type.dart';
+import '../../core/models/reply_language.dart';
 import '../../core/widgets/section_header.dart';
+import '../common/study_nav.dart';
 import '../providers.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -34,269 +24,209 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  bool _checking = false;
-  String? _connectionStatus;
-
-  Future<void> _checkServer() async {
-    setState(() => _checking = true);
-    String status;
-    try {
-      final service = await ref.read(proxyServiceProvider.future);
-      final health = await service.checkHealth();
-      status = health['status'] == 'Healthy' && health['provider'] == 'Gemini'
-          ? 'Server reachable. Gemini is configured. No notes were sent.'
-          : 'Server reachable. Gemini is unavailable.';
-    } on Exception {
-      status = 'Server unreachable. Check Wi-Fi and start the laptop server.';
-    }
-    if (mounted) {
-      setState(() {
-        _checking = false;
-        _connectionStatus = status;
-      });
-    }
-  }
-
-  void _showPrivacyDetailsDialog() {
-    showDialog<void>(
+  Future<void> _confirmDeleteAll() async {
+    final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.shield_outlined, color: Colors.green),
-            SizedBox(width: 10),
-            Flexible(child: Text('Privacy & Cryptography')),
-          ],
-        ),
-        content: const SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Local storage and network use',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              SizedBox(height: 6),
-              Text(
-                'Your photos stay on this device. Notes are saved locally. Online lessons ask before sharing text with the server and Google Gemini.',
-                style: TextStyle(fontSize: 13),
-              ),
-              SizedBox(height: 12),
-              Text(
-                'AES-256 SQLCipher Encryption at Rest',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              SizedBox(height: 6),
-              Text(
-                'The database uses SQLite3MultipleCiphers in SQLCipher-compatible mode. Its 256-bit key is stored through FlutterSecureStorage. Automated tests check encrypted-file behavior and wrong-key failure; hardware backing on a physical device is NOT TESTED YET.',
-                style: TextStyle(fontSize: 13),
-              ),
-              SizedBox(height: 12),
-              Text(
-                'Deterministic Document Hashing',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              SizedBox(height: 6),
-              Text(
-                'Each note transcript is hashed with SHA-256 after normalization to enforce on-device deduplication without cloud roundtrips.',
-                style: TextStyle(fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showAboutDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.info_outline),
-            SizedBox(width: 10),
-            Flexible(child: Text('About NeuroScript AI')),
-          ],
-        ),
-        content: const SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'NeuroScript AI · $kAppVersion',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              SizedBox(height: 6),
-              Text(
-                'A learning assistant for students with dyslexia, ADHD, or autism.',
-                style: TextStyle(fontSize: 13),
-              ),
-              SizedBox(height: 12),
-              Text(
-                'Academic Project Details',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              SizedBox(height: 4),
-              Text(
-                '• Department of Computer Science, UET Taxila\n• CS-400 Final Year Project (2026–2027)\n• Supervisor: Mr. Awais Mehmood\n• Authors: Zain Tahir (23-CS-115) & Ujala Sahar (23-CS-135)',
-                style: TextStyle(fontSize: 13, height: 1.4),
-              ),
-              SizedBox(height: 12),
-              Text(
-                'Milestone Status',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              SizedBox(height: 4),
-              Text(
-                '• Milestone 1: Planning, architecture, and app shell\n• Milestone 2: Encrypted local study, spaced review, and concept maps\n• Milestone 3: Camera/gallery capture, image preprocessing, on-device OCR, transcript review, and saved scans\n• Milestone 4–5: Study assistant, read-aloud, dictation, optional offline passage selection, and Gemini lessons through the proxy.',
-                style: TextStyle(fontSize: 13, height: 1.4),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _confirmDeleteAllData() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete All Local Data?'),
+        scrollable: true,
+        title: const Text('Delete all local data?'),
         content: const Text(
-          'This will permanently wipe your encrypted database, all custom lessons, and spaced repetition history.',
+          'This deletes every saved chat and your preferences on this device. You cannot undo this.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep my data'),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(
-              'Delete All',
-              style: TextStyle(color: Colors.white),
-            ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete all'),
           ),
         ],
       ),
     );
-
-    if (confirmed == true && mounted) {
-      final db = ref.read(appDatabaseProvider);
-      try {
-        await db.clearAllData();
-      } on Exception {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Could not finish clearing data. Please retry.'),
-            ),
-          );
-        }
-      } finally {
-        if (mounted) {
-          ref.invalidate(appDatabaseProvider);
-          ref.invalidate(accessibilityPreferencesProvider);
-          ref.invalidate(activeProfileProvider);
-          ref.invalidate(allLessonsProvider);
-          ref.invalidate(deletedLessonsProvider);
-          ref.invalidate(schedulerMetricsProvider);
-          context.go('/splash');
-        }
+    if (ok != true || !mounted) return;
+    try {
+      await ref.read(appDatabaseProvider).clearAllData();
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not clear all data. Please try again.'),
+          ),
+        );
       }
+      return;
     }
+    ref.invalidate(appDatabaseProvider);
+    ref.invalidate(accessibilityPreferencesProvider);
+    ref.invalidate(activeProfileProvider);
+    ref.invalidate(chatSessionsProvider);
+    if (mounted) context.go('/splash');
+  }
+
+  void _showPrivacy() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('Privacy'),
+        content: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Chat history and preferences are stored only on this device '
+              'in an encrypted local database.',
+            ),
+            SizedBox(height: 10),
+            Text(
+              'Photos and PDFs are read on this device. Raw photo files are '
+              'not stored in the chat. Only the text you attach is saved with '
+              'the message.',
+            ),
+            SizedBox(height: 10),
+            Text(
+              'When you send a message, its text and attached text go to the '
+              'configured AI service (Gemini directly, or your own server). '
+              'Do not send private details.',
+            ),
+            SizedBox(height: 10),
+            Text('Account sign-in and cloud sync are not available yet.'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAbout() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('About NeuroScript AI'),
+        content: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Version $kAppVersion',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            SizedBox(height: 8),
+            Text(
+              'An inclusive study chat for students with different learning needs at school, college, university and other learning settings. '
+              'It helps students break down their notes for daily learning and exam preparation.',
+            ),
+            SizedBox(height: 10),
+            Text(
+              'The profile presets are study preferences, not diagnoses. '
+              'The app does not diagnose or treat any condition. Learning benefit '
+              'has not been measured yet.',
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final online = ref.watch(appConfigProvider).demoEnabled;
-    if (_checking) ref.watch(proxyServiceProvider);
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final currentProfile =
-        ref.watch(activeProfileProvider).value ?? ProfileType.dyslexia;
+    final scheme = theme.colorScheme;
+    final profile =
+        ref.watch(activeProfileProvider).value ?? ProfileType.general;
     final a11y = ref.watch(accessibilityPreferencesProvider);
-    final a11yNotifier = ref.read(accessibilityPreferencesProvider.notifier);
+    final notifier = ref.read(accessibilityPreferencesProvider.notifier);
+    final config = ref.watch(appConfigProvider);
+    final aiLabel = config.directGemini
+        ? 'Gemini (direct from this phone). If Gemini fails or reaches its limit, the on-device model answers.'
+        : config.proxyEnabled
+        ? 'Your server proxy. If it fails, the on-device model answers.'
+        : 'On-device model, then rule-based coach';
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 880),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text('Settings'),
-              ),
-            ),
-          ),
-        ),
-      ),
+      appBar: AppBar(title: const Text('Settings')),
+      bottomNavigationBar: const StudyNavBar(index: 1),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 880),
+            constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
               children: [
-                // Active Profile Selection
-                const SectionHeader(title: 'Learner Accessibility Profile'),
+                const SectionHeader(title: 'Your profile'),
                 Card(
                   child: RadioGroup<ProfileType>(
-                    groupValue: currentProfile,
-                    onChanged: (newProfile) async {
-                      if (newProfile != null) {
-                        await ref
-                            .read(profileRepositoryProvider)
-                            .saveProfile(newProfile);
-                        ref.invalidate(activeProfileProvider);
-                      }
+                    groupValue: profile,
+                    onChanged: (value) async {
+                      if (value == null) return;
+                      await ref
+                          .read(profileRepositoryProvider)
+                          .saveProfile(value);
+                      ref.invalidate(activeProfileProvider);
                     },
                     child: Column(
-                      children: ProfileType.values.map((p) {
-                        return RadioListTile<ProfileType>(
-                          value: p,
-                          title: Text(
-                            p.displayName,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                      children: [
+                        for (final p in ProfileType.values)
+                          RadioListTile<ProfileType>(
+                            value: p,
+                            title: Text(
+                              p.displayName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(p.description),
                           ),
-                          subtitle: Text(
-                            p.description,
-                            style: theme.textTheme.bodySmall,
-                          ),
-                          activeColor: colorScheme.primary,
-                        );
-                      }).toList(),
+                      ],
                     ),
                   ),
                 ),
-
-                const SizedBox(height: 16),
-
-                // Accessibility Fine-Tuning
-                const SectionHeader(title: 'Accessibility Fine-Tuning'),
+                const SizedBox(height: 14),
+                const SectionHeader(title: 'Reply language'),
+                Card(
+                  child: RadioGroup<ReplyLanguage>(
+                    groupValue: a11y.replyLanguage,
+                    onChanged: (value) async {
+                      if (value == null) return;
+                      notifier.setReplyLanguage(value);
+                      await notifier.persist();
+                    },
+                    child: Column(
+                      children: [
+                        for (final language in ReplyLanguage.values)
+                          RadioListTile<ReplyLanguage>(
+                            value: language,
+                            title: Text(
+                              language.label,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(language.description),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const SectionHeader(title: 'Reading comfort'),
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -304,184 +234,199 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'Typography Scaling',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                              'Text size',
+                              style: theme.textTheme.titleSmall,
                             ),
                             Text(
                               '${(a11y.textScale * 100).toInt()}%',
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
-                                color: colorScheme.primary,
+                                color: scheme.primary,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
                         Slider(
                           value: a11y.textScale,
                           min: 1.0,
                           max: 2.0,
                           divisions: 10,
                           label: '${(a11y.textScale * 100).toInt()}%',
-                          onChangeEnd: (_) => a11yNotifier.persist(),
-                          onChanged: (val) {
-                            a11yNotifier.setTextScale(val);
-                          },
+                          onChangeEnd: (_) => notifier.persist(),
+                          onChanged: notifier.setTextScale,
                         ),
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: colorScheme.surfaceContainerHighest
-                                .withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(8),
+                            color: scheme.surfaceContainerHighest.withValues(
+                              alpha: 0.5,
+                            ),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            'Aa  Sample text at ${(a11y.textScale * 100).toInt()}% size.',
+                            'Sample text at ${(a11y.textScale * 100).toInt()}% size. Change line and letter spacing to match your reading comfort.',
                             style: theme.textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w500,
+                              height: a11y.lineHeight,
+                              letterSpacing: a11y.letterSpacing,
                             ),
                           ),
                         ),
-                        const Divider(height: 24),
+                        const SizedBox(height: 14),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Line spacing',
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            Text(
+                              a11y.lineHeight.toStringAsFixed(2),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: scheme.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Slider(
+                          value: a11y.lineHeight,
+                          min: 1.3,
+                          max: 2.0,
+                          divisions: 14,
+                          label: a11y.lineHeight.toStringAsFixed(2),
+                          onChangeEnd: (_) => notifier.persist(),
+                          onChanged: notifier.setLineHeight,
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Letter spacing',
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            Text(
+                              a11y.letterSpacing.toStringAsFixed(1),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: scheme.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Slider(
+                          value: a11y.letterSpacing,
+                          min: 0,
+                          max: 2,
+                          divisions: 10,
+                          label: a11y.letterSpacing.toStringAsFixed(1),
+                          onChangeEnd: (_) => notifier.persist(),
+                          onChanged: notifier.setLetterSpacing,
+                        ),
+                        const Divider(height: 22),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text(
-                            'Reduced Motion',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
+                          title: const Text('Reading ruler'),
                           subtitle: const Text(
-                            'Disables 3D card flips and bouncy animation transitions.',
-                            style: TextStyle(fontSize: 12),
+                            'Show a movable band on chat replies to help keep your place.',
                           ),
-                          value: a11y.reducedMotion,
+                          value: a11y.readingRuler,
                           onChanged: (val) async {
-                            a11yNotifier.setReducedMotion(val);
-                            await a11yNotifier.persist();
+                            notifier.setReadingRuler(val);
+                            await notifier.persist();
                           },
                         ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text(
-                            'High Contrast Outlines',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
+                          title: const Text('Focus mode'),
                           subtitle: const Text(
-                            'Increases contrast borders around all cards and buttons.',
-                            style: TextStyle(fontSize: 12),
+                            'Hide extra prompt buttons during study.',
+                          ),
+                          value: a11y.focusMode,
+                          onChanged: (val) async {
+                            notifier.setFocusMode(val);
+                            await notifier.persist();
+                          },
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Reduce motion'),
+                          subtitle: const Text('Turn off extra animations.'),
+                          value: a11y.reducedMotion,
+                          onChanged: (val) async {
+                            notifier.setReducedMotion(val);
+                            await notifier.persist();
+                          },
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Stronger outlines'),
+                          subtitle: const Text(
+                            'Draw darker borders around cards and buttons.',
                           ),
                           value: a11y.highContrast,
                           onChanged: (val) async {
-                            a11yNotifier.setHighContrast(val);
-                            await a11yNotifier.persist();
+                            notifier.setHighContrast(val);
+                            await notifier.persist();
                           },
                         ),
                       ],
                     ),
                   ),
                 ),
-
-                const SizedBox(height: 16),
-
-                // Privacy & Database Encryption Info
-                const SectionHeader(title: 'Security & Privacy'),
+                const SizedBox(height: 14),
+                const SectionHeader(title: 'Account and sync'),
                 Card(
                   child: ListTile(
-                    title: Text(
-                      online ? 'Online lessons' : 'On-device lessons',
+                    leading: Icon(Icons.cloud_outlined, color: scheme.primary),
+                    title: const Text('Sign in and sync — coming later'),
+                    subtitle: const Text(
+                      'Right now your chats stay on this device only. '
+                      'Account sign-in and cloud backup are planned for a future update.',
                     ),
-                    subtitle: Text(
-                      online
-                          ? (_connectionStatus ??
-                                'Check your lesson server without sending notes.')
-                          : 'Flashcards and maps use local rules. No server is required.',
-                    ),
-                    trailing: online
-                        ? IconButton(
-                            tooltip: 'Check server connection',
-                            onPressed: _checking ? null : _checkServer,
-                            icon: _checking
-                                ? const CircularProgressIndicator()
-                                : const Icon(Icons.sync),
-                          )
-                        : const Icon(Icons.offline_bolt_outlined),
                   ),
                 ),
+                const SizedBox(height: 14),
+                const SectionHeader(title: 'AI and privacy'),
                 Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: Colors.green.withValues(alpha: 0.12),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.lock_outline,
-                            color: Colors.green,
-                          ),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: Icon(
+                          Icons.auto_awesome_outlined,
+                          color: scheme.primary,
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Encrypted Local Database',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Scans are saved locally. Online generation requires your consent.',
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
+                        title: const Text('Answer source'),
+                        subtitle: Text(aiLabel),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: Icon(
+                          Icons.lock_outline,
+                          color: scheme.primary,
                         ),
-                        TextButton(
-                          onPressed: _showPrivacyDetailsDialog,
-                          child: const Text('Details'),
+                        title: const Text('How your data is handled'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: _showPrivacy,
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: Icon(
+                          Icons.info_outline,
+                          color: scheme.primary,
                         ),
-                      ],
-                    ),
+                        title: const Text('About NeuroScript AI'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: _showAbout,
+                      ),
+                    ],
                   ),
                 ),
-
-                const SizedBox(height: 16),
-
-                // Project & About
-                const SectionHeader(title: 'Application Information'),
-                CardTile(
-                  title: 'About NeuroScript AI',
-                  subtitle: 'Academic project details, team credits, and architecture documentation.',
-                  leading: const Icon(Icons.info_outline),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: _showAboutDialog,
-                ),
-
-                const SizedBox(height: 10),
-
-                // Study Analytics Shortcut
-                CardTile(
-                  title: 'Learning Analytics & Leitner Boxes',
-                  subtitle: 'Inspect review streaks, 5-box card distribution, and mastery metrics.',
-                  leading: const Icon(Icons.bar_chart_outlined),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () => context.push('/progress'),
-                ),
-
-                const SizedBox(height: 24),
-
-                // Clear Data Danger Zone
-                AppButton(
-                  label: 'Delete All Data & Reset',
-                  icon: Icons.delete_forever,
-                  isSecondary: true,
-                  onPressed: _confirmDeleteAllData,
+                const SizedBox(height: 20),
+                OutlinedButton.icon(
+                  onPressed: _confirmDeleteAll,
+                  icon: const Icon(Icons.delete_forever),
+                  label: const Text('Delete all local data'),
                 ),
               ],
             ),

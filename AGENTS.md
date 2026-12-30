@@ -2,7 +2,7 @@
 
 Guidelines and rules for AI assistants, agents, and contributors working in `neuroscript-ai`.
 
-**Project purpose:** NeuroScript AI is a mobile learning assistant initially focused on students with dyslexia, ADHD, or autism. Additional disability groups are future scope. The app's profile presets are not diagnoses, and user benefit is not established without evaluation evidence.
+**Project purpose:** NeuroScript AI is an inclusive mobile learning assistant for students with different learning needs in school, college, university and other learning environments. Initial focus areas are ADHD, autism and dyslexia. Profiles are optional study preferences, not diagnoses. A general learner profile is available; users can combine any accessibility preference with any profile. Learning benefit is not established without evaluation evidence.
 
 ---
 
@@ -24,8 +24,8 @@ Guidelines and rules for AI assistants, agents, and contributors working in `neu
 - **Database:** Drift (`2.35.4`) on SQLite with `sqlite3mc` (SQLite3MultipleCiphers `3.9.1`) in SQLCipher-compatible mode (`PRAGMA cipher = 'sqlcipher'`). Master key in `FlutterSecureStorage` (`11.2.0`). Must fail closed on cipher inactive.
 - **OCR:** Google ML Kit Text Recognition (`google_mlkit_text_recognition 1.0.3`) is the sole OCR engine. No Tesseract.js, web bridges, or vision Gemini OCR in client code.
 - **Image Preprocessing:** Pure Dart (`image 4.13.1`) executed in a background isolate (grayscale, contrast adjustment, smoothing, tilt estimation; binarization OFF by default). CLAHE is not implemented in the current pipeline.
-- **Backend:** ASP.NET Core (.NET 10 LTS) in `server/NeuroScriptProxy/`. The current provider is a deterministic mock. If a Gemini provider is added in future scope, it must be called through the proxy, use a configurable model name, and read its API key from the server environment (`GEMINI_API_KEY`).
-- **Roadmap Items:** Record M4+ future items (e.g., `llamadart`, `all-MiniLM-L6-v2 on ONNX/TFLite`, `flutter_tts`) only in `docs/TECH_STACK.md`. Do not implement M4+ features prematurely.
+- **Backend:** ASP.NET Core (.NET 10 LTS) in `server/NeuroScriptProxy/`. Default provider is deterministic mock; `LESSON_PROVIDER=gemini` enables Gemini through the proxy with a configurable model name and server-side `GEMINI_API_KEY`. The proxy is optional; the public APK has no online credentials and uses on-device Qwen/rule-based coach.
+- **Current runtime:** includes `llamadart`/Qwen download-on-demand fallback, Google ML Kit OCR, read-aloud and dictation. The current chat-first worktree does not include seed lessons, camera-screen capture, Leitner scheduler or MiniLM/ONNX. Record future items only in `docs/TECH_STACK.md` and do not implement them prematurely.
 
 ---
 

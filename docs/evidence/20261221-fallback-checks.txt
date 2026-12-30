@@ -1,0 +1,29 @@
+2026-12-21T10:53:37+05:00
+Gemini to offline model fallback checks (unreleased working tree after v0.4.2)
+
+Host checks:
+- dart format on changed Dart files -> exit 0
+- flutter analyze -> No issues found! (ran in 20.1s), exit 0
+- flutter test test/study_assistant_test.dart -> 14 passed, exit 0
+- flutter test -> 138 passed, exit 0
+- flutter build apk --debug -> exit 0, built build/app/outputs/flutter-apk/app-debug.apk
+
+New host tests in test/study_assistant_test.dart:
+- Gemini failure falls back to the installed on-device model.
+- Gemini failure shows the offline message when no model is installed.
+- Practice grading does not fall back to the on-device model.
+- Offline model source is pinned over HTTPS.
+- Model download redirects must stay on HTTPS.
+
+Model source check (host curl, no model bytes downloaded):
+- Hugging Face API for Qwen/Qwen2.5-0.5B-Instruct-GGUF reports main revision sha 9217f5db79a29953eb74d5343926648285ec7e67.
+- HEAD on the pinned URL:
+  /resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf
+  returns 302 to https://us.aws.cdn.hf.co/... (HTTPS), X-Linked-Size: 491400032,
+  X-Linked-ETag: "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db".
+- The size and SHA-256 match the constants in lib/services/pocket_tutor.dart.
+
+NOT TESTED YET:
+- Full 491 MB model download on a physical Android phone, pause/resume, and storage behavior.
+- On-device model inference and the automatic fallback on a physical Android phone.
+- The published apk/NeuroScript.apk and GitHub release v0.4.2 were built before these changes and do not include this fallback.

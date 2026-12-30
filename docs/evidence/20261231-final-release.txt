@@ -1,0 +1,56 @@
+NeuroScript AI 0.6.0 final verification evidence
+Date: 2026-12-31 (local run, Windows host)
+Workspace: C:\Users\Zain\StudioProjects\neuro_script
+
+CLEANUP
+- Removed unused native MiniLM/ONNX path: NoteSimilarity.kt, minilm-vocab.txt, assets/models/minilm-v2.onnx, ONNX Runtime Android dependency, meaning/installModel/testMetrics method channels.
+- Removed unused dev dependency mocktail (flutter pub get: Changed 1 dependency).
+- Removed obsolete dev/debug scripts (ocr_report.dart, usability_summary.dart, phone-direct.ps1, phone-firewall.ps1, phone-https.ps1).
+- Version: pubspec 0.6.0+6000, kAppVersion 0.6.0. Application ID unchanged: ai.neuroscript.app.
+
+FLUTTER
+- flutter pub get: changed 1 dependency (mocktail removed).
+- dart format .: Formatted 38 files (1 changed: lib/services/local_llm.dart).
+- flutter analyze: No issues found! (ran in 97.4s)
+- flutter test --coverage: 00:38 +34: All tests passed!
+- Dart coverage (coverage/lcov.info): 896 / 4194 lines (21.4%).
+
+BACKEND
+- dotnet restore: all projects up-to-date.
+- dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln --configuration Release: 0 Warning(s), 0 Error(s).
+- dotnet test ... --configuration Release --collect:"XPlat Code Coverage":
+  Passed! - Failed: 0, Passed: 89, Skipped: 1 (LiveSyntheticLesson), Total: 90, Duration 2 s.
+- Coverage (build/final-coverage/.../coverage.cobertura.xml): line-rate 0.8767, branch-rate 0.7108.
+- dotnet list ... package --vulnerable --include-transitive: no vulnerable packages given current sources.
+
+RELEASE APK
+- Build command: flutter clean && flutter pub get && flutter build apk --release (universal, no --dart-define secrets).
+- Result: build/app/outputs/flutter-apk/app-release.apk built (Gradle assembleRelease succeeded, exit 0).
+- Copied to: C:\Users\Zain\StudioProjects\neuro_script\apk\NeuroScript.apk
+- Size: 64,088,892 bytes
+- SHA-256: 1c7dd61ad6c3ce0963c0e3d51d7b5260504789c4b3be1c339941b684eb7786b7
+- package: ai.neuroscript.app, versionName 0.6.0, versionCode 6000
+- minSdkVersion 26, targetSdkVersion 36, compileSdk 37
+- ABIs: arm64-v8a, armeabi-v7a, x86_64 (universal APK, not split-per-ABI)
+- Native libs in APK: 18 arm64-v8a, 5 armeabi-v7a, 12 x86_64
+- Permissions: INTERNET, ACCESS_NETWORK_STATE, CAMERA, RECORD_AUDIO, DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+- Signer: C=US, O=Android, CN=Android Debug; certificate SHA-256 2df89ba7a928e031a3326d9ef59ff06e0b8c75f836df6446f8a512e251800523
+  (same debug certificate as the previously tracked APK; no production release keystore is configured).
+- apksigner verify: Verifies; APK Signature Scheme v2 true.
+- Secret scan: no AIza..., ghp_, github_pat_ or private key patterns in extracted APK; no .env/keystore/gguf/onnx entries.
+
+EMULATOR TESTS (emulator-5554, x86_64 Android emulator)
+- Network disabled before test (svc wifi disable; svc data disable).
+- Fresh install: adb install -r apk/NeuroScript.apk -> Success.
+- Launch: app displayed onboarding ("NeuroScript AI", "A study chat for students with different learning needs.").
+- Onboarding -> Choose your style: General learner selected by default; Save and continue -> main screen "General learner", "On-device coach is ready." (no online AI configured).
+- Offline chat: New chat -> typed "Explain cell parts" -> reply shown with label "NeuroScript AI · On-device coach" ("Offline study mode" guidance). Screenshot: docs/images/02-offline-chat.png
+- Settings screen opened; General learner, reply language options visible. Screenshot: docs/images/03-settings.png
+- In-place update: uninstalled, installed tracked 0.4.2 APK (versionCode 4012), then adb install -r 0.6.0 APK -> Success; package now versionCode 6000/versionName 0.6.0; launch succeeded; 0 FATAL EXCEPTION lines in recent logcat.
+- Screenshots captured from running build: docs/images/01-onboarding.png, 02-offline-chat.png, 03-settings.png
+- Limits: emulator ran slowly and showed a system "Process system isn't responding" dialog once at first launch (dismissed with Wait); this is an emulator system issue, not an app crash. Qwen download/inference, physical device, camera OCR, TTS/STT, keystore and airplane-mode on real hardware were NOT TESTED in this run.
+
+SECURITY / REPOSITORY
+- No secrets found in current source tree (grep patterns) or APK extraction.
+- No key patterns found in current git history searches for AIza length tokens; no keystore/.env tracked.
+- No release keystore environment variables (NEUROSCRIPT_RELEASE_STORE etc.) are set.

@@ -1,0 +1,22 @@
+Single APK build 0.4.8-gemini+4018
+File: apk/NeuroScript.apk (gitignored; contains private proxy key + CA)
+Size: 39927960 bytes
+SHA256: 1d4d55e0d56d6269c6ffba14aac725c0455613621bf7b9a5019e36db5b5a4384
+
+Cause of 25 Dec phone error: laptop proxy at 192.168.1.21:51795 was not running
+(restarted, PID 16704, /health returns Healthy provider Gemini).
+Live POST /api/v1/lessons/generate with 2 synthetic lines: HTTP 200.
+
+Changes:
+- capacity channel adds "online" (Wi-Fi or mobile data active network).
+- Model download requires online + 650 MB free storage only; no Wi-Fi/metered,
+  memory, battery or thermal gate for download. Wi-Fi or mobile data allowed.
+- Inference memory gate: totalMem >= 3.4 GB, availMem >= 900 MB (was 1.1 GB).
+- Study assistant falls back to installed Qwen when Gemini fails; new error text
+  and "Open offline AI" button when the model is not installed.
+- Android manifest already has INTERNET and ACCESS_NETWORK_STATE; targetSdk 36
+  keeps local network access through INTERNET. No ACCESS_LOCAL_NETWORK needed.
+
+Checks: dart format exit 0; flutter analyze no issues; flutter test 163 passed;
+release APK build exit 0.
+NOT TESTED YET: install, model download and inference on physical phone.

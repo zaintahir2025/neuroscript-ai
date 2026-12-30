@@ -1,0 +1,19 @@
+Backend verification 2026-12-30T20:05:33Z
+=== dotnet build/test ===
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:02.93]     NeuroScriptProxy.Tests.GeminiTests.LiveSyntheticLesson [SKIP]
+  Skipped NeuroScriptProxy.Tests.GeminiTests.LiveSyntheticLesson [1 ms]
+
+Passed!  - Failed:     0, Passed:    83, Skipped:     1, Total:    84, Duration: 3 s - NeuroScriptProxy.Tests.dll (net10.0)
+
+Attachments:
+  C:\Users\Zain\StudioProjects\neuro_script\build\coverage-final\d3c45d46-b497-43e8-8f80-d8171ae94c97\coverage.cobertura.xml
+=== vulnerability scan ===
+   C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+The given project `NeuroScriptProxy` has no vulnerable packages given the current sources.
+The given project `NeuroScriptProxy.Tests` has no vulnerable packages given the current sources.
+=== flutter pub get/test ===
+pubget=0
+00:02 +28: C:/Users/Zain/StudioProjects/neuro_script/test/chat_repository_test.dart: sessions are listed newest updated first
+00:02 +29: All tests passed!

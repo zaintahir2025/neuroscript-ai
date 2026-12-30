@@ -34,6 +34,22 @@ paths:
                     type: string
                     example: Mock Generator (M3 Baseline)
 
+  /health/live:
+    get:
+      summary: Liveness probe
+      description: Returns the same shape as /health.
+      responses:
+        '200':
+          description: Service is alive.
+
+  /health/ready:
+    get:
+      summary: Readiness probe
+      description: Returns the same shape as /health. Readiness is static because invalid provider configuration fails startup.
+      responses:
+        '200':
+          description: Service is ready.
+
   /api/v1/lessons/generate:
     post:
       summary: Generate a study lesson from reviewed OCR notes
@@ -139,7 +155,117 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '503':
-          description: Proxy API key is not configured on the server.
+          description: Proxy API key is not configured on the server, or tutor was requested with the mock provider.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '504':
+          description: Upstream AI deadline expired.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+
+  /api/v1/chat:
+    post:
+      summary: Study-coach chat
+      description: Returns a mock rule-based breakdown or a Gemini study-coach reply. Applies the same auth, per-install, per-network and body-size rules as lesson generation.
+      parameters:
+        - in: header
+          name: X-Api-Key
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: X-Install-Id
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messages]
+              properties:
+                messages:
+                  type: array
+                  minItems: 1
+                  maxItems: 40
+                  items:
+                    type: object
+                    required: [role, content]
+                    properties:
+                      role:
+                        type: string
+                        enum: [user, assistant]
+                      content:
+                        type: string
+                        maxLength: 16000
+                profile:
+                  type: string
+                language:
+                  type: string
+                  enum: [English, Roman Urdu, Urdu]
+                clientVersion:
+                  type: string
+      responses:
+        '200':
+          description: Chat reply.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reply, provider]
+                properties:
+                  reply:
+                    type: string
+                  provider:
+                    type: string
+        '400':
+          description: Invalid payload or content blocked.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Missing or invalid API key.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '413':
+          description: Request body exceeds 256 KB.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Rate limit exceeded.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '502':
+          description: Upstream provider failed or returned invalid data.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Proxy key not configured.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '504':
+          description: Upstream deadline expired.
           content:
             application/problem+json:
               schema:
@@ -198,4 +324,4 @@ components:
           type: string
         errorCode:
           type: string
-          enum: [RATE_LIMITED, INVALID_INPUT, UNAUTHORIZED, PROXY_NOT_CONFIGURED, UPSTREAM_ERROR, TIMEOUT, CONTENT_BLOCKED]
+          enum: [RATE_LIMITED, INVALID_INPUT, UNAUTHORIZED, PROXY_NOT_CONFIGURED, UPSTREAM_ERROR, UPSTREAM_TIMEOUT, CONTENT_BLOCKED, PAYLOAD_TOO_LARGE, LINE_LIMIT_EXCEEDED, CHAR_LIMIT_EXCEEDED, TUTOR_UNAVAILABLE, INTERNAL_ERROR]

@@ -1,0 +1,20 @@
+Bundled offline AI APK build 0.4.10-independent+4020
+File: apk/NeuroScript.apk (gitignored; contains Gemini API key and Qwen model)
+Size: 531335127 bytes (506.7 MiB)
+SHA256: d47b96e45563bfb2b4ea56bde74c5646346164246af912d6c83587031b43fa98
+
+Changes:
+- Qwen2.5 0.5B Instruct Q4_K_M (491,400,032 bytes) bundled as APK asset
+  assets/models/qwen2.5-0.5b-instruct-q4_k_m.gguf (stored, not compressed;
+  SHA256 inside APK matches 74a4da8c...d7a9db). Asset is gitignored.
+- On app start (and before model use) the app copies the bundled file into
+  private storage with a 1 MB streaming buffer through the neuroscript/device
+  channel method "installModel". No download or account is needed.
+- Offline study dialog no longer offers download or delete. It shows the
+  model state and Test offline AI. Settings shows "installed with the app".
+- tool/phone-direct.ps1 copies build/qwen.gguf to assets/models when missing.
+
+Checks: dart format exit 0; flutter analyze no issues; flutter test 168 passed;
+release APK build exit 0. APK has versionCode 4020 / 0.4.10-independent,
+direct Gemini strings present, no laptop proxy address, arm64 llama libs present.
+NOT TESTED YET: install, first-start copy, offline inference on physical phone.

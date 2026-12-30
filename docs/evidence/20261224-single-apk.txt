@@ -1,0 +1,6 @@
+Single APK build 0.4.7-gemini+4017
+File: apk/NeuroScript.apk (gitignored; contains private proxy key + CA)
+Size: 39928904 bytes
+SHA256: 0ed05abf3517b1c3086967cbfdb53999a133f2464de627ed388aa3b61ac76da1
+Includes: arm64 llama libs, Gemini proxy config (PC 192.168.1.21:51795), RAM gate 3.4 GB, invalid-edge filter, retry on 503
+NOT TESTED YET on physical phone.

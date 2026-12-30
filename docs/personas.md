@@ -1,6 +1,6 @@
 # Illustrative Learner Profiles
 
-NeuroScript AI is a learning assistant for university students with dyslexia, ADHD, or autism. The initial project scope focuses on these three groups; additional disabilities may be considered in future scope. These profiles describe hypothetical design situations, not real participants, research findings, diagnostic descriptions, or evidence-based personas. The project has not collected user research data for these profiles.
+NeuroScript AI is an inclusive learning assistant for students with diverse learning needs in school, college, university and other educational settings, initially focusing on ADHD, autism and dyslexia. A general learner profile is available. These hypothetical design notes are not real participants, research findings, diagnostic descriptions or evidence-based personas; no user research data was collected for them.
 
 Individual preferences vary. The profile names identify optional interface presets in the current app, not a complete account of a student's abilities or needs.
 

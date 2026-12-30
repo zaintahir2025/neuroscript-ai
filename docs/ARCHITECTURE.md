@@ -1,95 +1,68 @@
 # System Architecture
 
-This document describes the current Android/iOS app and ASP.NET Core proxy. The app includes local study, capture and OCR, a Study assistant with chat, read-aloud, dictation and self-paced practice, and optional Android offline passage selection. Semantic grounding verification and model-generated offline lessons are not implemented.
+Date: 2026-12-31. This document describes the current implemented worktree.
 
-## Runtime boundaries
+## Overview
 
-The Flutter app performs local study, capture, image preprocessing, OCR, transcript review, transcript storage, read-aloud and dictation. The ASP.NET Core proxy can be run and tested separately. It defaults to a deterministic mock provider; when `LESSON_PROVIDER=gemini` is set with server-side credentials, it calls Gemini for lesson generation and tutor replies. The app calls the proxy only after explicit consent in configured builds. The optional Android offline mode runs a local Qwen2.5 0.5B model through `llamadart` to select one supporting passage line.
+NeuroScript AI is a Flutter mobile app (Android/iOS) with an ASP.NET Core .NET 10 backend proxy. The app is chat-first: the learner types notes or attaches a PDF/photo, chooses a study action, and gets a reply saved in an encrypted local database. The backend is stateless and never stores chat history.
 
-## Mobile application layers
+## Flutter app layers
 
-```mermaid
-flowchart TB
-  Screens[Flutter screens in lib/features] --> Providers[Riverpod providers in features/providers.dart]
-  Providers --> Repos[Repository interfaces and Drift implementations]
-  Repos --> DB[Drift AppDatabase]
-  DB --> SQLite[sqlite3mc encrypted SQLite]
-  DB --> SecureStorage[FlutterSecureStorage key]
-  Screens --> Capture[Camera and image_picker]
-  Capture --> Prep[ImagePreprocessor in compute isolate]
-  Prep --> OCR[OcrService and Google ML Kit]
-  OCR --> Review[Editable numbered transcript]
-  Review --> Notes[AppNoteRepository]
-  Notes --> DB
-  DB --> Seeds[Bundled M2 study units]
-  DB --> Scheduler[LeitnerScheduler]
-  DB --> Maps[ConceptMapModel and ConceptMapScreen]
-  Reader[Saved scans] -. consent .-> ProxyClient[ProxyService] --> Proxy[ASP.NET Core M3 proxy]
-  Proxy --> Mock[MockLessonGenerator]
-```
+- `lib/main.dart`: initializes storage, applies the active profile theme, clamps text scaling (1.0–2.0) through `MediaQuery.textScaler`, and starts `MaterialApp.router`.
+- `lib/core/routing/app_router.dart`: GoRouter routes with first-run onboarding guard.
+- `lib/features/providers.dart`: Riverpod providers for database, config, profile, chat, and `AccessibilityPreferences`. Preferences persist as JSON in the profile row (`scale`, `lineHeight`, `spacing`, `motion`, `contrast`, `ruler`, `focus`, `language`) with backward-compatible defaults.
+- `lib/core/models/profile_type.dart`: profiles General, ADHD, Dyslexia, Autism. Unknown/legacy defaults map to General. Profiles only choose a starting palette and answer style; they are not diagnoses.
+- `lib/core/theme/`: palette and theme builders per profile plus high-contrast variants.
+- `lib/features/onboarding/`: consent, onboarding and profile selection (default General).
+- `lib/features/chat/`: session list and chat screen. Chat passes line height/letter spacing into `StudyMessageBody`, shows an optional reading ruler overlay, and hides extra prompt buttons/cards when focus mode is on.
+- `lib/features/settings/`: profile picker, text size/line spacing/letter spacing sliders, reading ruler/focus mode/reduced motion/high contrast switches, reply language, privacy/about.
+- `lib/core/widgets/study_message.dart`: parses simple markdown-style headings/sections and renders reply text with learner spacing.
+- `lib/data/database/`: Drift schema version 3 with encrypted local DB (`sqlite3mc` SQLCipher-compatible mode, key in `FlutterSecureStorage`, fail-closed check). Tables include user profiles, chat sessions and chat messages; older legacy tables may still exist in schema history.
+- `lib/services/ai_chat_service.dart`: routing chain (Gemini direct or proxy → local Qwen for English → rule-based coach) with bounded timeouts and source labels.
+- `lib/services/offline_study_coach.dart`: deterministic note-based coach for local fallback and Roman Urdu/Urdu.
+- `lib/services/local_llm.dart` / `model_downloader.dart`: Qwen3 0.6B GGUF downloaded on first local use from pinned HTTPS URL, size and SHA-256 checked, single job, free-memory gate, run via `llamadart`.
 
-### Presentation and state
+## Reply routing
 
-`lib/main.dart` initializes Flutter, provides the Drift database through Riverpod, and builds `MaterialApp.router`. `lib/core/routing/app_router.dart` defines GoRouter paths and redirects first-time users through onboarding and profile selection. `lib/features/providers.dart` supplies repositories, the database, configuration, active profile, library data, metrics, and accessibility state. Screens watch providers and call repository methods; there is no separate controller directory in this implementation.
+1. If online AI is configured, try Gemini direct (`GEMINI_API_KEY`) or the proxy (`PROXY_URL`, `API_KEY`) with bounded timeout and quota/error handling.
+2. On failure, missing config, offline mode or quota exhaustion, for English replies try on-device Qwen if memory/storage allow.
+3. If Qwen is unavailable, times out, or language is Roman Urdu/Urdu, use `OfflineStudyCoach`.
+4. Replies carry the actual source label. Only if no path can answer is an accessible error shown.
 
-### Persistence
+The small Qwen model is not assumed to do every Gemini task; deterministic processing covers language and low-memory cases.
 
-`lib/data/database/tables.dart` defines five tables: `UserProfiles`, `SourceNotes`, `Lessons`, `Flashcards`, and `ReviewProgress`. Drift generates the typed database implementation in `database.g.dart`. The database schema is at version 2; its v1-to-v2 migration adds the lesson `isDeleted` flag. Foreign keys cascade from source note to lessons, lesson to cards, and card to review state.
+## Backend (ASP.NET Core .NET 10)
 
-On Android and iOS, `connection_native.dart` obtains a 32-byte key from `FlutterSecureStorage`, selects sqlite3mc's SQLCipher-compatible mode, sets the key, and checks that sqlite3mc is active. Failure to configure or verify encryption throws an error rather than silently opening a plain database. In-memory SQLite is used by tests.
+`server/NeuroScriptProxy/` is a modular monolith:
 
-`SourceNotes` stores the reviewed transcript and its normalized SHA-256 document hash. A matching hash prevents saving duplicate transcripts. Bundled JSON study units are imported idempotently at startup; those seed lessons provide existing flashcards and concept maps for the M2 study experience.
+- `Program.cs`: configuration, middleware, rate limiter, correlation ID, JSON options, explicit request-size checks, security headers, mapping of endpoints.
+- `Endpoints/ChatEndpoints.cs`: `POST /api/v1/chat` validation and delegation.
+- `Endpoints/LessonEndpoints.cs`: `POST /api/v1/lessons/generate`.
+- `Endpoints/HealthEndpoints.cs`: `/health`, `/health/live`, `/health/ready`.
+- `Security/ProxyGuard.cs`: API key check, install-ID/network rate-limit partitioning.
+- `Http/ProblemResults.cs`: RFC 7807 errors.
+- `Services/ChatService.cs`: Gemini chat with profile style instructions (no disability label in prompt), bounded retries, error mapping, timeouts.
+- `Services/GeminiLessonGenerator.cs`: structured lesson generation, schema validation, citation range checks, and `SourceSupport` lexical check.
+- `Services/SourceSupport.cs`: conservative guard requiring at least one shared content word between generated node/card text and its cited source lines. Not semantic grounding, not a confidence score.
+- `Services/MockLessonGenerator.cs` and stubs: offline deterministic test mode.
 
-### Capture and OCR flow
+The server stores nothing. Audit logs contain metadata only. Multi-instance rate limiting needs a shared store and is NOT TESTED.
 
-```mermaid
-sequenceDiagram
-  actor Learner
-  participant UI as CaptureScreen
-  participant Prep as ImagePreprocessor
-  participant OCR as OcrService / ML Kit
-  participant Review as OcrReviewScreen
-  participant Hash as DocumentHash
-  participant Repo as AppNoteRepository
-  participant DB as Encrypted Drift database
+## OCR and notes
 
-  Learner->>UI: Capture or select up to five images
-  UI->>Prep: Send image bytes to compute isolate
-  Prep-->>UI: Return processed image bytes
-  UI->>OCR: Recognize text on-device
-  OCR-->>Review: Return ordered lines with 1-based numbers
-  Learner->>Review: Edit, merge, reorder, add, or delete lines
-  Learner->>Review: Confirm transcript
-  Review->>Hash: Normalize text and compute SHA-256
-  Review->>Repo: Check hash, save only if new
-  Repo->>DB: Store confirmed transcript and hash
-```
+PDF text and image text are extracted on-device (ML Kit OCR with pure Dart preprocessing in an isolate). The learner reviews/edits the transcript before it is attached to a chat message. No cloud OCR is used. OCR accuracy is NOT MEASURED YET.
 
-If preprocessing fails for a page, the capture flow can pass the original image to OCR. If OCR detects no lines on the processed page, `OcrService` retries that page's original bytes. The line editor lets the learner check OCR output before saving. Confirmation stores the transcript; it does not generate a lesson or create flashcards. Current study sets come from bundled seed JSON files or study data already in the database.
+## Accessibility architecture
 
-### Study flow
+Preferences are global and combinable with any profile. Reading ruler and focus mode are implemented on the chat screen. Reading ruler follows pointer position as a horizontal band; focus mode hides optional prompt affordances. Read-aloud uses device TTS with passage highlighting. Preferences are stored locally and never sent to the AI provider.
 
-`SeedImporter` loads the three files in `assets/seed/` once per unique source hash. The Library lists study units. A lesson can be opened as a preview, edited, reviewed as flashcards, shown as a concept map, or opened in the Study assistant. The `LeitnerScheduler` moves a correct card up one of five boxes and schedules the matching interval (1, 3, 7, 14, or 30 days); an incorrect answer resets it to box 1 for one day. The review route applies the daily queue limit: five cards for the ADHD profile and ten by default for the other profiles. The Study assistant keeps conversation in memory only; read-aloud uses device speech and dictation uses the device speech service after consent.
+## Database and privacy
 
-The lesson JSON model includes source-line references. The UI can display those references beside seeded study material. Grounding-score and verification columns are legacy database compatibility fields; M1–M3 does not calculate them.
+Chat history, attachments text and preferences remain in encrypted local SQLite. No accounts, ads or analytics. When online AI is configured, the latest message, short history and attached text are sent to that provider; the profile category name is not sent. The backend API key protects the proxy but is not user authentication.
 
-## Proxy service
+## Known limits
 
-`server/NeuroScriptProxy/Program.cs` exposes `GET /health` and `POST /api/v1/lessons/generate`. The generation endpoint checks the server API key, applies per-install rate limiting, limits request size and line count, validates required input, and delegates to `MockLessonGenerator` or `GeminiLessonGenerator`. Each response follows the lesson contract or, for `mode: tutor`, the tutor reply shape. The server logs request metadata and does not persist notes or cards. Saved scans and OCR review can invoke `ProxyService` after confirmation and consent. The client checks the response and saves the lesson, cards and review rows transactionally.
-
-## Main folders
-
-- `lib/core/`: app configuration, profile type, navigation, theme, and reusable widgets.
-- `lib/data/`: serializable models, Drift schema/connection, and repository interfaces/implementations.
-- `lib/features/`: screens organized by user task (onboarding, library, capture, OCR review, lessons, review, concept map, progress, and settings).
-- `lib/services/`: OCR, image processing, seed import, document deduplication support, proxy client, install ID, and Leitner scheduling.
-- `assets/branding/`: app logo and icon artwork.
-- `assets/seed/`: three lesson-contract JSON files loaded for offline study.
-- `server/NeuroScriptProxy/`: M3 ASP.NET Core API and mock provider.
-- `server/NeuroScriptProxy.Tests/`: proxy endpoint and rate-limiter tests.
-- `test/`: Dart unit, widget, schema, persistence, and journey tests.
-- `integration_test/`: Flutter integration journey entry point.
-- `android/` and `ios/`: native app wrappers and platform resources.
-- `docs/`: setup instructions, requirements, contracts, architecture decisions, evaluation material, and guides.
-
-See the [documentation index](README.md) for related engineering documents and [DATA_MODEL.md](DATA_MODEL.md) for table details.
+- Physical-device verification of download flow, reading ruler, focus mode, keystore: NOT TESTED YET.
+- iOS build: NOT TESTED (Windows host).
+- Live Gemini/production deployment: NOT TESTED.
+- Accessibility certification and learning outcomes: NOT MEASURED.

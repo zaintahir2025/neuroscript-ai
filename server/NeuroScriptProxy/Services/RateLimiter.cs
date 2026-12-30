@@ -13,6 +13,7 @@
 // ============================================================================
 
 using System.Collections.Concurrent;
+using Microsoft.Extensions.Configuration;
 
 namespace NeuroScriptProxy.Services;
 
@@ -94,4 +95,26 @@ public class RateLimiter
 
     public int Limit => _limitPerMinute;
     public TimeSpan WindowDuration => _windowDuration;
+}
+
+/// <summary>
+/// Per-network sliding-window limit. It limits requests by client address so
+/// rotating the X-Install-Id header cannot bypass the per-install quota.
+/// </summary>
+public sealed class GlobalRateLimiter
+{
+    private readonly RateLimiter _limiter;
+
+    public GlobalRateLimiter(IConfiguration configuration)
+    {
+        var limit = int.TryParse(configuration["GLOBAL_RATE_LIMIT"], out var value) && value > 0
+            ? value
+            : 120;
+        _limiter = new RateLimiter(limitPerMinute: limit);
+    }
+
+    public (bool isAllowed, int remaining, int retryAfterSeconds) CheckLimit(string clientKey) =>
+        _limiter.CheckLimit(clientKey);
+
+    public int Limit => _limiter.Limit;
 }

@@ -1,0 +1,19 @@
+2026-12-24T10:36:12.9374981+05:00
+00:00 +0: loading C:/Users/Zain/StudioProjects/neuro_script/test/device_language_model_test.dart
+00:00 +0: Local replies reject citations outside the supplied notes
+00:00 +1: Generates sourced offline cards and linked concepts
+00:00 +2: Rejects fabricated terms and missing citations
+00:00 +3: Unsupported generated question becomes a source-only gap exercise
+00:00 +4: An exact answer and hint need no native engine or network
+00:00 +5: A repeated question is replaced by its cited note
+00:00 +6: Offline chat passes history and falls back to a direct quote for unsupported wording
+00:00 +7: On failure automatic routing preserves a basic deck and explicit Qwen fails honestly
+00:00 +8: Pinned GGUF local inference without any network client
+00:08 +8 -1: Pinned GGUF local inference without any network client [E]
+  LlamaException: Failed to load model from C:\Users\Zain\StudioProjects\neuro_script\build\qwen.gguf (Failed to load model (size=491400032 bytes, diagnostics={moduleDir=C:\src\flutter\bin\cache\artifacts\engine\windows-x64, loadedModules=[], registeredBackends=[], devices=[], registryApisUnavailable=false}), startupDiagnostics=[Backend module `cpu` not loaded from any candidate: file missing (ggml-cpu.dll); not found (package:llamadart/cpu, package:llamadart/ggml_cpu, package:llamadart/ggml-cpu).])
+  package:llamadart/src/core/engine/engine.dart 765:7  LlamaEngine._loadModel
+  
+00:09 +8 -1: Some tests failed.
+
+Failing tests:
+  C:/Users/Zain/StudioProjects/neuro_script/test/device_language_model_test.dart: Pinned GGUF local inference without any network client

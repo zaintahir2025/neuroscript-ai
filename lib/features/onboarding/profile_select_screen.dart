@@ -1,20 +1,9 @@
 // ============================================================================
-// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// NeuroScript AI: Chat Learning Assistant
 // File: lib/features/onboarding/profile_select_screen.dart
 //
-// Description:
-//   Interactive learner profiling interface (WP2.4).
-//   Presents three structured cards for ADHD, Dyslexia, and Autism profiles,
-//   allowing learners to select their preferred learning experience and
-//   instantly preview the corresponding visual theme.
-//
-// Key Concepts:
-//   - Zero-Friction Profile Selection: Learners tap one clear card with a single-sentence
-//     explanation; selection is immediately saved to the encrypted UserProfiles table.
-//   - Non-Clinical Framing: Profiles are framed strictly as accessibility aids and
-//     study modalities rather than clinical medical diagnoses.
-//   - Immediate Palette Demonstration: Tapping a profile immediately updates the
-//     local state and reflects the color palette and typography choices.
+// Lets the student pick how the app should look and how answers should be
+// written. The choice can be changed in Settings. It is not a diagnosis.
 // ============================================================================
 
 import 'package:flutter/material.dart';
@@ -22,7 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_palettes.dart';
-import '../../core/widgets/app_button.dart';
 import '../providers.dart';
 
 class ProfileSelectScreen extends ConsumerStatefulWidget {
@@ -34,300 +22,191 @@ class ProfileSelectScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileSelectScreenState extends ConsumerState<ProfileSelectScreen> {
-  ProfileType _selected = ProfileType.dyslexia;
-  bool _isLoading = false;
+  ProfileType _selected = ProfileType.general;
+  bool _saving = false;
 
-  Future<void> _handleContinue() async {
-    setState(() => _isLoading = true);
+  IconData _icon(ProfileType type) => switch (type) {
+    ProfileType.general => Icons.school_outlined,
+    ProfileType.adhd => Icons.timer_outlined,
+    ProfileType.dyslexia => Icons.auto_stories_outlined,
+    ProfileType.autism => Icons.spa_outlined,
+  };
+
+  List<Color> _swatches(ProfileType type) => switch (type) {
+    ProfileType.general => const [
+      AppPalettes.generalPrimary,
+      AppPalettes.generalSecondary,
+      AppPalettes.generalBackground,
+    ],
+    ProfileType.adhd => const [
+      AppPalettes.adhdPrimary,
+      AppPalettes.adhdSecondary,
+      AppPalettes.adhdBackground,
+    ],
+    ProfileType.dyslexia => const [
+      AppPalettes.dyslexiaPrimary,
+      AppPalettes.dyslexiaSecondary,
+      AppPalettes.dyslexiaBackground,
+    ],
+    ProfileType.autism => const [
+      AppPalettes.autismPrimary,
+      AppPalettes.autismSecondary,
+      AppPalettes.autismBackground,
+    ],
+  };
+
+  Future<void> _continue() async {
+    setState(() => _saving = true);
     try {
-      final repo = ref.read(profileRepositoryProvider);
-      await repo.saveProfile(_selected);
+      await ref.read(profileRepositoryProvider).saveProfile(_selected);
       ref.invalidate(activeProfileProvider);
-
-      if (mounted) {
-        context.go('/library');
-      }
-    } on Exception {
+      if (mounted) context.go('/chats');
+    } on Object {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Could not save your preset. Check device storage and try again.',
+              'Could not save your choice. Check storage and try again.',
             ),
           ),
         );
       }
     } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  IconData _getProfileIcon(ProfileType type) {
-    switch (type) {
-      case ProfileType.adhd:
-        return Icons.timer_outlined;
-      case ProfileType.dyslexia:
-        return Icons.auto_stories_outlined;
-      case ProfileType.autism:
-        return Icons.spa_outlined;
-    }
-  }
-
-  String _getProfileBadge(ProfileType type) {
-    switch (type) {
-      case ProfileType.adhd:
-        return 'Five-card default';
-      case ProfileType.dyslexia:
-        return 'Warm-color theme';
-      case ProfileType.autism:
-        return 'Muted teal theme';
-    }
-  }
-
-  List<Color> _getProfileSwatches(ProfileType type) {
-    switch (type) {
-      case ProfileType.adhd:
-        return const [
-          AppPalettes.adhdPrimary,
-          AppPalettes.adhdSecondary,
-          AppPalettes.adhdBackground,
-        ];
-      case ProfileType.dyslexia:
-        return const [
-          AppPalettes.dyslexiaPrimary,
-          AppPalettes.dyslexiaSecondary,
-          AppPalettes.dyslexiaBackground,
-        ];
-      case ProfileType.autism:
-        return const [
-          AppPalettes.autismPrimary,
-          AppPalettes.autismSecondary,
-          AppPalettes.autismBackground,
-        ];
+      if (mounted) setState(() => _saving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final scheme = theme.colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text('Choose Your Learning Profile'),
-              ),
+    Widget card(ProfileType p, {required bool large}) {
+      final isSelected = p == _selected;
+      return Card(
+        color: isSelected
+            ? Color.lerp(scheme.surface, scheme.primary, 0.06)
+            : scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: isSelected
+                ? scheme.primary
+                : scheme.outline.withValues(alpha: 0.5),
+            width: isSelected ? 2.2 : 1.0,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => setState(() => _selected = p),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  isSelected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: scheme.primary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              p.displayName,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Icon(_icon(p), size: 20, color: scheme.primary),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(p.description, style: theme.textTheme.bodyMedium),
+                      if (large) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            for (final color in _swatches(p))
+                              Container(
+                                width: 18,
+                                height: 18,
+                                margin: const EdgeInsets.only(right: 5),
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: scheme.outline.withValues(
+                                      alpha: 0.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Choose your style')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: const BoxConstraints(maxWidth: 680),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Personalize Your Experience',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+                    'Pick the style that feels right for you.',
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'This changes colors, text spacing and how the helper writes answers. It is not a diagnosis. You can change it any time in Settings.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        for (final p in ProfileType.values)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: card(p, large: true),
+                          ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    'Choose the colors and study pacing that feel right for you. You can change them anytime in Settings; this choice is not a diagnosis.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurface.withValues(alpha: 0.75),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Expanded(
-                    child: RadioGroup<ProfileType>(
-                      groupValue: _selected,
-                      onChanged: (val) {
-                        if (val != null) setState(() => _selected = val);
-                      },
-                      child: ListView(
-                        children: ProfileType.values.map((p) {
-                          final isSelected = p == _selected;
-                          return Semantics(
-                            selected: isSelected,
-                            child: Card(
-                              elevation: isSelected ? 3 : 1,
-                              color: isSelected
-                                  ? Color.lerp(
-                                      colorScheme.surface,
-                                      colorScheme.primary,
-                                      0.06,
-                                    )
-                                  : colorScheme.surface,
-                              margin: const EdgeInsets.symmetric(vertical: 8),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                side: BorderSide(
-                                  color: isSelected
-                                      ? colorScheme.primary
-                                      : colorScheme.outline.withValues(
-                                          alpha: 0.5,
-                                        ),
-                                  width: isSelected ? 2.2 : 1.0,
-                                ),
-                              ),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(16),
-                                onTap: () => setState(() => _selected = p),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(18),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Radio<ProfileType>(
-                                        value: p,
-                                        activeColor: colorScheme.primary,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Text(
-                                                    p.displayName,
-                                                    style: theme
-                                                        .textTheme
-                                                        .titleMedium
-                                                        ?.copyWith(
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                        ),
-                                                  ),
-                                                ),
-                                                Container(
-                                                  padding: const EdgeInsets.all(
-                                                    6,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: colorScheme.primary
-                                                        .withValues(alpha: 0.1),
-                                                    shape: BoxShape.circle,
-                                                  ),
-                                                  child: Icon(
-                                                    _getProfileIcon(p),
-                                                    size: 18,
-                                                    color: colorScheme.primary,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              p.description,
-                                              style: theme.textTheme.bodyMedium
-                                                  ?.copyWith(
-                                                    color: colorScheme.onSurface
-                                                        .withValues(
-                                                          alpha: 0.85,
-                                                        ),
-                                                  ),
-                                            ),
-                                            const SizedBox(height: 8),
-                                            Wrap(
-                                              spacing: 8,
-                                              runSpacing: 6,
-                                              crossAxisAlignment:
-                                                  WrapCrossAlignment.center,
-                                              children: [
-                                                Container(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 8,
-                                                        vertical: 3,
-                                                      ),
-                                                  decoration: BoxDecoration(
-                                                    color: colorScheme.secondary
-                                                        .withValues(
-                                                          alpha: 0.12,
-                                                        ),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          6,
-                                                        ),
-                                                  ),
-                                                  child: Text(
-                                                    _getProfileBadge(p),
-                                                    style: TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      color:
-                                                          colorScheme.secondary,
-                                                    ),
-                                                  ),
-                                                ),
-                                                Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    for (final color
-                                                        in _getProfileSwatches(
-                                                          p,
-                                                        ))
-                                                      Container(
-                                                        width: 16,
-                                                        height: 16,
-                                                        margin:
-                                                            const EdgeInsets.only(
-                                                              right: 4,
-                                                            ),
-                                                        decoration: BoxDecoration(
-                                                          color: color,
-                                                          shape:
-                                                              BoxShape.circle,
-                                                          border: Border.all(
-                                                            color: colorScheme
-                                                                .outline
-                                                                .withValues(
-                                                                  alpha: 0.5,
-                                                                ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                  ),
-                  AppButton(
-                    label: 'Save & Continue',
-                    icon: Icons.check,
-                    isLoading: _isLoading,
-                    onPressed: _handleContinue,
+                  FilledButton.icon(
+                    onPressed: _saving ? null : _continue,
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.check),
+                    label: const Text('Save and continue'),
                   ),
                 ],
               ),

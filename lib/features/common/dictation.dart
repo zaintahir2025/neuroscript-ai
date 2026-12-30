@@ -1,17 +1,18 @@
+// ============================================================================
+// NeuroScript AI: Chat Learning Assistant
+// File: lib/features/common/dictation.dart
+//
+// Voice typing. Lets the student speak instead of typing a message.
+// ============================================================================
+
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
-// The platform recognizer retains its first status listener across sessions.
 class Dictation extends StatefulWidget {
-  const Dictation(
-    this.input, {
-    required this.onActive,
-    required this.language,
-    super.key,
-  });
+  const Dictation(this.input, {required this.onActive, super.key});
   final TextEditingController input;
   final ValueChanged<bool> onActive;
-  final String language;
+
   @override
   State<Dictation> createState() => _DictationState();
 }
@@ -22,6 +23,7 @@ class _DictationState extends State<Dictation> with WidgetsBindingObserver {
   bool consent = false;
   bool active = false;
   int session = 0;
+
   @override
   void initState() {
     super.initState();
@@ -56,7 +58,7 @@ class _DictationState extends State<Dictation> with WidgetsBindingObserver {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Could not hear you. Check mic permission and the speech language, or type instead.',
+            'Could not hear you. Check the mic permission, or type instead.',
           ),
         ),
       );
@@ -77,7 +79,7 @@ class _DictationState extends State<Dictation> with WidgetsBindingObserver {
               title: const Text('Use voice typing?'),
               scrollable: true,
               content: const Text(
-                'Your device may send audio to its speech service. Check the text before you send it to your tutor.',
+                'Your device may send audio to its speech service. Check the text before you send it.',
               ),
               actions: [
                 TextButton(
@@ -112,14 +114,8 @@ class _DictationState extends State<Dictation> with WidgetsBindingObserver {
         return;
       }
       final prefix = widget.input.text.trim();
-      final locale = switch (widget.language) {
-        'Urdu' || 'Roman Urdu' => 'ur_PK',
-        'English' => 'en_US',
-        _ => null,
-      };
       await speech.listen(
         listenOptions: SpeechListenOptions(
-          localeId: locale,
           listenMode: ListenMode.dictation,
           listenFor: const Duration(seconds: 50),
           pauseFor: const Duration(seconds: 5),

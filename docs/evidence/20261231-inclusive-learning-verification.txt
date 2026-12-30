@@ -1,0 +1,43 @@
+NeuroScript AI inclusive learning verification evidence
+Date: 2026-12-31 (local run)
+Workspace: C:\Users\Zain\StudioProjects\neuro_script
+
+Commands and observed results:
+
+1. flutter analyze
+   Output: "No issues found!" (ran in 116.4s)
+
+2. flutter test
+   Output: "00:06 +34: All tests passed!"
+   New test file: test/inclusive_preferences_test.dart (5 tests)
+   Covers: general profile, all profile themes, preference round-trip/clamping,
+   old settings defaults, StudyMessageBody lineHeight/letterSpacing.
+
+3. dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln --configuration Release --verbosity minimal
+   First run: 1 failure in ChatServiceTests because the prompt no longer contains "ADHD".
+   Fix: updated test to assert the style instruction and assert "ADHD" is absent
+   (privacy improvement: category name is no longer sent to the AI provider).
+   Second run: Failed: 0, Passed: 89, Skipped: 1 (LiveSyntheticLesson), Total: 90.
+   New test file: server/NeuroScriptProxy.Tests/SourceSupportTests.cs (6 tests).
+
+4. dart format (changed files)
+   Formatted 13 files (2 changed): app_palettes.dart, chat_screen.dart.
+
+5. flutter build apk --release --target-platform android-arm64
+   Output: "Built build\app\outputs\flutter-apk\app-release.apk (57.2MB)" EXIT=0
+   Build time reported: 328.3s.
+
+6. apk/NeuroScript.apk updated from release build
+   Size: 59,988,768 bytes
+   SHA-256: 89463209a292ad985717e2cf592a03417157a327df381f7397fa66011dd54b47
+
+7. After dart format (whitespace-only changes):
+   flutter test -> "00:05 +34: All tests passed!"
+   flutter build apk --debug -> "Built build\app\outputs\flutter-apk\app-debug.apk" (Gradle 164.5s), output removed after check.
+
+Not verified in this run:
+- Physical-device install, download-on-demand Qwen flow, memory gate, reading ruler and focus mode visual review: NOT TESTED YET.
+- Live Gemini call: SKIPPED / NOT TESTED (no credentials or quota used).
+- iOS build: NOT TESTED (Windows environment).
+- Debug APK build succeeded after formatting; debug artifact removed after the check.
+- Accessibility conformance and learning outcomes: NOT MEASURED YET.

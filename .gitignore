@@ -27,6 +27,7 @@ migrate_working_dir/
 .env
 .env.*
 !.env.example
+superwall.env
 *.key
 *.pem
 *.pfx
@@ -126,6 +127,7 @@ _ReSharper*/
 # Exclude generated documentation PDFs and study guide exports.
 # Note: Does NOT globally ignore *.pdf to preserve legitimate project assets (e.g. execution plans).
 docs/**/*.pdf
+!docs/handover/poster.pdf
 !docs/NeuroScript_AI_Milestone_Execution_Plan.pdf
 docs/FYP_STUDY_GUIDE/
 docs/study_guides/
@@ -140,6 +142,10 @@ study-guides/
 # Build Artifacts & Android Packages
 # --------------------------------------------------
 *.apk
-!/apk/NeuroScript.apk
+assets/models/*.gguf
+assets/models/*.onnx
+*.gguf
+*.part
+*.onnx
 /.report_render/
 /release_apk/

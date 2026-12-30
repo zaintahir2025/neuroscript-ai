@@ -6,6 +6,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NeuroScriptProxy.Models;
 using NeuroScriptProxy.Services;
 using Xunit;
@@ -29,6 +30,26 @@ public class ProxyEndpointTests : IClassFixture<WebApplicationFactory<Program>>
                 });
             });
         });
+    }
+
+    [Fact]
+    public async Task ConcurrentSyntheticLessonsRespectLimits()
+    {
+        using var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Api-Key", ValidApiKey);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var calls = Enumerable.Range(0, 50).Select(async i =>
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/lessons/generate");
+            req.Headers.Add("X-Install-Id", $"stress-install-{i:D4}");
+            req.Content = JsonContent.Create(new GenerateLessonRequest("synthetic", ["Roots absorb water."], "ADHD", "standard", "test"));
+            using var response = await client.SendAsync(req);
+            return response.StatusCode;
+        });
+        var codes = await Task.WhenAll(calls);
+        Assert.Contains(HttpStatusCode.OK, codes);
+        Assert.All(codes, c => Assert.True(c == HttpStatusCode.OK || c == HttpStatusCode.TooManyRequests));
+        Console.WriteLine($"Mock 50 concurrent requests in {watch.ElapsedMilliseconds} ms, OK {codes.Count(c=>c==HttpStatusCode.OK)}, rate limited {codes.Count(c=>c==HttpStatusCode.TooManyRequests)}");
     }
 
     [Fact]
@@ -150,5 +171,125 @@ public class ProxyEndpointTests : IClassFixture<WebApplicationFactory<Program>>
         var r3 = await client.PostAsJsonAsync("/api/v1/lessons/generate", payload);
         Assert.Equal((HttpStatusCode)429, r3.StatusCode);
         Assert.True(r3.Headers.Contains("Retry-After"));
+    }
+
+    [Fact]
+    public async Task Responses_IncludeSecurityHeadersAndNoStore()
+    {
+        var client = _factory.CreateClient();
+        var response = await client.GetAsync("/health");
+
+        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
+        Assert.True(response.Headers.Contains("Referrer-Policy"));
+        Assert.True(response.Headers.Contains("Permissions-Policy"));
+        Assert.Contains("no-store", response.Headers.CacheControl!.ToString());
+    }
+
+    [Fact]
+    public async Task GenerateLesson_UpstreamRateLimit_Returns429WithRetryAfter()
+    {
+        var factory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<ILessonGenerator>();
+                services.AddSingleton<ILessonGenerator>(new ThrowingGenerator(
+                    new UpstreamException("RATE_LIMITED", "Busy.", 429, 17)));
+            });
+        });
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Api-Key", ValidApiKey);
+        client.DefaultRequestHeaders.Add("X-Install-Id", "inst_upstream_429");
+
+        var response = await client.PostAsJsonAsync("/api/v1/lessons/generate", ValidPayload());
+
+        Assert.Equal((HttpStatusCode)429, response.StatusCode);
+        Assert.Equal("17", response.Headers.GetValues("Retry-After").Single());
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsDto>();
+        Assert.Equal("RATE_LIMITED", problem!.ErrorCode);
+        Assert.DoesNotContain("UpstreamException", problem.Detail);
+    }
+
+    [Fact]
+    public async Task GenerateLesson_ContentBlocked_Returns400WithSafeCode()
+    {
+        var factory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<ILessonGenerator>();
+                services.AddSingleton<ILessonGenerator>(new ThrowingGenerator(
+                    new UpstreamException("CONTENT_BLOCKED", "Try editing the text or use offline cards.", 400)));
+            });
+        });
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Api-Key", ValidApiKey);
+        client.DefaultRequestHeaders.Add("X-Install-Id", "inst_blocked");
+
+        var response = await client.PostAsJsonAsync("/api/v1/lessons/generate", ValidPayload());
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsDto>();
+        Assert.Equal("CONTENT_BLOCKED", problem!.ErrorCode);
+    }
+
+    [Fact]
+    public async Task GenerateLesson_NetworkLimit_BlocksRotatingInstallIds()
+    {
+        var factory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration((_, config) =>
+            {
+                config.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["GLOBAL_RATE_LIMIT"] = "2"
+                });
+            });
+        });
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Api-Key", ValidApiKey);
+        var payload = ValidPayload();
+
+        for (var i = 0; i < 2; i++)
+        {
+            client.DefaultRequestHeaders.Remove("X-Install-Id");
+            client.DefaultRequestHeaders.Add("X-Install-Id", $"inst_rotate_{i}");
+            var ok = await client.PostAsJsonAsync("/api/v1/lessons/generate", payload);
+            Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        }
+
+        client.DefaultRequestHeaders.Remove("X-Install-Id");
+        client.DefaultRequestHeaders.Add("X-Install-Id", "inst_rotate_2");
+        var blocked = await client.PostAsJsonAsync("/api/v1/lessons/generate", payload);
+        Assert.Equal((HttpStatusCode)429, blocked.StatusCode);
+        Assert.True(blocked.Headers.Contains("Retry-After"));
+    }
+
+    [Fact]
+    public async Task GenerateLesson_OversizedInstallId_IsAcceptedButBounded()
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Api-Key", ValidApiKey);
+        client.DefaultRequestHeaders.Add("X-Install-Id", new string('a', 5000));
+
+        var response = await client.PostAsJsonAsync("/api/v1/lessons/generate", ValidPayload());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private static GenerateLessonRequest ValidPayload() => new(
+        NoteHash: "test_hash_security",
+        Lines: new List<string> { "Line 1: Cells contain mitochondria." },
+        Profile: "Dyslexia",
+        Mode: "standard",
+        ClientVersion: "0.4.2");
+
+    private sealed class ThrowingGenerator(UpstreamException error) : ILessonGenerator
+    {
+        public string ProviderName => "Test";
+        public Task<LessonDto> GenerateLessonAsync(
+            GenerateLessonRequest request,
+            CancellationToken cancellationToken = default) => throw error;
     }
 }

@@ -1,38 +1,40 @@
-# Accessibility and Learner Profiles
+# Accessibility and Learner Preferences
 
-NeuroScript AI is a learning assistant for university students with dyslexia, ADHD, or autism. The initial project scope focuses on these three groups; support for additional disabilities is future scope. It includes profile-based presentation presets and general display controls. This document describes the current implementation, not a claim that the app meets every learner's needs.
+Date: 2026-12-31.
 
-The app is not a diagnostic, treatment, or clinical assessment tool. A selected profile is an interface preference; it does not establish a diagnosis or predict an individual student's needs. No formal evaluation with students or accessibility professionals is documented in this repository. Effects on reading, attention, sensory comfort, or learning are NOT MEASURED YET.
+NeuroScript AI is an inclusive study assistant for students with different learning needs at school, college, university and other learning settings. The initial focus areas are ADHD, autism and dyslexia. The app is not a diagnostic, treatment or clinical assessment tool. Presets are optional interface preferences, not diagnoses. Effects on reading, attention, sensory comfort or learning are **NOT MEASURED YET**.
 
 ## Current profile presets
 
-Students can choose among three profiles. Each profile changes the app theme and the default review queue limit. These presets are starting points, not universal descriptions of people with a diagnosis or condition.
+| Profile | Presentation starting point |
+|---|---|
+| General learner | Neutral calm teal/earth palette; Atkinson Hyperlegible; balanced line height 1.5 and letter spacing 0.2; clear, adaptable answer style |
+| ADHD | Indigo/ochre palette; line height 1.45 and letter spacing 0.1; short-chunk answer style |
+| Dyslexia | Warm cream, slate blue/teal; line height 1.6 and letter spacing 0.4; short sentences and word help |
+| Autism | Muted teal/pale neutral; line height 1.5 and letter spacing 0.2; literal language, cause and effect |
 
-| Profile | Current presentation settings | Current review queue limit |
-| --- | --- | --- |
-| ADHD | Indigo and ochre palette; Roboto text theme; line-height 1.3 and letter spacing 0.1 | Five cards by default |
-| Dyslexia | Warm cream background, slate blue and teal accents; Segoe UI text theme; line-height 1.6 and letter spacing 0.6 | Ten cards by default |
-| Autism | Muted teal and pale neutral palette; Roboto text theme; line-height 1.4 and letter spacing 0.2 | Ten cards by default |
+All profiles use the bundled Atkinson Hyperlegible font. The onboarding default is **General learner**; learners can pick any preset or change it in Settings.
 
-The palette values are defined in `lib/core/theme/app_palettes.dart`, and profile themes are built in `lib/core/theme/app_theme.dart`. Review limits are applied in `lib/services/leitner_scheduler.dart`. Values describe software settings only; they do not show that a color, font, spacing value, or queue size benefits a student.
+## Independent accessibility preferences
 
-## General display controls
+These settings are stored with the profile in `themeSettings` and combine freely with any profile:
 
-The Settings screen provides:
+- **Text size:** 100% to 200%, with sample preview.
+- **Line spacing:** 1.3 to 2.0, applied to rendered assistant replies.
+- **Letter spacing:** 0 to 2.0, applied to rendered assistant replies.
+- **Reading ruler:** movable horizontal highlight band over the chat reply area. Toggle in Settings or from the chat app bar.
+- **Focus mode:** hides quick action chips and empty-state prompt cards during study. User-controlled; no timers, streaks or pressure.
+- **Stronger outlines (high contrast):** strengthens card/button outlines.
+- **Reduce motion:** passed to Flutter's animation settings; typing indicator stops animating.
+- **Reply language:** English, Roman Urdu or Urdu.
+- **Read aloud:** device text-to-speech with current-passage highlighting and adjustable speech speed.
 
-- Text scaling from 80% to 200% with a sample preview.
-- A high-contrast option that strengthens selected outlines and card borders.
-- A reduced-motion option that is passed to Flutter's animation settings.
-- The ability to change the selected profile.
+Settings are saved in encrypted local storage via the profile row; old saved settings load with safe defaults.
 
-The project includes automated checks for selected color-pair contrast calculations and layout behavior at text scales. See `test/theme_wcag_test.dart`, `test/golden_test.dart`, and [TESTING.md](TESTING.md) for their scope. These checks do not amount to a full WCAG conformance audit, a screen-reader audit, or evaluation with students. Physical-device and assistive-technology checks are NOT TESTED YET.
+## Current implementation boundaries
 
-## Design and evaluation principles
-
-- Treat color, spacing, motion, and review limits as adjustable design choices, not medical interventions.
-- Avoid assuming that all students in a group prefer the same presentation.
-- Keep preferences changeable and make core study functions available across profiles.
-- Check keyboard-independent touch use, text scaling, contrast, screen-reader semantics, and reduced motion on Android and iOS.
-- In future student evaluation, obtain appropriate consent, use a reviewed protocol, and report methods and results accurately. Do not describe the presets as effective unless the evidence supports that claim.
-
-The current evidence boundary is summarized in [EVALUATION.md](EVALUATION.md) and [DEVICE_VERIFICATION_MATRIX.md](DEVICE_VERIFICATION_MATRIX.md).
+- Text scaling is clamped with `MediaQuery.textScaler` in `lib/main.dart`; layout at 2.0x and narrow screens is covered by tests only where present.
+- Focus mode and reading ruler are implemented for the chat screen, the app's current primary learning surface.
+- No visual schedule, AAC board, parent/teacher dashboard or timer is implemented; these were rejected for scope/privacy reasons.
+- No claim of WCAG conformance, screen-reader completeness or student benefit is made. Physical-device testing with assistive technologies is **NOT TESTED YET**.
+- AI answers are described as coming from the actual source label; content accuracy is not verified semantically.

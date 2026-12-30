@@ -1,134 +1,75 @@
 # NeuroScript AI
 
-NeuroScript AI is a mobile learning assistant for university students with dyslexia, ADHD, or autism. Its purpose is to help students work with study material through adjustable presentation, review, and note-transcription tools. The initial project scope focuses on these three groups; support for additional disabilities is future scope. The profiles are interface presets, not diagnoses or clinical recommendations. Students differ, including within each group, so the app does not claim that one preset suits everyone.
+NeuroScript AI is a privacy-first, AI-powered assistive learning application for students with diverse learning needs studying in inclusive educational settings, initially focusing on ADHD, autism and dyslexia. It supports school, college, university and other learning environments. Profiles are optional presentation preferences, not diagnoses. The app does not diagnose, assess or treat any condition.
 
-Open **Study assistant** from a lesson to ask follow-up questions, see cited note lines, listen to text, dictate a draft or practise at your own pace. For setup and evaluation steps, see the [study assistant guide](docs/STUDY_ASSISTANT.md).
+Version: **0.6.0** (Android version code 6000). Single universal APK: `NeuroScript.apk` (64,088,892 bytes).
 
-## Android phone test
+## Download and install
 
-The public Android release package is `apk/NeuroScript.apk` (0.4.2, build 4012). It has no proxy credential and uses bundled or local study sets, OCR, review and on-device assistant practice. It is also attached to [GitHub Releases](https://github.com/zaintahir2025/neuroscript-ai/releases).
+- **GitHub Release (recommended):** https://github.com/zaintahir2025/neuroscript-ai/releases/latest
+- **Direct APK:** https://github.com/zaintahir2025/neuroscript-ai/releases/download/v0.6.0/NeuroScript.apk
+- SHA-256: `1c7dd61ad6c3ce0963c0e3d51d7b5260504789c4b3be1c339941b684eb7786b7`
+- Local build output: `apk/NeuroScript.apk` (not tracked in Git; binary is attached to the GitHub Release).
 
-The private Android test build is `apk/NeuroScript-Gemini-WiFi.apk` (4012). This locally generated file is excluded from version control. It uses the debug signing key and is intended for private Wi-Fi testing only. Both packages use the debug signing key and are not production store builds.
+Copy the single APK to an Android phone and open it in the package installer. The user does not need Flutter, Dart, Android Studio, .NET, Python, Ollama, a laptop, ADB or a Wi-Fi link to a developer machine. The package needs Android 8.0 (API 26) or later. It is signed with the existing Android debug key for in-place update compatibility; it is not a store-signed production build.
 
-Use an in-place update to preserve saved notes. Local study cards use rules. Optional Android offline passage selection has a separate model download.
+On first Android start the app offers a one-time in-app download of the Qwen3 0.6B model (about 397 MB) from Hugging Face into private storage. It checks size and SHA-256 before use. After download, on-device AI runs without internet or a server. If memory/storage is low or the device is offline during first use, the rule-based coach still works offline.
 
-### Private Wi-Fi test
+## What the app does
 
-Keep the Gemini APK private because it contains the proxy client credential. The Gemini API key stays on the server. Use a confirmed free-tier project for zero-cost testing.
+- **Chat first.** The student talks to the assistant. Replies save in an encrypted local database.
+- **Notes as text, PDF or photo.** PDF text is extracted on the device and photo text uses on-device Google ML Kit OCR. The learner reviews text before it is sent to a chat.
+- **Study breakdowns.** Big picture, Key ideas, Step by step, Word help, Mind map, Check yourself, Flashcards and Exam focus, depending on the request.
+- **Reply language.** English, Roman Urdu or Urdu.
+- **Accessibility by choice.** General, ADHD, Dyslexia and Autism presentation presets; text size 100–200%; line spacing 1.3–2.0; letter spacing 0–2.0; reading ruler; focus mode; high contrast; reduced motion; read-aloud with passage highlighting; voice typing. Any preference can combine with any profile.
+- **Honest source labels.** Replies show whether they came from Gemini, the proxy, the on-device model or the on-device coach.
 
-1. In PowerShell 7, publish the .NET service with `dotnet publish server/NeuroScriptProxy/NeuroScriptProxy.csproj -c Release -o build/phone-proxy`. Configure `server/.env` as described below.
-2. Run `./tool/phone-https.ps1` on the laptop and keep it awake. The default Wi-Fi address is 192.168.1.21. Run `./tool/phone-https.ps1 -BuildApk` to build the matching private APK. If the address changes, use the same new `-Address` for both commands and rebuild the APK.
-3. Connect the phone to the same trusted Wi-Fi. Open Settings → Security & Privacy → Online lessons and tap the sync icon. This checks server reachability without calling Google. For generation, use a fresh synthetic scan and select **Save & Create Flashcards & Mind Map**. Existing lessons reopen without regeneration.
+## Answer sources and offline behavior
 
-## Gemini lessons in development builds
+1. **Gemini online (private configured builds only):** direct with a build-time `GEMINI_API_KEY` or through the ASP.NET Core proxy with `PROXY_URL` and `API_KEY`. The public APK has no online credentials, so **Gemini is unavailable in the public build**. A deployed proxy is not verified in this repository.
+2. **On-device Qwen3 0.6B (English):** downloaded inside the app on first local use; runs with `llamadart` on CPU (2 threads, 4096 context, 800 max tokens, 4-minute timeout). Needs enough free memory; otherwise the coach answers.
+3. **On-device rule-based coach:** used for Roman Urdu/Urdu and when Qwen cannot run. It answers only from the learner's notes and works with no network, server, laptop or account.
 
-Use PowerShell 7 from the repository root. For a new checkout, copy `server/.env.example` to `server/.env` and fill in two different credentials. Keep the ignored file private. Never pass the whole file to Flutter.
+The backend is optional and stateless. It validates requests, protects Gemini credentials in server environment variables, rate-limits calls and applies schema, citation and a conservative lexical source-support check to generated lessons.
 
-1. Run `dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln` and `./server/run-gemini.ps1 -TestLive` to send a synthetic example to Google. The live check may incur API charges.
-2. Run `./server/run-gemini.ps1` to serve the proxy at `https://localhost:7076` with a trusted development certificate. For a phone, provide a trusted HTTPS endpoint reachable from the phone. Phone localhost points to the phone itself.
-3. In another terminal run `./tool/run-online.ps1 -ProxyUrl https://your-trusted-proxy-host`. Only the proxy client credential goes into Flutter. It can be extracted from a build. Keep these builds private.
-4. Review a new scan or open a saved scan without an existing lesson. Read the disclosure before sending. Check generated cards and concept links against the notes. Regular builds without proxy configuration retain local generation.
+## Screenshots (captured from the 0.6.0 release build on an emulator, offline)
 
-For deployment, inject `LESSON_PROVIDER=gemini`, `GEMINI_MODEL`, `GEMINI_API_KEY` and `NEUROSCRIPT_PROXY_API_KEY` in the server environment. Without a provider setting the server uses the mock. Public deployment and physical-device operation are NOT TESTED YET.
+| Onboarding | Offline chat reply | Settings |
+|---|---|---|
+| ![Onboarding](docs/images/01-onboarding.png) | ![Offline chat](docs/images/02-offline-chat.png) | ![Settings](docs/images/03-settings.png) |
 
-## Current capabilities and pending milestones
+The layout is shown on an emulator, not a physical phone. Ruler/focus-mode visual behavior and physical-device performance remain NOT TESTED YET.
 
-| Area | Current implementation | Evidence boundary |
-| --- | --- | --- |
-| Study material | Three bundled JSON study units, with flashcards and concept maps | Seed data is included under `assets/seed/`. |
-| Profiles and display | ADHD, dyslexia, and autism presentation presets; text scaling, high contrast, and reduced-motion settings | These preferences have not been evaluated with students. |
-| Review | Five-box Leitner scheduling; queue limit is five cards for the ADHD preset and ten for other presets by default | This describes code behavior; it does not establish learning benefit. |
-| Note capture | Camera or gallery image selection, preprocessing in a Dart isolate, Google ML Kit Latin text recognition, and an editable transcript | Handwriting accuracy and physical-device behavior are NOT MEASURED YET / NOT TESTED YET. |
-| Local storage | Drift database using sqlite3mc in SQLCipher-compatible mode; database key uses `FlutterSecureStorage` | Automated checks exist; physical-device key storage behavior is NOT TESTED YET. |
-| Proxy | Separate ASP.NET Core service with Gemini and mock lesson providers | Optional after consent in configured builds. The shared APK works offline. |
-| M4 — Generation and validation | Gemini lessons and tutoring through the local proxy. Citation range and schema checks. Optional on-device passage selection. | Semantic grounding and local-model accuracy are NOT MEASURED YET. |
-| M5 — Accessible study | Short self-paced rounds, adjustable explanations, speech controls and optional support check-ins. | Physical speech and screen reader testing is NOT TESTED YET. Student benefit is NOT MEASURED YET. |
-| M6 — Evaluation and handover | Setup guide and test protocol available. | Participant review and full hardware testing are NOT TESTED YET. |
+## Build and test
 
-Pending scope follows the [milestone roadmap](docs/ROADMAP.md). Candidate technologies for later milestones are tracked in [TECH_STACK.md](docs/TECH_STACK.md).
-
-## Data flow
-
-```mermaid
-flowchart LR
-    A[Bundled study units] --> B[Encrypted local database]
-    B --> C[Flashcards and concept maps]
-    C --> D[Leitner review]
-    E[Camera or gallery] --> F[Image preprocessing in Dart isolate]
-    F --> G[On-device Google ML Kit OCR]
-    G --> H[Editable transcript]
-    H --> I[Confirm and hash transcript]
-    I --> B
-```
-
-## Run the mobile app
-
-### Prerequisites
-
-- Flutter SDK `>=3.47.5` and Dart SDK `^3.13.4`
-- Android SDK for Android API 24 or later, or macOS with Xcode for iOS
-The Podfile and Xcode project use iOS 15.5. The proposed iOS 14 target is unsupported by this configuration. iOS builds are NOT TESTED YET.
-
-```sh
+```bash
 flutter pub get
-flutter run
-```
-
-Regenerate Drift code after changing database declarations:
-
-```sh
-dart run build_runner build --delete-conflicting-outputs
-```
-
-## Run the separate proxy
-
-The proxy can be started independently for API development. Its generation endpoint requires a server-side `NEUROSCRIPT_PROXY_API_KEY` and defaults to a mock provider. The optional online action is available after saving a scan.
-
-```sh
-dotnet run --project server/NeuroScriptProxy --launch-profile http
-```
-
-The health route is `GET /health`. See [API.md](docs/API.md) for the current endpoint contract and limitations.
-
-## Checks
-
-```sh
 dart format .
 flutter analyze
-flutter test
-dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln
-dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln
-flutter build apk --debug
+flutter test --coverage
+dotnet restore server/NeuroScriptProxy/NeuroScriptProxy.sln
+dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln --configuration Release
+dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln --configuration Release
+flutter build apk --release
 ```
 
-These are the project check commands; this README does not report a result for any run. See [TESTING.md](docs/TESTING.md) for what the tests cover and what remains untested.
+Final 0.6.0 results: analyzer clean; 34 Flutter tests passed; backend 89 passed, 1 skipped (live Gemini), 0 failed; no vulnerable NuGet packages; universal release APK built and verified; emulator fresh install and offline chat checked. See `docs/TESTING_REPORT.md` and `docs/evidence/20261231-final-release.txt`.
 
-## Milestones
+## Privacy and security
 
-See the [study assistant guide](docs/STUDY_ASSISTANT.md) for the private build and known limits.
+Chat history and preferences stay in encrypted local SQLite (SQLite3MultipleCiphers in SQLCipher-compatible mode; key in `FlutterSecureStorage`). `allowBackup=false`. Photos/PDFs are read on the device. No accounts, ads, analytics or cloud sync. No secrets were found in the repository patterns or the final APK. See `docs/PRIVACY_AND_SECURITY.md` and `docs/SECURITY_AUDIT.md`.
 
-## Important limits
+## Known limitations
 
-- The app does not diagnose, treat, or assess dyslexia, ADHD, or autism.
-- The profile presets and study tools have not been evaluated for their effects on learning, reading comfort, attention, or sensory experience: NOT MEASURED YET.
-- Real-device camera, OCR, and secure-storage behavior: NOT TESTED YET.
-- Handwriting recognition accuracy and capture-to-study-unit performance: NOT MEASURED YET. Confirmed scans are saved as transcripts. A saved scan can create a study set with local rules, or with Gemini after consent in configured builds.
-- The proxy is a separate service with selectable providers; deployed service security is NOT TESTED YET.
+- **NOT TESTED YET:** physical-phone install, in-app 397 MB model download, real-device Qwen inference speed/quality, camera OCR accuracy, TTS/STT, hardware-backed keystore, keystore/data deletion, visual review of reading ruler/focus mode, and airplane-mode use on real hardware.
+- **NOT TESTED:** live Gemini API, deployed ASP.NET Core proxy, multi-instance rate limits, iOS build (Windows host) and GitHub Actions run at the time of writing.
+- **Signing:** the APK uses the existing debug certificate for in-place update compatibility, not a production release keystore. Store distribution needs a securely held release keystore (future signer changes will not update over this build).
+- Accessibility conformance and learning outcomes are **NOT MEASURED YET**. Backend rate limits are in-memory and the proxy key is a shared client secret, not user authentication.
 
-## Documentation
+## Documentation and attribution
 
 - [Documentation index](docs/README.md)
-- [Accessibility and learner profiles](docs/ACCESSIBILITY_DESIGN.md)
-- [System requirements](docs/requirements.md)
-- [Personas](docs/personas.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Data model](docs/DATA_MODEL.md)
-- [Privacy and security](docs/PRIVACY_AND_SECURITY.md)
-- [API specification](docs/API.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Evaluation traceability](docs/EVALUATION.md)
-- [Device verification](docs/DEVICE_VERIFICATION_MATRIX.md)
-- [Technical stack](docs/TECH_STACK.md)
-- [Development setup](docs/DEVELOPMENT.md)
-- [Testing guide](docs/TESTING.md)
-- [Contributing](CONTRIBUTING.md)
+- [Architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [Tech stack](docs/TECH_STACK.md), [Requirements](docs/requirements.md)
+- [Accessibility](docs/ACCESSIBILITY_DESIGN.md), [AI fallback](docs/AI_FALLBACK_ARCHITECTURE.md), [Installation guide](docs/STUDY_ASSISTANT.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md) and [repository integration report](REPOSITORY_INTEGRATION_REPORT.md)
+- [Changelog](CHANGELOG.md)

@@ -1,0 +1,38 @@
+2026-12-21T11:19:40+05:00
+Backend hardening checks (ASP.NET Core .NET 10 proxy, stack unchanged)
+
+Commands:
+- dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln
+  Build succeeded. 0 Warning(s), 0 Error(s).
+- dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln --no-build
+  Passed! Failed: 0, Passed: 29, Skipped: 1, Total: 30.
+  Skipped: GeminiTests.LiveSyntheticLesson (live Gemini test; needs TEST_LIVE_GEMINI=1).
+
+New server tests:
+- GeminiTests.GeminiRateLimitMapsToRetryableUpstreamError (429 -> RATE_LIMITED, Retry-After 17)
+- GeminiTests.SafetyBlockedResponseMapsToContentBlocked (SAFETY -> CONTENT_BLOCKED, 400)
+- ProxyEndpointTests.Responses_IncludeSecurityHeadersAndNoStore
+- ProxyEndpointTests.GenerateLesson_UpstreamRateLimit_Returns429WithRetryAfter
+- ProxyEndpointTests.GenerateLesson_ContentBlocked_Returns400WithSafeCode
+- ProxyEndpointTests.GenerateLesson_NetworkLimit_BlocksRotatingInstallIds
+- ProxyEndpointTests.GenerateLesson_OversizedInstallId_IsAcceptedButBounded
+
+Changes:
+- GlobalRateLimiter: per-network sliding-window limit, default 120/min per client IP,
+  set by GLOBAL_RATE_LIMIT. Runs after API key check, before per-install limit.
+- X-Install-Id values longer than 128 characters are SHA-256 hashed for the limiter key.
+- Response headers: X-Content-Type-Options nosniff, X-Frame-Options DENY,
+  Referrer-Policy no-referrer, Permissions-Policy camera/mic/geolocation off,
+  Cache-Control no-store.
+- ASP.NET Core request timeout default 60 seconds.
+- Gemini upstream 429 maps to 429 RATE_LIMITED with Retry-After.
+- Gemini safety finish reasons map to 400 CONTENT_BLOCKED with a friendly detail.
+- Other upstream failures stay 502 UPSTREAM_ERROR with generic detail.
+
+Not changed: .NET 10, ASP.NET Core minimal API, xUnit, Mock/Gemini generator seam,
+constant-time proxy key check, Kestrel 256 KB body limit, line/character limits,
+metadata-only audit logs, no new packages.
+
+NOT TESTED YET: deployed proxy behind a real reverse proxy, TLS termination,
+multi-instance rate limiting, load testing, and physical-phone round trip after
+these changes (the private phone APK was not rebuilt in this step).

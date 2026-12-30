@@ -1,0 +1,71 @@
+2026-12-22T20:35:48.2507620+05:00
+Private Android 4014. Collected from the saved build logs, original timestamps below.
+4014-final  2026-12-21T16:19:55.0800544+05:00
+1000 due cards adhd 10105 us
+1000 due cards dyslexia 660 us
+1000 due cards autism 932 us
+00:23 +159: All tests passed!
+4014-final-analysis2  2026-12-22T20:35:20.9553315+05:00
+Analyzing lib, test, integration_test, local_device_check.dart...
+No issues found!
+4014-load  2026-12-21T15:34:57.3296944+05:00
+Mock 50 concurrent requests in 135 ms, OK 50, rate limited 0
+Test Run Successful.
+Total tests: 31
+     Passed: 30
+    Skipped: 1
+ Total time: 4.4658 Seconds
+4014-cloud  2026-12-21T15:37:32.5243803+05:00
+Test run for C:\Users\Zain\StudioProjects\neuro_script\server\NeuroScriptProxy.Tests\bin\Debug\net10.0\NeuroScriptProxy.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 5 s - NeuroScriptProxy.Tests.dll (net10.0)
+4014-journey  2026-12-21T15:41:24.2643238+05:00
+00:00 +0: loading C:/Users/Zain/StudioProjects/neuro_script/test/gemini_live_journey_test.dart
+00:00 +0: Plant scan transcript through Gemini, storage and review queue
+Cloud: 4 cards, 4 nodes, 4 review items.
+ask answer [2] Roots mitti se pani leti hain.
+ask answer [2] Pauday mitti se pani roots ke zariye lete hain.
+hint answer [2] Line 2 par ghaur karein. Sawaal ka aham lafz dhoond kar apne alfaaz mein koshish karein.
+grade correct [2] Roots mitti se pani leti hain. Yeh bilkul sahi jawab hai.
+grade retry [2] Line 2 par ghaur karein. Sawaal ka aham lafz dhoond kar apne alfaaz mein koshish karein.
+ask unsupported [] Is sawal ka jawab notes mein mojood nahi hai kyunke yeh plant biology ke topic se bahar hai.
+01:19 +1: All tests passed!
+4014-phi2  2026-12-21T15:32:31.9705513+05:00
+00:00 +3: Offline chat passes history and falls back to a direct quote for unsupported wording
+00:00 +4: On failure automatic routing preserves a basic deck and explicit Qwen fails honestly
+00:00 +5: Additional local GGUF engine smoke test
+Local reply: Roots absorb water from soil. [2]
+Generated 1 cards and 1 nodes
+00:45 +6: All tests passed!
+4014-qwen-first  2026-12-21T16:15:35.3543265+05:00
+Qwen: How do roots absorb water? / Roots absorb water from soil. [2]
+Qwen: What do roots absorb? [2]
+    Actual: 'what do roots absorb?'
+Failed echo. Fixed by replacing echoes with the cited quotation.
+4014-qwen-grade  2026-12-21T16:16:35.1211623+05:00
+Qwen grade water retry, sunlight retry, hint [2], map nodes 1. Total 19314 ms, RSS 1028452352 bytes
+Failed exact grade. Exact equality and deterministic hints now skip inference.
+4014-qwen  2026-12-21T16:19:06.4111254+05:00
+Pinned model loaded 1501 ms, RSS 623079424 bytes
+Qwen: How do roots absorb water? / Roots absorb water from soil. [2]
+Qwen: Roots absorb water from soil. [2]
+Qwen grade water correct, sunlight retry, hint [2], map nodes 4. Total 17532 ms, RSS 1036812288 bytes
+Self-check: roots absorb water. [1]
+00:33 +8: All tests passed!
+apk4014  2026-12-21T16:25:28.6392014+05:00
+
+If you are a plugin author, please migrate your plugin to Built-in Kotlin using this guide: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors
+Expected to find fonts for (packages/cupertino_icons/CupertinoIcons, MaterialIcons), but found (MaterialIcons). This usually means you are referring to font families in an IconData class but not including them in the assets section of your pubspec.yaml, are missing the package that would include them, or are missing "uses-material-design: true".
+Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 13756 bytes (99.2% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Running Gradle task 'assembleRelease'...                          299.6s
+√ Built build\app\outputs\flutter-apk\app-release.apk (81.2MB)
+4014-checks  2026-12-21T16:25:32.4388301+05:00
+package: name='ai.neuroscript.app' versionCode='4014' versionName='0.4.4-gemini' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+18FD9557FD31DBF8A05F7D40CBC0AE6DE42799B5AADFF73D6017732E434AC773
+Same signing certificate as previous private build
+No raw Gemini credential, .env or GGUF file in APK. Local endpoint and proxy token present for 3 architectures.
+['lib/arm64-v8a/libllama-common.so', 'lib/arm64-v8a/libllama.so', 'lib/arm64-v8a/libllamadart.so', 'lib/x86_64/libllama-common.so', 'lib/x86_64/libllama.so', 'lib/x86_64/libllamadart.so']
+Qwen host tests use the pinned 491400032 byte model with SHA-256 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db. Windows CPU, Flutter test process RSS, not peak model memory. Map also includes short original lines. Tests used synthetic data. Skipped opt-in backend live test run separately with Gemini selected.
+Private build signed using existing debug key. Post-build lint fix added braces around continue. Device check launcher is separate from the private application.
+Physical Android and iOS, TalkBack, VoiceOver and student usability NOT TESTED YET. Handwriting accuracy, battery savings, factual accuracy and student outcomes NOT MEASURED YET.

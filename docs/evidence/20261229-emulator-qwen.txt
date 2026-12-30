@@ -1,0 +1,123 @@
+Date: 2026-12-29 (PST)
+Host: Windows (Git Bash)
+Target: Android emulator only. Physical phone NOT TESTED YET.
+AVD: NeuroScriptTest (temporary), API 34, google_apis_playstore, x86_64, 4 GB RAM,
+     Android 14, host has WHPX acceleration.
+
+Build tested: debug integration build for x86_64 (same Dart/Kotlin source as the
+release APK; release APK is arm64 only).
+
+Bug found and fixed before tests passed:
+- android/app/src/main/kotlin/com/example/neuro_script/MainActivity.kt
+  installModel created a Kotlin Thread without calling start(), so the model
+  copy never ran and LocalLlm.prepare() waited forever. Added .start().
+
+Probe test (integration_test/probe_test.dart, temporary, removed after test):
+  STEP path done /data/user/0/ai.neuroscript.app/files
+  STEP capacity done {online: true, wifi: true, free: 6293684224, memory: true, battery: true, cool: true}
+  COPY bytes=396705472 ms=8586 partFiles=0
+  PROBE_EXIT=0
+
+Model test (integration_test/device_llm_test.dart, temporary, removed after test):
+  model copy is safe with concurrent prepare and matches source: PASS
+    COPY before=false bytes=396705472 ms=10898 partFiles=0
+  local Qwen answers English notes and does not hang: PASS
+    EN ms=190874 chars=892
+    Reply starts with "## Big picture" and English bullets (Water is a compound...).
+  local Qwen gives Roman Urdu reply when asked: FAIL (language not followed)
+    ROMAN ms=147931 chars=698
+    Reply was in English ("## Big picture  Plants make food from sunlight...").
+    The test only checked non-empty text, so it reported PASS.
+  local Qwen gives Urdu script reply when asked: FAIL
+    URDU ms=134711 chars=579 urduScript=false
+    Reply was in English ("## Big picture  The Earth is a planet...").
+  chat service offline path uses local model with language: PASS
+    SERVICE source=local notice=null ms=94807 chars=184
+    Reply was an English quiz about water.
+  DEVICE_EXIT=1 (1 of 5 tests failed: Urdu script reply)
+
+Notes:
+- Timings are from a software/emulated x86_64 device, not a physical phone.
+- English reply quality and Roman Urdu/Urdu language following on a physical
+  phone are NOT TESTED YET.
+- Low-memory fallback on a phone with less than 4 GB was not triggered on this
+  AVD (it had 4 GB RAM and the capacity check passed).
+
+Release APK rebuilt with the Thread.start() fix:
+  apk/NeuroScript.apk, 456,680,233 bytes, versionCode 5000, versionName 0.5.0,
+  native-code arm64-v8a, model asset 396,705,472 bytes present.
+  SHA-256 caf2cab666773ae021807d1fc6de4e4a2b59613473b9a73ade485273ae90ad68
+  Phone install NOT TESTED YET (no physical phone visible in adb).
+
+Follow-up: Roman Urdu and Urdu language fix (same day, Android 14 x86_64 AVD,
+4 GB RAM, debug integration build):
+- Prompt tests with LocalLlm.generate (temporary integration_test/language_test.dart):
+  A. Short Roman Urdu system prompt: model replied in Urdu script gibberish
+     (54 chars, 71.4 s).
+  B. Short Urdu-script system prompt: "Earth is our home." English (18 chars, 41.7 s).
+  C. Full system prompt with language line at top: English markdown reply
+     (1021 chars, 307.8 s).
+  D. Roman Urdu system + user prompt: Devanagari gibberish (50 chars, 66.4 s).
+  E. Urdu-script system + user prompt: "Earth is our home." English (18 chars, 34.6 s).
+  Conclusion: Qwen3 0.6B is not reliable for Roman Urdu or Urdu replies.
+- Fix: AiChatService._fallback uses LocalLlm only for English. Roman Urdu and
+  Urdu go directly to OfflineStudyCoach in the selected language (source
+  'offline'). If online AI failed, the notice says the on-device model answers
+  in English only.
+- Host checks: flutter test test/ai_chat_service_test.dart -> 11 passed.
+- Emulator re-test (flutter test integration_test/language_test.dart):
+  ROMAN source=offline ms=103 chars=609 roman=true (starts "## Bari tasveer")
+  URDU source=offline ms=11 chars=472 urduScript=true (starts "## بڑی تصویر")
+  2 tests passed. Temporary integration_test files and dev dependency removed
+  after the run.
+
+Release APK rebuilt with the language routing fix:
+  apk/NeuroScript.apk, 456,679,589 bytes, versionCode 5000, versionName 0.5.0,
+  native-code arm64-v8a, model asset 396,705,472 bytes present.
+  SHA-256 669b822fdb4df6122d1f4dca87ed4ec25e1d8da5621096f6abc17cc18e312833
+  Phone install NOT TESTED YET (no physical phone visible in adb).
+
+Polish checks (Android 14 x86_64 emulators, debug build, temporary
+integration_test/polish_test.dart, removed after the run):
+- 4 GB AVD (NeuroScriptTest): capacity memory=true; English "Break down my
+  notes" reply from local Qwen: source=local, 106,261 ms, 288 chars. Reply:
+  "## Big picture" (Water is a compound...), "## Key ideas", "## Word help",
+  short answers. Shorter and faster than the old long prompt (190,874 ms,
+  892 chars in the earlier run on this emulator).
+- 2 GB AVD (NeuroScriptLow): capacity memory=false; English reply from
+  OfflineStudyCoach: source=offline, 904 ms, 702 chars. No local model load.
+- Real app launch on the 2 GB AVD: process started, no Flutter or Android
+  crash in logcat, but the emulator screen showed black with zero rendered
+  frames and SystemUI ANR. Screenshot review NOT COMPLETED on the emulator.
+- Host checks: flutter test 29 passed; flutter analyze no issues.
+- Release APK rebuilt after the polish changes:
+  apk/NeuroScript.apk, 456,681,525 bytes, versionCode 5000, versionName 0.5.0,
+  native-code arm64-v8a, model asset 396,705,472 bytes present.
+  SHA-256 e6f5ddfc9070f738b00fcd1a090fd5305b2e38541d416a47c0953ecc31e2460c
+  Phone install NOT TESTED YET (no physical phone visible in adb).
+
+Local model swap trial (2026-12-30, Android 14 x86_64 4 GB AVD):
+- Downloaded Gemma 3 1B Instruct Q4_K_M (806,058,272 bytes) from
+  unsloth/gemma-3-1b-it-GGUF and swapped it into LocalLlm (same tests).
+- Run 1 (2 threads, 4096 context, 800 max tokens, 4-minute timeout): English
+  local reply did not finish; service timed out at 240,815 ms and the study
+  coach answered (source=offline), so the local test failed.
+- Run 2 (4 threads, 2048 context, 600 max tokens, 4-minute timeout): timed out
+  again at 240,826 ms, coach answered.
+- Run 3 (4 threads, 2048 context, 250 max tokens, 6-minute timeout): timed out
+  at 360,531 ms, coach answered. Gemma 3 1B did not finish a reply in 6
+  minutes on this emulator.
+- Decision: Gemma 3 1B is not smooth enough; reverted to Qwen3 0.6B
+  (396,705,472 bytes, SHA-256 starts ac2d9771) with 2 threads, 4096 context,
+  800 max tokens, 4-minute timeout. Old Gemma copy is deleted after the new
+  copy when found.
+- Re-test after revert: English reply source=local, 83,473 ms, 357 chars
+  (simple "## Big picture", "## Key ideas", "## Word help" with short lines).
+  Roman Urdu and Urdu still source=offline from the coach with correct
+  language. 2 tests passed. Temporary integration_test files and dev
+  dependency removed after the run.
+- Release APK rebuilt after the revert:
+  apk/NeuroScript.apk, 456,681,697 bytes, versionCode 5000, versionName 0.5.0,
+  native-code arm64-v8a, only Qwen3 0.6B GGUF (396,705,472 bytes) inside.
+  SHA-256 945ee70403aafe9392f4a9abf4d02c86c2d0da21225b42ef2d737e79d63a57c9
+  Phone install NOT TESTED YET (no physical phone visible in adb).

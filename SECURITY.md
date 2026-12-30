@@ -4,8 +4,8 @@
 
 | Version | Supported | Notes |
 | :--- | :--- | :--- |
-| `0.3.x` | :white_check_mark: | Current active release branch (`chore/stack-and-cleanup`). |
-| `< 0.3.0` | :x: | End of life; upgrade to `0.3.0` or later. |
+| `0.6.x` | :white_check_mark: | Current release (`main`, 0.6.0). |
+| `< 0.6.0` | :x: | Old builds; upgrade to `0.6.0` or later. Debug-signed 0.6.0 can update earlier builds with the same debug certificate. |
 
 ---
 

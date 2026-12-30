@@ -52,6 +52,54 @@ public class GeminiTests
         }
     }
 
+    [Fact]
+    public async Task DropsEdgesThatPointToMissingNodes()
+    {
+        using var client = new HttpClient(new BadEdgeStub());
+        var generator = new GeminiLessonGenerator(client, "test-only", "gemini-test");
+        var lesson = await generator.GenerateLessonAsync(Notes);
+        Assert.Equal(2, lesson.ConceptMap.Nodes.Count);
+        Assert.Single(lesson.ConceptMap.Edges);
+        Assert.Equal("n1", lesson.ConceptMap.Edges[0].From);
+        Assert.Equal("n2", lesson.ConceptMap.Edges[0].To);
+        Assert.Equal(2, lesson.Flashcards.Count);
+    }
+
+    [Fact]
+    public async Task BusyUpstreamMapsToRetryableUpstreamError()
+    {
+        using var client = new HttpClient(new ErrorStub(HttpStatusCode.ServiceUnavailable, null));
+        var generator = new GeminiLessonGenerator(client, "test-only", "gemini-test");
+        var ex = await Assert.ThrowsAsync<UpstreamException>(() => generator.GenerateLessonAsync(Notes));
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal(503, ex.StatusCode);
+    }
+
+    private sealed class BadEdgeStub : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            var text = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                title = "Plants",
+                conceptMap = new ConceptMapDto(
+                    [new("n1", "Plants", [1]), new("n2", "Chlorophyll", [2])],
+                    [new("n1", "n2", "uses"), new("n1", "sunlight", "needs"), new("n2", "", "uses")]),
+                flashcards = new[]
+                {
+                    new FlashcardDto("c1", "What do plants use?", "Sunlight", [1]),
+                    new FlashcardDto("c2", "What absorbs light?", "Chlorophyll", [2])
+                }
+            });
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new { candidates = new[] { new {
+                    finishReason = "STOP", content = new { parts = new[] { new { text } } }
+                } } })
+            });
+        }
+    }
+
     [Theory]
     [InlineData(HttpRequestError.NameResolutionError, 2)]
     [InlineData(HttpRequestError.SecureConnectionError, 2)]
@@ -76,6 +124,51 @@ public class GeminiTests
         var generator = new GeminiLessonGenerator(client, "test-only", "gemini-test");
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => generator.GenerateLessonAsync(Notes));
         Assert.Equal(attempts, handler.Calls);
+    }
+
+    [Fact]
+    public async Task GeminiRateLimitMapsToRetryableUpstreamError()
+    {
+        using var client = new HttpClient(new ErrorStub(HttpStatusCode.TooManyRequests, "17"));
+        var generator = new GeminiLessonGenerator(client, "test-only", "gemini-test");
+        var ex = await Assert.ThrowsAsync<UpstreamException>(() => generator.GenerateLessonAsync(Notes));
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal(429, ex.StatusCode);
+        Assert.Equal(17, ex.RetryAfterSeconds);
+    }
+
+    [Fact]
+    public async Task SafetyBlockedResponseMapsToContentBlocked()
+    {
+        using var client = new HttpClient(new SafetyStub());
+        var generator = new GeminiLessonGenerator(client, "test-only", "gemini-test");
+        var ex = await Assert.ThrowsAsync<UpstreamException>(() => generator.GenerateLessonAsync(Notes));
+        Assert.Equal("CONTENT_BLOCKED", ex.ErrorCode);
+        Assert.Equal(400, ex.StatusCode);
+    }
+
+    private sealed class ErrorStub(HttpStatusCode status, string? retryAfter) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            var response = new HttpResponseMessage(status);
+            if (retryAfter != null) response.Headers.TryAddWithoutValidation("Retry-After", retryAfter);
+            return Task.FromResult(response);
+        }
+    }
+
+    private sealed class SafetyStub : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new { candidates = new[] { new {
+                    finishReason = "SAFETY", content = new { parts = new[] { new { text = "" } } }
+                } } })
+            };
+            return Task.FromResult(response);
+        }
     }
 
     private sealed class ConnectFailure : HttpMessageHandler

@@ -16,6 +16,17 @@ class AppPalettes {
   AppPalettes._();
 
   // --------------------------------------------------------------------------
+  // Neutral general learning preset colors.
+  // --------------------------------------------------------------------------
+  static const generalPrimary = Color(0xFF2F5D62); // Calm teal
+  static const generalSecondary = Color(0xFF8A5A2B); // Warm earth accent
+  static const generalBackground = Color(
+    0xFFF7F8FA,
+  ); // Light neutral background
+  static const generalSurface = Colors.white;
+  static const generalText = Color(0xFF1F2933); // Dark slate text
+
+  // --------------------------------------------------------------------------
   // ADHD profile preset colors.
   // --------------------------------------------------------------------------
   static const adhdPrimary = Color(0xFF3F51B5); // Deep Indigo

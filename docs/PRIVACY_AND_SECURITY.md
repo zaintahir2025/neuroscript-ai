@@ -1,55 +1,43 @@
 # Privacy and Security
 
-This page describes the M1–M3 mobile app and its separately runnable ASP.NET Core proxy scaffold.
+Date: 2026-12-31.
 
-The [study assistant guide](STUDY_ASSISTANT.md) describes chat consent, device speech services, optional offline downloads and what leaves the phone. The private Wi-Fi build contains the proxy credential and should never be published.
+NeuroScript AI is used by learners who may be children. The public 0.6.0 APK collects no account data and has no ads, analytics or tracking.
 
-## Mobile app data flow
+## What stays on the device
 
-Capture, preprocessing, and OCR run on the device. The app computes a normalized SHA-256 hash and stores the reviewed transcript locally. Confirmation alone keeps data local. Existing study units are bundled JSON seeds.
+- Chat sessions, messages, attached extracted text and preferences are stored in an encrypted local SQLite database (Drift + sqlite3mc in SQLCipher-compatible mode).
+- The 256-bit database key and the random install ID are kept in `FlutterSecureStorage`. The database code checks that sqlite3mc is active and throws if encryption setup fails.
+- Photos and PDFs are read on the device. Only extracted text the learner sends is kept in chat history.
+- On-device Qwen model files live in private app storage. No note text is sent anywhere during local inference or when the rule-based coach answers.
 
-The separately runnable M3 proxy endpoint accepts note data from API callers, validates it, and returns a mock or Gemini lesson. The optional online action sends reviewed text, hash, profile, mode, version and installation ID after consent. Proxy request content is processed in memory and is not persisted by the service.
+## When data leaves the device
 
-## On-device database encryption
+- **Public APK:** no Gemini key, proxy URL credential or backend address is configured. It uses on-device Qwen (English) and the rule-based coach only. Nothing is sent to a server.
+- **Online-configured private build:** after the user sends a message, message history and attached text go to the configured AI service (Gemini directly or through the proxy). The proxy keeps Gemini credentials only in server environment variables. The learner's profile category label is not sent to the backend prompt style step; only a style instruction is used. Such configured builds are private and must not be released publicly with embedded keys.
+- The model download fetches the Qwen3 0.6B GGUF from the pinned Hugging Face URL over HTTPS. It checks exact byte size and SHA-256 before moving the file into place. No personal data is sent in that request.
 
-On Android and iOS, `lib/data/database/connection/connection_native.dart`:
+## Permissions and backup
 
-1. Reads a database key from `FlutterSecureStorage`, or creates 32 random bytes and stores their Base64 representation.
-2. Opens the SQLite database with sqlite3mc in SQLCipher-compatible mode.
-3. Applies the key and checks that `sqlite3mc_version()` returns a value.
-4. Throws `DatabaseEncryptionException` if configuration or verification fails.
+Android manifest declares INTERNET, ACCESS_NETWORK_STATE, CAMERA and RECORD_AUDIO (audio only when the user starts dictation; camera only when attaching a photo). `android:allowBackup="false"` prevents Android cloud backup of app data. Storage writes are to private app storage; legacy external storage permission is removed. Runtime permission and denial behavior on a physical device is NOT TESTED YET.
 
-This prevents the app from silently continuing when the configured encryption library is unavailable. It does not establish that every user device has hardware-backed storage; key protection is provided by the platform/plugin implementation. `test/encryption_verification_test.dart` contains automated key and encrypted-file checks. Real-device extraction testing is NOT TESTED YET.
+## Data deletion
 
-`AppDatabase.clearAllData()` removes local rows, closes and removes the app database file, then deletes the stored database key. Losing that key makes the encrypted database unreadable. Backups and key recovery are not implemented in this scope. When a nonempty study database has no available key, startup stops without generating a replacement. Retry after unlocking the device. Reset requires confirmation and permanently discards local study data. It cannot recover old notes.
+Settings and About provide privacy text. `AppDatabase.clearAllData()` deletes rows, closes and removes the database file, and deletes the stored database key. Clearing app data or uninstalling also removes private files and the key; old encrypted data cannot be recovered without the key. Device-level deletion testing is NOT TESTED YET.
 
-## Proxy security boundary
+## Backend security
 
-The standalone proxy code:
+- `NEUROSCRIPT_PROXY_API_KEY` is required for `/api/v1/*`; comparison is constant-time.
+- Per-install and per-network in-memory rate limits, body size limit (256 KB), line/character limits, request timeout, RFC 7807 errors, correlation IDs and security headers are implemented.
+- Gemini credentials stay server-side. Logs contain metadata only (masked install ID, profile label, counts, status, elapsed time), not note text.
+- Rate limits do not coordinate across multiple instances. Proxy key is a shared client secret, not user authentication. No proxy deployment URL is verified in this repository.
 
-- Expects `NEUROSCRIPT_PROXY_API_KEY` in server configuration/environment for lesson requests and uses a fixed-time comparison for the supplied key.
-- Applies a per-install in-memory rolling-window rate limit (default 20 requests per 60 seconds).
-- Limits request body size, line count, and total line characters.
-- Returns structured error responses and logs operational metadata such as masked install ID, profile, counts, status, and elapsed time.
-- Does not contain a database or persistent request-log store. Rate-limit timestamps are held in process memory.
-- Defaults to mock. In Gemini mode Google receives the reviewed text and style instructions derived from the preset. Review provider data terms before using real notes. Google retention is NOT TESTED YET.
+## Public build hygiene
 
-For local API development, set `NEUROSCRIPT_PROXY_API_KEY` in the server process environment. The PowerShell Gemini launcher reads server/.env for local use. A deployed service must use independently provisioned secrets and reviewed network settings.
+- The release APK is built with no `GEMINI_API_KEY`, `API_KEY` or private `PROXY_URL` define.
+- No secrets, keystores, `.env` files or private server addresses are tracked. The final audit checked current files, Git history patterns and strings in the APK; see `SECURITY_AUDIT.md` and `docs/evidence/`.
+- No TLS bypass or cleartext exception is configured.
 
-## Data inventory
+## Not verified
 
-| Data | Current mobile app | Separate proxy endpoint |
-| --- | --- | --- |
-| Camera/gallery image bytes | Processed locally; not submitted by capture/review UI | Not expected by the endpoint |
-| Confirmed OCR transcript | Saved in local encrypted database | Request body field for callers that use the proxy endpoint after consent |
-| SHA-256 document hash | Saved locally for duplicate detection | Request body field for callers that use the proxy endpoint |
-| Lesson, flashcards, review state | Local database; an online request can create a lesson | Mock or Gemini response; not persisted by proxy code |
-| Learner profile | Stored locally | Request field for callers that use the proxy endpoint |
-| Install ID | Stored through `FlutterSecureStorage` when proxy client needs it; memory fallback exists | Used for per-install rate limiting and masked operational logs |
-| Review history | Local database | Not included in the current proxy request |
-
-## Limits and items not verified
-
-- Physical-device encryption, keystore/keychain behavior, and proxy network round-trips are NOT TESTED YET.
-- Security testing of a deployed proxy, TLS configuration, backups, key rotation, and multi-instance rate limiting is NOT TESTED YET.
-- OCR text is sensitive learner data. The shared APK keeps text on device. Only send non-sensitive example notes to a trusted demo service.
+Physical-device keystore/hardware backing, screen lock behavior, proxy deployment TLS/secrets, multi-instance limits, Google data retention and privilege extraction tests are NOT TESTED YET. No method can guarantee every future vulnerability is absent.

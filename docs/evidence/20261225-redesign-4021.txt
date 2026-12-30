@@ -1,0 +1,39 @@
+NeuroScript AI — UI redesign build 4021 (version 0.4.11-independent)
+Date: 2026-12-25
+
+What changed
+- New design system in lib/core/theme/app_theme.dart: Atkinson Hyperlegible font globally,
+  rounded cards (radius 18, 14 for Autism), flat cards with soft borders, gradient hero
+  cards, pill chips, wider spacing, NavigationBar theme.
+- New bottom navigation lib/core/widgets/study_nav.dart (Home/Library, Progress, Settings),
+  hidden at text scale >= 1.5 to avoid overflow.
+- Home/Library (lib/features/library/library_screen.dart): compact "Today's plan" gradient
+  hero with greeting and profile name, due count, review/add-notes action and progress bar;
+  quick-action chips (Study assistant, Scan notes, Saved scans); search + sort; All / Due
+  Today / Caught up filters; new rounded lesson cards with progress bar; compact empty and
+  no-match states (Reset Search & Filters kept).
+- Lesson overview: gradient hero with meta badges, Study assistant, Review Now, Concept Map,
+  restyled flashcard cards and "Quick understanding check".
+- Progress: hero mastery ring with stat tiles, restyled Leitner box badges and per-lesson
+  progress cards, bottom navigation.
+- Settings: intro text and bottom navigation (index 2).
+- Study assistant: suggestion buttons now use icons.
+- Flashcard review: flatter card style and gradient summary badge.
+
+Checks
+- dart format --output=none --set-exit-if-changed lib test: exit 0.
+- flutter analyze --no-pub: No issues found! (ran in 16.3s).
+- flutter test --no-pub: 168 tests passed (before final label tweak); after final tweak
+  widget_test + golden_test: 20 tests passed.
+- Release APK build:
+  flutter --no-version-check build apk --release --build-name=0.4.11-independent
+  --build-number=4021 --target-platform android-arm64 --dart-define-from-file=<direct Gemini defines>
+  Result: Built build\app\outputs\flutter-apk\app-release.apk (506.7MB), BUILD 0.
+- Copied to apk/NeuroScript.apk
+  size 531,350,315 bytes
+  SHA256 fc3cd90e8135dcf1fadefd9fcea27c2cafb88758a3c2684e224d355aaea5d917
+  package ai.neuroscript.app versionCode 4021 versionName 0.4.11-independent label "NeuroScript AI"
+
+NOT TESTED YET
+- No Android device or emulator connected (adb devices empty). On-device visual check,
+  navigation, and direct Gemini calls from the APK are NOT TESTED YET.

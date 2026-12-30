@@ -1,172 +1,76 @@
-# ASP.NET Core Proxy Gateway API Specification
+# ASP.NET Core Proxy API
 
-This document describes the current REST endpoints exposed by the standalone NeuroScript AI proxy (`server/NeuroScriptProxy/`), built with ASP.NET Core (.NET 10). Configured builds call the proxy from transcript review or Saved scans after consent.
+Base URL in the local HTTP profile: `http://localhost:5255`. No production deployment URL is configured or verified in this repository. The proxy is optional. A public app build with no proxy URL and key runs fully on-device.
 
----
+## Authentication and common headers
 
-## 1. Overview & Authentication
+- `X-Api-Key: <key>` is required on all `/api/v1/*` routes. The server compares it with `NEUROSCRIPT_PROXY_API_KEY` in constant time.
+- `X-Install-Id` is optional for per-install rate limiting. Missing values become `anonymous-client`; values over 128 characters are hashed for limiter storage.
+- `X-Correlation-ID` is optional (1–64 characters of `A-Z a-z 0-9 . _ -`). The server returns a correlation ID on every response.
+- Request bodies are JSON, maximum 256 KB.
+- Limits: 20 requests/minute per install ID and 120 requests/minute per client IP by default (`GLOBAL_RATE_LIMIT` changes the network limit). `Retry-After` is returned on 429.
+- Every response sends `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive `Permissions-Policy`.
 
-The proxy gateway provides rate limiting and a stateless API. The default provider is mock. Setting `LESSON_PROVIDER=gemini`, `GEMINI_MODEL` and `GEMINI_API_KEY` in the server environment enables Gemini for lesson generation and tutor mode. See the README for setup.
+## Endpoints
 
-* **Local URL:** The `http` launch profile uses `http://localhost:5255`; use the address printed by ASP.NET Core if running another profile. No production deployment URL is configured or verified.
-* **OpenAPI Specification:** Planning contract at [`docs/contracts/proxy-api.openapi.yaml`](contracts/proxy-api.openapi.yaml). It includes a proposed operation not implemented in the current runtime; this page describes current routes.
-* **Authentication Header:** All protected endpoints require an `X-Api-Key` HTTP header.
-  * The server performs a constant-time cryptographic equality check (`CryptographicOperations.FixedTimeEquals`) against the configured server secret (`NEUROSCRIPT_PROXY_API_KEY`).
-  * Empty or missing keys return `HTTP 401 Unauthorized`.
-* **Client Identification Header:** Callers may supply `X-Install-Id`. The current service uses its value as an in-memory rate-limit key; if omitted it uses `anonymous-client`. Configured builds can call it from Saved scans.
+### `GET /health`, `GET /health/live`, `GET /health/ready`
 
----
+Public. Returns `200` with `{ "status": "Healthy", "timestamp": "...", "provider": "..." }`. `provider` is the active lesson generator name (`Mock` or `Gemini`).
 
-## 2. Rate Limiting & Quotas
+### `POST /api/v1/lessons/generate`
 
-The proxy uses an in-memory sliding-window rate limiter:
+Headers: `X-Api-Key`, optional `X-Install-Id`.
 
-* **Default Limit:** 20 requests per minute per `X-Install-Id`.
-* **Standard Response Headers:**
-  * `X-RateLimit-Limit`: Maximum requests permitted within the 1-minute window (e.g., `20`).
-  * `X-RateLimit-Remaining`: Count of requests remaining in the current window.
-  * `Retry-After`: Returned on `HTTP 429 Too Many Requests`, specifying seconds the client must wait before retrying.
+Request fields: `noteHash` (non-blank), `lines` (1–200 non-blank strings, total at most 25,000 characters), `profile`, `mode` (`standard` or `tutor`), `clientVersion`. Optional `tutor` object for `mode: tutor` (`action: ask | grade | hint`, `style`, `language`, question/history limits). Tutor mode requires Gemini; the mock returns `503 TUTOR_UNAVAILABLE`.
 
----
+Success returns the lesson JSON shape in `docs/contracts/lesson.schema.json` (or `TutorReply` for tutor mode). Gemini output is checked for schema, ID uniqueness, node/card count, citation line bounds, graph endpoints, and a conservative lexical source-support check: each node label and flashcard question+answer must share at least one content word (3+ letters/digits, not a stop word) with the lines it cites. This is not semantic grounding; accuracy is NOT MEASURED YET.
 
-## 3. Endpoints
+### `POST /api/v1/chat`
 
-### 3.1 Health Check (`GET /health`)
+Headers: `X-Api-Key`, optional `X-Install-Id`.
 
-Returns the operational status of the proxy gateway and the active lesson generation provider.
-
-* **Method:** `GET`
-* **Path:** `/health`
-* **Authentication:** None required (public health probe).
-
-#### Response 200 OK
-
-`timestamp` is generated at runtime; the value below is a placeholder.
-
+Request:
 ```json
 {
-  "status": "Healthy",
-  "timestamp": "<UTC date-time generated at runtime>",
-  "provider": "Mock Generator (M3 Baseline)"
+  "messages": [{ "role": "user", "content": "Cell: basic unit of life." }],
+  "profile": "General",
+  "language": "English",
+  "clientVersion": "0.6.0"
 }
 ```
 
----
+Limits: 1–40 messages; roles `user` or `assistant`; each content up to 16,000 characters; total up to 60,000; language empty or `English | Roman Urdu | Urdu`.
 
-### 3.2 Lesson Generation (`POST /api/v1/lessons/generate`)
-
-Returns a mock or Gemini lesson. Gemini responses use source "cloud". The server checks reference bounds and graph endpoints. When `mode` is `tutor`, the endpoint instead returns a tutor reply for the `tutor` object (actions `ask`, `hint` and `grade`); tutor mode is available only with the Gemini provider. Citation range checks do not prove semantic support. Factual accuracy is NOT MEASURED YET.
-
-* **Method:** `POST`
-* **Path:** `/api/v1/lessons/generate`
-* **Headers:**
-  * `Content-Type: application/json`
-  * `X-Api-Key: <client-proxy-key>`
-  * Optional `X-Install-Id: <installation-id>`; omitted IDs share the `anonymous-client` rate-limit key.
-* **Payload Constraints:**
-  * Maximum request body size: 256 KB (enforced at Kestrel web server level).
-  * Maximum lines array count: 200 lines.
-  * Maximum total characters: 25,000 characters.
-
-#### Request Example
-
+Success:
 ```json
-{
-  "noteHash": "36ee46c1ffe25295fa612eea57275be5c05f13fff87d58e803949599c150653c",
-  "profile": "Dyslexia",
-  "mode": "standard",
-  "clientVersion": "0.3.1-m3",
-  "lines": [
-    "Photosynthesis",
-    "Chloroplast: contains chlorophyll."
-  ]
-}
+{ "reply": "## Big picture\n...", "provider": "Gemini" }
 ```
 
-#### Response 200 OK
+Mock mode returns a deterministic breakdown with provider `"Mock"`. Gemini mode sends a study-coach system prompt with the profile's style instruction. The profile category name (for example ADHD) is not sent in the prompt; the returned client label is still `proxy`. Gemini calls use temperature 0.3, max 4096 output tokens and a 50-second deadline.
 
-*Conforms strictly to [`docs/contracts/lesson.schema.json`](contracts/lesson.schema.json)*.
+## Error format
 
-The mock provider returns a lesson-shaped response. Source-line references in mock data do not establish that content is accurate or grounded.
-
+Errors use `application/problem+json`:
 ```json
-{
-  "schemaVersion": 1,
-  "title": "Photosynthesis",
-  "meta": {
-    "profile": "Dyslexia",
-    "source": "mock",
-    "promptVersion": "v1"
-  },
-  "conceptMap": {
-    "nodes": [
-      { "id": "n1", "label": "Photosynthesis", "sourceLines": [1] },
-      { "id": "n2", "label": "Chloroplast: contains chl...", "sourceLines": [2] }
-    ],
-    "edges": [
-      { "from": "n1", "to": "n2", "label": "leads to" }
-    ]
-  },
-  "flashcards": [
-    {
-      "id": "c1",
-      "question": "Explain the concept from line 1: Photosynthesis",
-      "answer": "Photosynthesis",
-      "sourceLines": [1],
-      "chunks": ["Explain the concept from line 1: Photosynthesis", "Photosynthesis"]
-    },
-    {
-      "id": "c2",
-      "question": "What is Chloroplast?",
-      "answer": "contains chlorophyll.",
-      "sourceLines": [2],
-      "chunks": ["What is Chloroplast?", "contains chlorophyll."]
-    }
-  ],
-  "rawNotes": "Photosynthesis\nChloroplast: contains chlorophyll.",
-  "verificationQuestion": {
-    "question": "Based on line 1, what is the main topic introduced?",
-    "sourceLines": [1]
-  }
-}
+{ "type": "about:blank", "title": "Rate Limit Exceeded", "status": 429, "detail": "...", "errorCode": "RATE_LIMITED" }
 ```
 
----
+| Status | Error code | Cause |
+|---|---|---|
+| 400 | `INVALID_INPUT` | Invalid or missing fields, malformed JSON, invalid tutor payload |
+| 400 | `CONTENT_BLOCKED` | Gemini safety or recitation block |
+| 401 | `UNAUTHORIZED` | Missing or wrong `X-Api-Key` |
+| 413 | `PAYLOAD_TOO_LARGE` | Body over 256 KB |
+| 413 | `LINE_LIMIT_EXCEEDED` | More than 200 lesson lines |
+| 413 | `CHAR_LIMIT_EXCEEDED` | More than 25,000 lesson characters |
+| 429 | `RATE_LIMITED` | Install/network limit or upstream Gemini 429/503 |
+| 499 | — | Client cancelled the request |
+| 500 | `INTERNAL_ERROR` | Unhandled server error |
+| 502 | `UPSTREAM_ERROR` | Provider failure, invalid/empty response or unexpected endpoint error |
+| 503 | `PROXY_NOT_CONFIGURED` | Server is missing its proxy key |
+| 503 | `TUTOR_UNAVAILABLE` | Tutor mode used with the mock provider |
+| 504 | `UPSTREAM_TIMEOUT` | Upstream deadline expired |
 
-## 4. Error Responses (`application/problem+json`)
+## Security boundary
 
-Errors created by the endpoint use RFC 7807-style Problem Details objects. Oversized request bodies may be rejected by Kestrel before the endpoint runs, so their response body is not guaranteed to use this format.
-
-```json
-{
-  "type": "about:blank",
-  "title": "Rate Limit Exceeded",
-  "status": 429,
-  "detail": "Rate limit of 20 requests per minute exceeded. Retry after the interval shown in the Retry-After header.",
-  "errorCode": "RATE_LIMITED"
-}
-```
-
-### Error code reference
-
-| Status Code | Error Code | Root Cause |
-| :--- | :--- | :--- |
-| **400 Bad Request** | `INVALID_INPUT` | Missing `noteHash` or empty `lines` array. |
-| **401 Unauthorized** | `UNAUTHORIZED` | Missing or invalid `X-Api-Key` header. |
-| **413 Payload Too Large** | `LINE_LIMIT_EXCEEDED` | Request contains more than 200 lines. |
-| **413 Payload Too Large** | `CHAR_LIMIT_EXCEEDED` | Cumulative text exceeds 25,000 characters. |
-| **429 Too Many Requests** | `RATE_LIMITED` | Install ID exceeded 20 requests in 60 seconds. |
-| **502 Bad Gateway** | `UPSTREAM_ERROR` | The configured lesson provider failed. |
-| **503 Service Unavailable** | `PROXY_NOT_CONFIGURED` | Server missing `NEUROSCRIPT_PROXY_API_KEY` configuration. |
-| **503 Service Unavailable** | `TUTOR_UNAVAILABLE` | Tutor mode was requested while the mock provider is active. |
-
----
-
-## 5. Security and privacy boundary
-
-1. **Current service behavior:**
-   * The proxy implementation has no database or file-based request-content store. Request content is passed to the provider in memory; the selected provider can be Gemini. This code review does not establish behavior of a future deployment or hosting environment.
-2. **Logging:**
-   * Success and rate-limit log messages include metadata such as a masked install ID, profile, line/character counts, status, and elapsed time. The error handler also logs exception diagnostics and profile. The endpoint code does not deliberately log transcript or card text.
-3. **Mock provider scope:**
-   * In Gemini mode, Google receives numbered transcript lines and style instructions derived from the preset. Photos, the installation ID, hash and profile label are excluded from the provider payload.
+The proxy is stateless and has no database or request-content log. Audit logs contain metadata only (masked install ID, profile label, counts, status, elapsed time). The server keeps Gemini credentials in server environment variables. The proxy API key is a shared client secret, not user authentication. Rate limits are in-memory and do not coordinate across multiple server instances (NOT TESTED for multi-instance use). Live Gemini and a deployed proxy are NOT TESTED in the latest run.

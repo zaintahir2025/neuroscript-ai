@@ -1,61 +1,79 @@
 // ============================================================================
-// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// NeuroScript AI: Chat Learning Assistant
 // File: lib/main.dart
 //
-// Description:
-//   Primary application entry point for the NeuroScript AI Flutter client.
-//   Initializes platform bindings, registers Riverpod dependency injection
-//   overrides (including the encrypted Drift database), and boots the root
-//   MaterialApp configured with GoRouter and profile-adaptive theming.
-//
-// Key Concepts:
-//   - WidgetsFlutterBinding: Ensures native platform channels and engine bindings
-//     are operational before any asynchronous initialization runs.
-//   - Riverpod ProviderScope: The root container storing all application state
-//     and service singletons with declarative lifecycle management.
-//   - Encrypted Drift Database: Injected at the root so that repository singletons
-//     can safely query encrypted SQLite tables using SQLCipher.
-//   - GoRouter Integration: Declarative, deep-link capable navigation that guards
-//     unauthenticated routes and directs first-time learners to Onboarding.
-//   - Profile-Adaptive Theming: Dynamically recalculates color schemes, typography,
-//     and spacing tokens whenever the active learner profile (ADHD, Dyslexia,
-//     or Autism) is selected or updated.
+// Entry point. Starts Riverpod, applies the profile-adaptive theme and opens
+// the router. Chat history is stored locally in an encrypted database.
 // ============================================================================
+
+import 'dart:async';
+import 'dart:io' show Platform;
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/models/profile_type.dart';
 import 'core/routing/app_router.dart';
-import 'core/theme/app_palettes.dart';
 import 'core/theme/app_theme.dart';
-
 import 'features/providers.dart';
+import 'services/local_llm.dart';
 
-/// The entry point for the Android and iOS Flutter application.
 void main() {
-  // 1. Ensure Flutter engine and platform channels are initialized
-  WidgetsFlutterBinding.ensureInitialized();
-
-  // Riverpod owns the database so a confirmed reset can reopen it.
-  runApp(const ProviderScope(child: NeuroScriptApp()));
+  runZonedGuarded(
+    () {
+      WidgetsFlutterBinding.ensureInitialized();
+      FlutterError.onError = (details) {
+        FlutterError.presentError(details);
+      };
+      PlatformDispatcher.instance.onError = (error, stack) {
+        debugPrint('Unhandled app error: ${error.runtimeType}');
+        return true;
+      };
+      ErrorWidget.builder = (_) => const _FriendlyError();
+      runApp(const ProviderScope(child: NeuroScriptApp()));
+      if (Platform.isAndroid) {
+        // Download the Qwen3 model to private storage before the first
+        // fallback. The first download needs an internet connection.
+        unawaited(
+          const LocalLlm().prepare().then<void>((_) {}, onError: (_) {}),
+        );
+      }
+    },
+    (error, stack) {
+      debugPrint('Unhandled zone error: ${error.runtimeType}');
+    },
+  );
 }
 
-/// The root application widget that listens to profile changes and renders
-/// the active theme and router configuration.
+class _FriendlyError extends StatelessWidget {
+  const _FriendlyError();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Material(
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Something went wrong on this screen. Go back and try again.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class NeuroScriptApp extends ConsumerWidget {
   const NeuroScriptApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Watch the GoRouter provider for route transitions and route guards
     final router = ref.watch(appRouterProvider);
-
-    // Watch the active learner profile to dynamically switch accessibility themes
     final profileAsync = ref.watch(activeProfileProvider);
     final a11y = ref.watch(accessibilityPreferencesProvider);
-
-    // Default to the Dyslexia profile (warm cream background) if loading
-    final currentProfile = profileAsync.value ?? ProfileType.dyslexia;
+    final currentProfile = profileAsync.value ?? ProfileType.general;
     final theme = AppTheme.getTheme(
       currentProfile,
       highContrast: a11y.highContrast,

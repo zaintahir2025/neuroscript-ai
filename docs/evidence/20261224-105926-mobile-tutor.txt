@@ -1,0 +1,4 @@
+2026-12-24T10:59:26.4309871+05:00
+x86_64
+12-24 11:05:18.415  7554  7554 I flutter : MOBILE_CHECK verified private Qwen file
+12-24 11:05:18.766  7554  7554 I flutter : MOBILE_CHECK ERROR Bad state: Needs a 64-bit device, 4 GB RAM and enough free memory. Close other apps or use saved cards.

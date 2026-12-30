@@ -1,38 +1,20 @@
-# Milestone Roadmap
+# Milestone Status
 
-This roadmap summarizes the implementation recorded in the repository. “Complete” means that the corresponding M1–M3 code and documentation are present; it does not mean that all platforms or intended users have evaluated the feature. Future work remains planned until it is implemented and supported by evidence.
+Date: 2026-12-31. This records the repository state for version 0.6.0. "Implemented" means code is present; it does not mean physical-device or user outcomes are verified. Evidence is under `docs/evidence/`.
 
-## M1: Foundations and requirements
+| Milestone | Status | Notes |
+|---|---|---|
+| M1 Foundations and requirements | Complete in repository | Flutter app, profiles, themes, docs, requirements. |
+| M2 Local study and persistence | Complete in repository | Encrypted Drift database, profiles, chat history, data deletion helpers. Physical keystore NOT TESTED YET. |
+| M3 Capture and notes | Partly present | PDF text extraction and ML Kit on-device image OCR feed chat attachments. Older camera capture/OCR review screens were removed in the chat-first simplification. Device OCR accuracy NOT MEASURED YET. |
+| M4 AI study support and validation | Implemented for chat scope | Gemini direct/proxy routing, Qwen on-device fallback (English), rule-based coach, multilingual replies, backend validation with conservative lexical source support. Live Gemini NOT TESTED; physical Qwen NOT TESTED YET. |
+| M5 Accessibility and quality | Implemented for chat scope | General/ADHD/Dyslexia/Autism presets, combinable spacing/reading ruler/focus mode/high contrast/reduced motion, read-aloud, dictation. Automated tests pass; accessibility audit NOT MEASURED YET. |
+| M6 Release and handover | Partly complete | Cleanup, single universal release APK, security audit, GitHub sync and release notes. Physical-device matrix, approved student evaluation, production signing key and deployed proxy remain open. |
 
-**Repository status: Complete.** The project includes the Flutter app foundation, profile selection and themes, study-data contracts, bundled study units, and initial requirements documentation.
+## Open items for FYP evaluation
 
-## M2: Local study and persistence
-
-**Repository status: Complete.** The app includes a Drift data layer, local encrypted SQLite configuration, bundled study content, flashcard review scheduling, concept maps, and progress views. Automated tests cover selected database, scheduler, and interface behavior. Physical-device storage and student outcomes are NOT TESTED YET / NOT MEASURED YET.
-
-## M3: December — capture, transcript review and demo lessons
-
-**Implementation in progress.** The app includes camera/gallery intake, a pure-Dart preprocessing pipeline, on-device Google ML Kit text recognition, an editable transcript, duplicate detection, and local transcript storage. The optional demo request in Saved scans calls the ASP.NET Core mock and saves a validated response as a labeled study set. The shared offline APK omits the proxy key. Hosted deployment, the physical camera journey and iOS are NOT TESTED YET. Handwriting accuracy is NOT MEASURED YET.
-
-The current image pipeline differs from some methods named in the original proposal. See [ADR-005](adr/ADR-005-pure-dart-image-preprocessing.md) and [FR-02](requirements.md) for the implemented method and evaluation limits.
-
-## M4: Study material generation and validation
-
-**Partly implemented.** Gemini lesson creation and tutoring validate response shape and citation bounds. Optional Android offline mode retrieves passages. Semantic validation, model-generated offline lessons and automatic retry queues remain open.
-
-## M5: Accessibility and quality review
-
-**Partly implemented.** Read aloud, voice typing, support check-ins and profile-based study styles are available. Voice quality and accessibility with students are NOT MEASURED YET.
-
-The current project focuses on dyslexia, ADHD, and autism. Any expansion to additional disability groups requires its own requirements and student-centered review; it is not part of the current M1–M3 implementation.
-
-## M6: Evaluation and handover
-
-**In progress.** The [setup and acceptance guide](STUDY_ASSISTANT.md) covers handover. Physical-device tests and approved student evaluation are NOT TESTED YET.
-
-## Evidence and release practice
-
-- Report a test or build result only with output from the relevant revision.
-- Store benchmark, OCR accuracy, and device-validation logs under `docs/evidence/` before reporting measurements.
-- Keep implementation status separate from planned requirements and evaluation targets.
-- See [EVALUATION.md](EVALUATION.md), [DEVICE_VERIFICATION_MATRIX.md](DEVICE_VERIFICATION_MATRIX.md), and [TECH_STACK.md](TECH_STACK.md) for the current evidence boundary and planned technologies.
+- Physical Android device: install from package file, first-run download, offline Qwen inference, memory gate, camera/OCR, TTS/STT, keystore, reading ruler/focus mode visual check.
+- iOS build and device checks (not possible on the Windows host).
+- User evaluation with consent (no participant data collected in this repository).
+- Production release keystore and deployed HTTPS proxy with real secrets (not created here; current APK uses the existing debug signing key for in-place update compatibility).
+- Live Gemini quota/safety testing.

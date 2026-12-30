@@ -1,0 +1,23 @@
+2026-12-21T13:33:18.8936248+05:00
+package: name='ai.neuroscript.app' versionCode='4013' versionName='0.4.3-gemini' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+EFD83FA99D92C9954CC6DBE045F1B3745623920FDCC4DD6701F11DEF3EFBC266
+Same signing certificate as previous private build
+No raw Gemini credential, .env or GGUF file in APK. Local endpoint and proxy token present for 3 architectures.
+['lib/arm64-v8a/libllama-common.so', 'lib/arm64-v8a/libllama.so', 'lib/arm64-v8a/libllamadart.so', 'lib/x86_64/libllama-common.so', 'lib/x86_64/libllama.so', 'lib/x86_64/libllamadart.so']
+4013-analysis
+No issues found! (ran in 26.2s)
+4013-flutter-retest
+01:21 +155: All tests passed!
+4013-parser
+No issues found!
+4013-targeted
+00:17 +20: All tests passed!
+4013-backend
+Passed!  - Failed:     0, Passed:    29, Skipped:     1, Total:    30, Duration: 2 s - NeuroScriptProxy.Tests.dll (net10.0)
+4013-live
+Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, Duration: 1 s - NeuroScriptProxy.Tests.dll (net10.0)
+4013-cloud
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 17 s - NeuroScriptProxy.Tests.dll (net10.0)
+apk4013
+√ Built build\app\outputs\flutter-apk\app-release.apk (81.0MB)
+4013-live selected mock by default. 4013-cloud reran LiveSyntheticLesson with LESSON_PROVIDER=gemini and TEST_LIVE_GEMINI=1 using synthetic notes and verified cloud cards and map nodes. Targeted tests rerun after JSON guards. Local model tests used simulated responses. Host model transfer incomplete. Qwen inference, physical phone and accessibility NOT TESTED YET. Learning outcomes NOT MEASURED YET.

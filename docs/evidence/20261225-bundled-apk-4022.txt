@@ -1,0 +1,58 @@
+NeuroScript AI — fully bundled offline models, build 4022 (version 0.4.12-independent)
+Date: 2026-12-25
+
+Why
+- On the phone, the Settings > Offline AI dialog still showed a "Download or resume · 23 MB"
+  button for the MiniLM note comparison model and old text named the separate Qwen model.
+- The offline model is now Qwen3 0.6B Instruct instead of Qwen2.5 0.5B. It is newer, supports more
+  languages, and its Q4_K_M file is 396,705,472 bytes instead of 491,400,032 bytes (95 MB smaller).
+- The MiniLM note comparison model is now bundled in the APK too. No download button remains
+  in the app for either model.
+
+Changes
+- lib/services/pocket_tutor.dart: model bytes 396,705,472, SHA-256 ac2d9771...0d524a, pinned
+  URL revision 50968a4468ef4233ed78cd7c3de230dd1d61a56b, asset
+  assets/models/qwen3-0.6b-instruct-q4_k_m.gguf, private file qwen3-0.6b-q4km.gguf. After a
+  successful copy the older 491 MB qwen-0.5b-q4km.gguf file is deleted from private storage.
+  Free-space checks use 550 MB.
+- lib/services/meaning.dart: MiniLM (23,026,053 bytes, SHA-256 4278337f...02474) is copied from
+  asset assets/models/minilm-v2.onnx into private storage. Download and remove functions removed.
+- lib/features/common/meaning_check.dart: prepare state instead of download/remove buttons.
+- lib/main.dart: copies Qwen3 and MiniLM on first Android start.
+- lib/features/lesson/offline_options.dart, lib/features/settings/settings_screen.dart: text now
+  says Qwen3 0.6B / 397 MB / included with the app.
+- android/app/build.gradle.kts: added "onnx" to noCompress.
+- pubspec.yaml: version 0.4.12+4022; assets updated. lib/core/app_config.dart kAppVersion 0.4.12.
+  tool/phone-direct.ps1: build 4022, uses build/ copies as cache.
+- .gitignore: assets/models/*.onnx.
+- Docs and CHANGELOG updated (README, STUDY_ASSISTANT, TECH_STACK, ARCHITECTURE, requirements).
+- test/study_assistant_test.dart: pinned revision expectation updated to 50968a44...
+
+Model files used (verified after download)
+- assets/models/qwen3-0.6b-instruct-q4_k_m.gguf  396,705,472 bytes
+  SHA-256 ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a
+  Source: unsloth/Qwen3-0.6B-GGUF revision 50968a4468ef4233ed78cd7c3de230dd1d61a56b
+- assets/models/minilm-v2.onnx  23,026,053 bytes
+  SHA-256 4278337fd0ff3c68bfb6291042cad8ab363e1d9fbc43dcb499fe91c871902474
+  Source: sentence-transformers/all-MiniLM-L6-v2 rev 1110a243... path onnx/model_qint8_arm64.onnx
+- Both files are gitignored APK assets.
+
+Checks
+- dart format --output=none --set-exit-if-changed lib test: exit 0.
+- flutter analyze --no-pub: No issues found!
+- flutter test --no-pub: 168 tests passed.
+- Release APK build (arm64, direct Gemini defines from server/.env): exit 0,
+  Built app-release.apk (438.4MB).
+- APK copied to apk/NeuroScript.apk
+  size 459,669,205 bytes
+  SHA256 5328d0e9afe2b3249bfec6a6a4f6f9b1994efa04e82e554e3674d3b65f1025bf
+  package ai.neuroscript.app versionCode 4022 versionName 0.4.12-independent
+  apksigner: signature valid, signer C=US, O=Android, CN=Android Debug
+- APK entries confirmed: assets/flutter_assets/assets/models/qwen3-0.6b-instruct-q4_k_m.gguf
+  (396,705,472), assets/flutter_assets/assets/models/minilm-v2.onnx (23,026,053),
+  lib/arm64-v8a/libllama*.so; no qwen2.5 entries.
+
+NOT TESTED YET
+- No Android device or emulator connected (adb devices empty). On-device install/update,
+  first-start copy of both models, Qwen3 offline inference, MiniLM comparison, and direct
+  Gemini calls are NOT TESTED YET. Qwen3 model quality is NOT MEASURED YET.

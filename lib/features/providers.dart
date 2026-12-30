@@ -1,21 +1,8 @@
 // ============================================================================
-// NeuroScript AI: Privacy-Preserving Study Platform for Neurodivergent Learners
+// NeuroScript AI: Chat Learning Assistant
 // File: lib/features/providers.dart
 //
-// Description:
-//   Application-wide Riverpod dependency injection and reactive state providers.
-//   Orchestrates configuration, encrypted database singletons, domain repositories,
-//   and asynchronous state streams driving the user interface.
-//
-// Key Concepts:
-//   - Riverpod Unidirectional Dataflow: Decouples UI presentation from business
-//     logic and data access, automatically propagating state changes to listening widgets.
-//   - FutureProvider Caching & Invalidation: Caches asynchronous queries (e.g. lesson
-//     summaries, scheduler metrics) and allows fine-grained cache invalidation
-//     via `ref.invalidate(...)` after review sessions or settings changes.
-//   - Dependency Injection: Enables automated widget tests to override production
-//     providers (such as `appDatabaseProvider` or `lessonRepositoryProvider`) with
-//     in-memory mocks using ProviderScope overrides.
+// Riverpod dependency injection and shared reactive state.
 // ============================================================================
 
 import 'dart:convert';
@@ -25,119 +12,131 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/app_config.dart';
 import '../core/models/profile_type.dart';
-
-import '../data/database/database.dart';
-import '../data/repositories/app_repositories.dart';
-import '../data/repositories/repository_interfaces.dart';
+import '../core/models/reply_language.dart';
+import '../data/database/database.dart' show AppDatabase;
+import '../data/repositories/chat_repository.dart';
+import '../data/repositories/profile_repository.dart';
+import '../services/ai_chat_service.dart';
 import '../services/install_id_service.dart';
-import '../services/leitner_scheduler.dart';
-import '../services/proxy_service.dart';
-import '../services/seed_importer.dart';
 
-/// Provider exposing compile-time configuration and runtime feature flags.
 final appConfigProvider = Provider<AppConfig>((ref) {
   return AppConfig.fromEnvironment();
 });
 
-/// Provider delivering the encrypted Drift database singleton.
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
   ref.onDispose(db.close);
   return db;
 });
 
-/// Provider delivering the idempotent offline seed curriculum importer.
-final seedImporterProvider = Provider<SeedImporter>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return SeedImporter(db);
-});
-
-/// Repository provider for managing learner profiles.
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return AppProfileRepository(db);
+  return ProfileRepository(ref.watch(appDatabaseProvider));
 });
 
-/// Repository provider for storing and querying raw OCR student notes.
-final noteRepositoryProvider = Provider<NoteRepository>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return AppNoteRepository(db);
+final chatRepositoryProvider = Provider<ChatRepository>((ref) {
+  return ChatRepository(ref.watch(appDatabaseProvider));
 });
 
-/// Repository provider for managing compiled lesson entities and concept maps.
-final lessonRepositoryProvider = Provider<LessonRepository>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return AppLessonRepository(db);
-});
-
-/// Repository provider for managing Leitner spaced repetition reviews and metrics.
-final reviewRepositoryProvider = Provider<ReviewRepository>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return AppReviewRepository(db);
-});
-
-/// FutureProvider resolving the persistent, device-unique install UUID.
 final installIdProvider = FutureProvider<String>((ref) async {
   return InstallIdService.getOrCreateInstallId();
 });
 
-/// Provider supplying the configured ProxyService with the device-unique install ID.
-final proxyServiceProvider = FutureProvider.autoDispose<ProxyService>((
-  ref,
-) async {
+final aiChatServiceProvider = FutureProvider<AiChatService>((ref) async {
   final config = ref.watch(appConfigProvider);
   final id = await ref.watch(installIdProvider.future);
   if (!ref.mounted) throw StateError('Request cancelled');
-  final service = ProxyService(config: config, installId: id);
+  final service = AiChatService(config: config, installId: id);
   ref.onDispose(service.close);
   return service;
 });
 
-/// FutureProvider reading the currently active learner profile from persistent storage.
 final activeProfileProvider = FutureProvider<ProfileType?>((ref) async {
   final repo = ref.watch(profileRepositoryProvider);
   return repo.getActiveProfile();
 }, retry: (_, _) => null);
 
-/// FutureProvider loading the list of all available lessons for the study library.
-final allLessonsProvider = FutureProvider<List<LessonSummary>>((ref) async {
-  final repo = ref.watch(lessonRepositoryProvider);
-  return repo.getAllLessons();
+final chatSessionsProvider = FutureProvider<List<ChatSessionSummary>>((
+  ref,
+) async {
+  return ref.watch(chatRepositoryProvider).listSessions();
 });
 
-/// FutureProvider loading the list of soft-deleted lessons in trash.
-final deletedLessonsProvider = FutureProvider<List<LessonSummary>>((ref) async {
-  final repo = ref.watch(lessonRepositoryProvider);
-  return repo.getDeletedLessons();
-});
+final chatMessagesProvider = FutureProvider.autoDispose
+    .family<List<ChatMessage>, String>((ref, sessionId) async {
+      return ref.watch(chatRepositoryProvider).getMessages(sessionId);
+    });
 
-/// FutureProvider computing active recall study metrics and daily review counts.
-final schedulerMetricsProvider = FutureProvider<SchedulerMetrics>((ref) async {
-  final repo = ref.watch(reviewRepositoryProvider);
-  return repo.getMetrics();
-});
-
-/// Accessibility preference state (text scaling, reduced motion, high contrast).
+/// Accessibility and reply preferences. Saved in the profile theme settings.
+/// These preferences are independent of the selected profile preset.
 class AccessibilityPreferences {
-  final double textScale;
-  final bool reducedMotion;
-  final bool highContrast;
-
   const AccessibilityPreferences({
     this.textScale = 1.0,
+    this.lineHeight = 1.55,
+    this.letterSpacing = 0.0,
     this.reducedMotion = false,
     this.highContrast = false,
+    this.readingRuler = false,
+    this.focusMode = false,
+    this.replyLanguage = ReplyLanguage.english,
   });
+
+  final double textScale;
+  final double lineHeight;
+  final double letterSpacing;
+  final bool reducedMotion;
+  final bool highContrast;
+  final bool readingRuler;
+  final bool focusMode;
+  final ReplyLanguage replyLanguage;
 
   AccessibilityPreferences copyWith({
     double? textScale,
+    double? lineHeight,
+    double? letterSpacing,
     bool? reducedMotion,
     bool? highContrast,
+    bool? readingRuler,
+    bool? focusMode,
+    ReplyLanguage? replyLanguage,
   }) {
     return AccessibilityPreferences(
       textScale: textScale ?? this.textScale,
+      lineHeight: lineHeight ?? this.lineHeight,
+      letterSpacing: letterSpacing ?? this.letterSpacing,
       reducedMotion: reducedMotion ?? this.reducedMotion,
       highContrast: highContrast ?? this.highContrast,
+      readingRuler: readingRuler ?? this.readingRuler,
+      focusMode: focusMode ?? this.focusMode,
+      replyLanguage: replyLanguage ?? this.replyLanguage,
+    );
+  }
+
+  Map<String, Object> toJson() => {
+    'scale': textScale,
+    'lineHeight': lineHeight,
+    'spacing': letterSpacing,
+    'motion': reducedMotion,
+    'contrast': highContrast,
+    'ruler': readingRuler,
+    'focus': focusMode,
+    'language': replyLanguage.code,
+  };
+
+  static AccessibilityPreferences fromJson(Map<String, dynamic> values) {
+    double number(String key, double fallback) {
+      final value = values[key];
+      return value is num ? value.toDouble() : fallback;
+    }
+
+    return AccessibilityPreferences(
+      textScale: number('scale', 1.0).clamp(1.0, 2.0),
+      lineHeight: number('lineHeight', 1.55).clamp(1.3, 2.0),
+      letterSpacing: number('spacing', 0.0).clamp(0.0, 2.0),
+      reducedMotion: values['motion'] == true,
+      highContrast: values['contrast'] == true,
+      readingRuler: values['ruler'] == true,
+      focusMode: values['focus'] == true,
+      replyLanguage: ReplyLanguage.fromCode(values['language'] as String?),
     );
   }
 }
@@ -147,7 +146,6 @@ class AccessibilityPreferencesNotifier
   @override
   AccessibilityPreferences build() {
     final db = ref.read(appDatabaseProvider);
-    const initial = AccessibilityPreferences();
     var changed = false;
     listenSelf((previous, _) {
       if (previous != null) changed = true;
@@ -163,46 +161,38 @@ class AccessibilityPreferencesNotifier
         if (changed || profile == null || !ref.mounted) return;
         final values = jsonDecode(profile.themeSettings);
         if (values is Map) {
-          final scale = values['scale'];
-          state = AccessibilityPreferences(
-            textScale: scale is num ? scale.clamp(1, 2).toDouble() : 1,
-            reducedMotion: values['motion'] == true,
-            highContrast: values['contrast'] == true,
+          state = AccessibilityPreferences.fromJson(
+            Map<String, dynamic>.from(values),
           );
         }
-      } on Exception {
-        // Preserve defaults if a legacy settings record cannot be read.
+      } on Object {
+        // Keep defaults when old settings cannot be read.
       }
     }
 
     restore();
-    return initial;
+    return const AccessibilityPreferences();
   }
 
   Future<void> persist() async {
     final db = ref.read(appDatabaseProvider);
-    final json = jsonEncode({
-      'scale': state.textScale,
-      'motion': state.reducedMotion,
-      'contrast': state.highContrast,
-    });
+    final json = jsonEncode(state.toJson());
     await db.customUpdate(
       'UPDATE user_profiles SET theme_settings = ? WHERE id = (SELECT MAX(id) FROM user_profiles)',
       variables: [Variable.withString(json)],
     );
   }
 
-  void setTextScale(double scale) {
-    state = state.copyWith(textScale: scale);
-  }
-
-  void setReducedMotion(bool val) {
-    state = state.copyWith(reducedMotion: val);
-  }
-
-  void setHighContrast(bool val) {
-    state = state.copyWith(highContrast: val);
-  }
+  void setTextScale(double scale) => state = state.copyWith(textScale: scale);
+  void setLineHeight(double value) => state = state.copyWith(lineHeight: value);
+  void setLetterSpacing(double value) =>
+      state = state.copyWith(letterSpacing: value);
+  void setReducedMotion(bool val) => state = state.copyWith(reducedMotion: val);
+  void setHighContrast(bool val) => state = state.copyWith(highContrast: val);
+  void setReadingRuler(bool val) => state = state.copyWith(readingRuler: val);
+  void setFocusMode(bool val) => state = state.copyWith(focusMode: val);
+  void setReplyLanguage(ReplyLanguage language) =>
+      state = state.copyWith(replyLanguage: language);
 }
 
 final accessibilityPreferencesProvider =

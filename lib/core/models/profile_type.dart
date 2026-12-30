@@ -1,33 +1,20 @@
 // ============================================================================
-// NeuroScript AI: Learning Assistant for Students with Dyslexia, ADHD, and Autism
+// NeuroScript AI: Chat Learning Assistant
 // File: lib/core/models/profile_type.dart
 //
-// Description:
-//   Core domain model for the three profile presets in the initial project scope.
-//   Decoupled from presentation and UI theme tokens so data and service layers
-//   can utilize profile logic without importing Flutter theme packages.
-//
-// Key Concepts:
-//   - Clean Architecture / Layer Isolation: Keeps domain enums independent of
-//     Flutter UI widgets, enabling pure-Dart unit testing and repository sharing.
-//   - Profile Defaults: Maps a preset to a display name, description, and review
-//     queue default. Presets are not assessments of individual student needs.
+// Optional presentation presets. These are study preferences, not diagnoses.
 // ============================================================================
 
-/// Optional presentation presets for the initial target groups.
 enum ProfileType {
-  /// Uses the ADHD presentation preset.
+  general,
   adhd,
-
-  /// Uses the dyslexia presentation preset.
   dyslexia,
-
-  /// Uses the autism presentation preset.
   autism;
 
-  /// Returns the human-readable display name of the profile.
   String get displayName {
     switch (this) {
+      case ProfileType.general:
+        return 'General learner';
       case ProfileType.adhd:
         return 'ADHD';
       case ProfileType.dyslexia:
@@ -37,29 +24,45 @@ enum ProfileType {
     }
   }
 
-  /// Returns a concise description of the preset's implemented settings.
   String get description {
     switch (this) {
+      case ProfileType.general:
+        return 'Neutral colors, balanced text and clear structure for any subject.';
       case ProfileType.adhd:
-        return 'Indigo and ochre colors with a five-card default review limit.';
+        return 'Short chunks, one idea per line, clear next steps.';
       case ProfileType.dyslexia:
-        return 'Warm background with adjusted theme typography.';
+        return 'Warm colors, wider text spacing, simpler words.';
       case ProfileType.autism:
-        return 'Muted teal color preset.';
+        return 'Muted colors, literal wording, clear structure.';
     }
   }
 
-  /// Parses a string into a [ProfileType], defaulting to [ProfileType.dyslexia].
+  /// Explanation style sent to the assistant.
+  String get answerStyle {
+    switch (this) {
+      case ProfileType.general:
+        return 'Use clear, short sentences and common words. Explain hard words. Adjust the amount of detail to the student\'s request. Leave clear space between lines.';
+      case ProfileType.adhd:
+        return 'Give very short chunks. Use one idea per line. Keep each section to 3 to 5 points. End with one small next step.';
+      case ProfileType.dyslexia:
+        return 'Use short sentences and simple, common words. Explain hard words. Leave clear space between lines.';
+      case ProfileType.autism:
+        return 'Use literal language. Do not use idioms or metaphors. State cause and effect clearly.';
+    }
+  }
+
   static ProfileType fromString(String val) {
     switch (val.toLowerCase()) {
+      case 'general':
+        return ProfileType.general;
       case 'adhd':
         return ProfileType.adhd;
-      case 'dyslexia':
-        return ProfileType.dyslexia;
       case 'autism':
         return ProfileType.autism;
-      default:
+      case 'dyslexia':
         return ProfileType.dyslexia;
+      default:
+        return ProfileType.general;
     }
   }
 }
