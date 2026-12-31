@@ -7,7 +7,7 @@ Date: 2026-12-31. Version 0.8.0. Approved cloud backend: Supabase Edge Functions
 - `dart format lib test`: 0 changed.
 - `flutter analyze --no-pub`: No issues found.
 - `flutter test --no-pub`: **54 tests passed, 0 failed**.
-- Deno type check of `supabase/functions/ai-chat/index.ts`: NOT RUN locally (Deno not installed); CI step added.
+- Deno type check of `supabase/functions/ai-chat/index.ts`: NOT RUN locally (Deno not installed); CI step passed in run `52992845425`.
 - Release APK built and verified: see `docs/evidence/20261231-final-review-0.8.0.txt` and the final report.
 - Historical only (archived branch `archive/aspnet-core`, tag `archive-aspnet-core-0.7.0`): `dotnet test` 94 total, 93 passed, 1 skipped (live Gemini), 0 failed. Not part of the 0.8.0 `main` tree.
 

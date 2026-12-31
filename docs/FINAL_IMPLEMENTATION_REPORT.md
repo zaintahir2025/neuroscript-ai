@@ -162,11 +162,11 @@ See `docs/requirements.md` and `docs/EVALUATION.md`. Chat, offline coach, encryp
 - Deno local type check not run (Deno not installed); CI runs it.
 - iOS build NOT TESTED (Windows host).
 - Production signing keystore unavailable; APK debug-signed.
-- GitHub Actions result NOT VERIFIED for this push until the run completes.
+- GitHub Actions passed on run `52992845425` (commit `6b35433`); the earlier run `52960291128` failed on two Markdown lint errors, now fixed.
 
 ## 19. GitHub Actions status
 
-Workflow `.github/workflows/ci.yml` updated: Flutter format check, analyze, tests, Deno type check of the Edge Function and debug APK build. Azure/.NET steps removed. Result for the 0.8.0 push: NOT VERIFIED YET at the time of writing; check the Actions tab.
+Workflow `.github/workflows/ci.yml` updated: Flutter format check, analyze, tests, Deno type check of the Edge Function and debug APK build. Azure/.NET steps removed. Result: run `52960291128` failed only in the Markdown lint job (two historical docs errors). Both were fixed in commit `6b35433`. Run `52992845425` passed: `Lint, Test & Build Verification` success (including `deno check`) and `Markdown Lint & Link Verification` success.
 
 ## 20. Latest GitHub commit hash
 

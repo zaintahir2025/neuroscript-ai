@@ -61,6 +61,6 @@ With Docker and Deno available, `supabase start` and `supabase functions serve a
 ## 7. Verification status
 
 - Flutter format/analyze/tests: verified (see `TESTING_REPORT.md`, `docs/evidence/`).
-- Deno type check: CI step only; NOT RUN locally.
+- Deno type check: passed in CI run `52992845425`; NOT RUN locally.
 - Hosted migration, Edge Function deployment, live auth/sync/Edge AI: **NOT TESTED YET**.
 - APK install on a device: **NOT TESTED YET** (no device attached during this run).

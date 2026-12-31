@@ -73,7 +73,8 @@ Email confirmation is disabled in the current development project. The app also 
 ## Known limitations (honest status)
 
 - **NOT TESTED YET:** APK install/launch on a physical phone or emulator in this round; live sign up/sign in/session restore/password reset; cross-device sync; account deletion against hosted Supabase; 397 MB model download and Qwen inference on a phone; camera/gallery OCR accuracy; TTS/STT; hardware-backed keystore; iOS build.
-- **NOT VERIFIED YET:** RLS and cross-account tests against live Supabase; GitHub Actions run for the 0.8.0 push.
+- **NOT VERIFIED YET:** RLS and cross-account tests against live Supabase.
+- **CI:** GitHub Actions run `52992845425` passed for both jobs (Flutter/Deno/debug APK and Markdown lint/link check). The first run failed on two Markdown lint errors; both were fixed in commit `6b35433`.
 - **Signing:** APK uses the existing debug certificate for in-place updates, not a production release keystore.
 - Accessibility conformance, performance benchmarks and learning outcomes are **NOT MEASURED YET**.
 - The API-key BYOK path is for eligible adult/developer testing. Gemini Developer API age terms and school-age suitability must be checked before student-facing cloud use.

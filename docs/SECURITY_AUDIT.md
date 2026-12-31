@@ -31,6 +31,6 @@ Date: 2026-12-31. Scope: repository source, current Git history patterns, depend
 
 - Physical-device keystore, screen lock, backup/restore and extraction-resistance checks: NOT TESTED YET.
 - Hosted Supabase migrations 0002/0003, Edge Function deployment, live JWT/rate-limit/safety tests, hosted RLS penetration tests: NOT TESTED YET.
-- Deno local type check: NOT RUN locally (Deno not installed); CI runs `deno check`.
+- Deno local type check: NOT RUN locally (Deno not installed). The CI step `deno check` passed in run `52992845425`.
 - Dart package vulnerability rescan for 0.8.0: NOT RE-RUN in this round.
 - Secret scanning cannot guarantee absence of every possible credential format.

@@ -10,7 +10,7 @@ Date: 2026-12-31. Environment: Windows host, Flutter 3.47.5 / Dart 3.13.4, Andro
 | Format | `dart format lib test` | 59 files, 0 changed |
 | Static analysis | `flutter --no-version-check analyze --no-pub` | **No issues found** |
 | Flutter tests | `flutter --no-version-check test --no-pub` | **54 passed, 0 failed** |
-| Edge Function type check | `deno check supabase/functions/ai-chat/index.ts` | NOT RUN locally (Deno not installed); CI step added |
+| Edge Function type check | `deno check supabase/functions/ai-chat/index.ts` | NOT RUN locally (Deno not installed); CI step passed in run `52992845425` |
 | Release APK | `flutter build apk --release --no-pub` | Result and checksum in final evidence log |
 
 Historical only (archived branch `archive/aspnet-core`, tag `archive-aspnet-core-0.7.0`, commit `e425560`): `dotnet build` 0 warnings/0 errors; `dotnet test` 94 total, 93 passed, 1 skipped (live Gemini), 0 failed. These are not part of the 0.8.0 `main` tree.

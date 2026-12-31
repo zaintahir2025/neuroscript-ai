@@ -28,6 +28,6 @@ The package is signed with the Android debug key. It can update an earlier insta
 
 ## What is verified
 
-- Automated checks for 0.8.0: Flutter analyze clean; 54 Flutter tests passed; Deno type check runs in CI (not run locally); universal release APK built and inspected (see `docs/evidence/20261231-final-review-0.8.0.txt`).
+- Automated checks for 0.8.0: Flutter analyze clean; 54 Flutter tests passed; Deno type check passed in CI (not run locally); universal release APK built and inspected (see `docs/evidence/20261231-final-review-0.8.0.txt`).
 - NOT TESTED YET on a physical phone: APK install/launch, live sign in/sync/account deletion, in-app 397 MB download, model inference speed/quality, encrypted keystore backing, camera OCR accuracy, accessibility/screen-reader audit, and independent airplane-mode use on real hardware.
 - Hosted Supabase migrations, deployed Edge Function and live Gemini through it: NOT TESTED YET.

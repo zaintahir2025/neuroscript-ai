@@ -14,7 +14,7 @@ Date: 2026-12-31. This records the repository state for version 0.8.0 with the a
 ## Open items for FYP evaluation
 
 - Hosted Supabase: `supabase db push` (migrations 0001–0003), set `GEMINI_API_KEY`, deploy `ai-chat`, then run live auth/sync/RLS/Edge AI/rate-limit/account-deletion tests.
-- Deno local type check (CI runs `deno check supabase/functions/ai-chat/index.ts`).
+- Deno local type check (CI runs `deno check supabase/functions/ai-chat/index.ts`; CI passed in run `52992845425`).
 - Physical Android device: install from package file, first-run download, offline Qwen inference, memory gate, camera/OCR, TTS/STT, keystore, reading ruler/focus mode visual check.
 - iOS build and device checks (not possible on the Windows host).
 - User evaluation with consent (no participant data collected in this repository).

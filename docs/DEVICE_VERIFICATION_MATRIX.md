@@ -15,7 +15,7 @@ Date: 2026-12-31, version 0.8.0. No physical Android or iOS device was available
 | Camera/photo OCR and PDF | Build only | NOT TESTED YET | NOT TESTED YET | NOT TESTED YET |
 | TTS and speech-to-text | Build only | NOT TESTED YET | NOT TESTED YET | NOT TESTED YET |
 | Encrypted DB and keystore | Unit tests only | NOT TESTED YET | NOT TESTED YET | NOT TESTED YET |
-| Supabase Edge Function `ai-chat` (type check / deploy) | NOT RUN locally (Deno not installed); CI step added; deploy NOT DONE | N/A | N/A | N/A |
+| Supabase Edge Function `ai-chat` (type check / deploy) | NOT RUN locally (Deno not installed); CI `deno check` passed in run `52992845425`; deploy NOT DONE | N/A | N/A | N/A |
 | Supabase Auth / sync / account deletion | Code + unit tests only | NOT TESTED YET | NOT TESTED YET | NOT TESTED YET |
 | Live Gemini through Edge Function | NOT TESTED | N/A | N/A | N/A |
 

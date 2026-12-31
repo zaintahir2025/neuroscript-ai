@@ -20,7 +20,7 @@ Date: 2026-12-31. Version 0.8.0. Cloud backend approved by the FYP supervisor: S
 | On-device model | Qwen3 0.6B Q4_K_M GGUF (`unsloth/Qwen3-0.6B-GGUF`, revision `50968a4468ef4233ed78cd7c3de230dd1d61a56b`) | 396,705,472 bytes, SHA-256 `ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a` | Download-on-demand into private storage; verified by size and SHA-256; device flow NOT TESTED YET |
 | Read aloud | `flutter_tts` | 4.2.5 | Implemented; coordinated single reader; device NOT TESTED YET |
 | Dictation | `speech_to_text` | 7.5.0 | User-started; device NOT TESTED YET |
-| CI | GitHub Actions | `.github/workflows/ci.yml` | Flutter checks, Deno type check, debug APK build; result for 0.8.0 push NOT VERIFIED YET |
+| CI | GitHub Actions | `.github/workflows/ci.yml` | Flutter checks, Deno type check, debug APK build; passed on run 52992845425 (commit `6b35433`) |
 
 ## Cloud services (approved)
 
