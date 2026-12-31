@@ -36,7 +36,7 @@ The APK is signed with the existing Android debug certificate (SHA-256 `2df89ba7
 
 - **Public APK:** built with no Gemini key, no proxy key and no private server address. Online Gemini is **not available** in this APK. Offline English uses Qwen3 0.6B after the in-app download, then the rule-based coach. Roman Urdu/Urdu use the rule-based coach.
 - **Online Gemini:** requires a private configured build and a deployed HTTPS proxy; no deployed proxy URL is verified in this repository. Gemini credentials belong only in server environment variables.
-- App updates and docs: the app source repository is https://github.com/zaintahir2025/neuroscript-ai. The APK binary is attached to this release and is not tracked in Git.
+- App updates and docs: the app source repository is <https://github.com/zaintahir2025/neuroscript-ai>. The APK binary is attached to this release and is not tracked in Git.
 
 ## Accessibility improvements
 
