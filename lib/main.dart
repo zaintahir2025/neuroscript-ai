@@ -11,16 +11,21 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/models/profile_type.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/providers.dart';
 
-void main() {
-  runZonedGuarded(
-    () {
+Future<void> main() async {
+  await runZonedGuarded(
+    () async {
       WidgetsFlutterBinding.ensureInitialized();
+      await Supabase.initialize(
+        url: 'https://tzkcgkdfykhhwvenfemc.supabase.co',
+        publishableKey: 'sb_publishable_loG_BOlHDqGNVu5h7esccw_wI13GJR8',
+      );
       FlutterError.onError = (details) {
         FlutterError.presentError(details);
       };

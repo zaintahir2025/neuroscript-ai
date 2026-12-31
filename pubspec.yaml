@@ -21,6 +21,7 @@ dependencies:
   speech_to_text: 7.5.0
   flutter_tts: 4.2.5
   http: ^1.6.0
+  supabase_flutter: ^2.5.0
   crypto: ^3.0.6
   uuid: ^4.6.0
   image_picker: ^1.2.4

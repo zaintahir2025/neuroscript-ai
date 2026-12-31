@@ -1,4 +1,7 @@
 {
   "dotnet.defaultSolution": "server/NeuroScriptProxy/NeuroScriptProxy.sln",
-  "dart.flutterSdkPath": null
+  "dart.flutterSdkPath": null,
+  "json.schemaDownload.trustedDomains": {
+    "https://supabase.com/schemas/": true
+  }
 }
