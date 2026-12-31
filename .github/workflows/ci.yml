@@ -46,24 +46,13 @@ jobs:
       - name: Execute Automated Test Suite (Unit & Widget)
         run: flutter test --coverage
 
-      - name: Set up .NET Core SDK (10.0.x)
-        uses: actions/setup-dotnet@v4
+      - name: Check Edge Function (Deno type check)
+        uses: denoland/setup-deno@v2
         with:
-          dotnet-version: '10.0.x'
+          deno-version: v2.x
 
-      - name: Execute Backend Tests (xUnit & ASP.NET Core Proxy)
-        run: dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln --configuration Release --verbosity normal --collect:"XPlat Code Coverage" --results-directory backend-coverage
-
-      - name: Check Backend Dependency Vulnerabilities
-        run: dotnet list server/NeuroScriptProxy/NeuroScriptProxy.sln package --vulnerable --include-transitive
-
-      - name: Upload Backend Coverage
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-coverage
-          path: backend-coverage/**/coverage.cobertura.xml
-          if-no-files-found: warning
+      - name: Type-check Supabase Edge Function
+        run: deno check supabase/functions/ai-chat/index.ts
 
       - name: Build Android Debug APK
         run: flutter build apk --debug

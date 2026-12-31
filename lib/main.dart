@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/app_config.dart';
 import 'core/models/profile_type.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
@@ -23,8 +24,8 @@ Future<void> main() async {
     () async {
       WidgetsFlutterBinding.ensureInitialized();
       await Supabase.initialize(
-        url: 'https://tzkcgkdfykhhwvenfemc.supabase.co',
-        publishableKey: 'sb_publishable_loG_BOlHDqGNVu5h7esccw_wI13GJR8',
+        url: kSupabaseUrl,
+        publishableKey: kSupabasePublishableKey,
       );
       FlutterError.onError = (details) {
         FlutterError.presentError(details);

@@ -456,6 +456,14 @@
     }
   },
 
+  "functions": {
+    // Approved cloud AI backend. JWT verification is enforced in the function
+    // and at the gateway.
+    "ai-chat": {
+      "verify_jwt": true
+    }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

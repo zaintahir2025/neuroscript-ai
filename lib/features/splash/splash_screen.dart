@@ -56,7 +56,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     if (profile == null) {
       context.go('/onboarding');
     } else {
-      context.go('/chats');
+      context.go('/home');
     }
   }
 

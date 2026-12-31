@@ -23,7 +23,7 @@ class CloudAiSettings {
   /// True only after the learner explicitly allowed cloud processing.
   final bool cloudConsent;
 
-  /// When true, the app never calls Gemini or a proxy.
+  /// When true, the app never calls cloud AI (Edge Function or Gemini).
   final bool offlineOnly;
 
   bool get hasApiKey => apiKey != null && apiKey!.trim().isNotEmpty;

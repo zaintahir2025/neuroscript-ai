@@ -2,9 +2,9 @@
 // NeuroScript AI: Chat Learning Assistant
 // File: lib/services/ai_chat_service.dart
 //
-// Central AI orchestration:
-//   1. Server proxy (preferred online path) or direct Gemini with the user's
-//      secure-storage key, only after explicit cloud consent.
+// Central AI orchestration (approved Supabase architecture):
+//   1. Supabase Edge Function `ai-chat` for signed-in users, or optional direct
+//      Gemini with the user's secure-storage key, only after cloud consent.
 //   2. On-device Qwen3 0.6B (English, after the learner downloads it).
 //   3. Deterministic rule-based OfflineStudyCoach.
 //
@@ -40,21 +40,21 @@ class AiReply {
   const AiReply({required this.text, required this.source, this.notice});
   final String text;
 
-  /// 'gemini', 'proxy', 'local', 'offline' or 'safety'.
+  /// 'edge', 'gemini', 'local', 'offline' or 'safety'.
   final String source;
 
   /// Optional short note shown under the reply, for example a fallback note.
   final String? notice;
 }
 
-enum _OnlineMode { proxy, direct }
+enum _OnlineMode { edge, direct }
 
 class AiChatService {
   AiChatService({
     required this.config,
     required this.settings,
     http.Client? httpClient,
-    this.installId = 'local-install',
+    this.edgeAccessToken,
     LocalLlm? localLlm,
     ConnectivityProbe? connectivity,
     DateTime Function()? clock,
@@ -62,15 +62,22 @@ class AiChatService {
     double Function()? jitter,
     this.localTimeout = const Duration(minutes: 4),
     this.directTimeout = const Duration(seconds: 45),
-    this.proxyTimeout = const Duration(seconds: 50),
+    this.edgeTimeout = const Duration(seconds: 55),
   }) : _client = httpClient ?? http.Client(),
        _local = localLlm ?? LocalLlm(),
        _connectivity = connectivity ?? const DnsConnectivityProbe(),
        _clock = clock ?? DateTime.now,
        _sleep = sleep ?? Future<void>.delayed {
-    if (config.proxyEnabled) {
-      _mode = _OnlineMode.proxy;
-      _gate = ProviderGate(providerLabel: 'Server proxy', jitter: jitter);
+    final hasEdge =
+        edgeAccessToken != null &&
+        edgeAccessToken!.trim().isNotEmpty &&
+        config.edgeEnabled;
+    if (hasEdge) {
+      _mode = _OnlineMode.edge;
+      _gate = ProviderGate(
+        providerLabel: 'Supabase Edge Function',
+        jitter: jitter,
+      );
       _configurationError = null;
     } else if (settings.hasApiKey) {
       if (!config.geminiModelValid) {
@@ -98,11 +105,11 @@ class AiChatService {
 
   final AppConfig config;
   final CloudAiSettings settings;
-  final String installId;
+  final String? edgeAccessToken;
 
   final Duration localTimeout;
   final Duration directTimeout;
-  final Duration proxyTimeout;
+  final Duration edgeTimeout;
 
   final http.Client _client;
   final LocalLlm _local;
@@ -120,7 +127,7 @@ class AiChatService {
 
   DateTime _now() => _clock();
 
-  /// True when online AI can be configured (proxy or personal key).
+  /// True when online AI can be configured (Supabase Edge Function or personal key).
   bool get hasOnlineConfiguration =>
       _mode != null || _configurationError != null;
 
@@ -141,7 +148,7 @@ class AiChatService {
     final gate = _gate;
     final now = _now();
     final label = switch (_mode) {
-      _OnlineMode.proxy => 'Server proxy',
+      _OnlineMode.edge => 'Supabase Edge Function',
       _OnlineMode.direct => 'Gemini direct',
       null =>
         _configurationError != null ? 'Gemini (needs attention)' : 'Not set up',
@@ -176,7 +183,7 @@ class AiChatService {
     diagnostics.value = _buildDiagnostics();
   }
 
-  /// System instruction shared by the proxy and the direct Gemini path.
+  /// System instruction shared by the Edge Function and direct Gemini paths.
   static String systemPrompt(
     ProfileType profile, [
     ReplyLanguage language = ReplyLanguage.english,
@@ -302,8 +309,8 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
     }
 
     try {
-      final host = mode == _OnlineMode.proxy
-          ? Uri.parse(config.proxyBaseUrl).host
+      final host = mode == _OnlineMode.edge
+          ? config.edgeChatUri.host
           : 'generativelanguage.googleapis.com';
       final reachable = await _connectivity.canReach(host);
       if (!reachable) {
@@ -319,7 +326,7 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
         language: language,
       );
       gate.recordSuccess(_now());
-      _lastSource = mode == _OnlineMode.proxy ? 'proxy' : 'gemini';
+      _lastSource = mode == _OnlineMode.edge ? 'edge' : 'gemini';
       _publish();
       return AiReply(text: text, source: _lastSource!);
     } on AiProviderException catch (error) {
@@ -388,8 +395,8 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
     AiProviderException? lastError;
     for (var attempt = 0; attempt < 2; attempt++) {
       try {
-        if (mode == _OnlineMode.proxy) {
-          return await _callProxy(
+        if (mode == _OnlineMode.edge) {
+          return await _callEdge(
             history: history,
             profile: profile,
             language: language,
@@ -509,23 +516,23 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
   String _onlineLead(AiProviderException? failure) {
     switch (failure?.kind) {
       case AiFailureKind.rateLimited:
-        return 'Gemini reached its limit right now.';
+        return 'Cloud AI reached its limit right now.';
       case AiFailureKind.offline:
       case AiFailureKind.network:
       case null:
-        return 'Gemini could not be reached.';
+        return 'Cloud AI could not be reached.';
       case AiFailureKind.timeout:
-        return 'Gemini took too long to answer.';
+        return 'Cloud AI took too long to answer.';
       case AiFailureKind.auth:
       case AiFailureKind.modelNotFound:
       case AiFailureKind.invalidRequest:
       case AiFailureKind.misconfigured:
-        return 'Gemini is not set up correctly.';
+        return 'Cloud AI is not set up correctly.';
       case AiFailureKind.server:
       case AiFailureKind.malformed:
       case AiFailureKind.unknown:
       case AiFailureKind.contentBlocked:
-        return 'Gemini is not available right now.';
+        return 'Cloud AI is not available right now.';
     }
   }
 
@@ -859,13 +866,13 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
     );
   }
 
-  Future<String> _callProxy({
+  Future<String> _callEdge({
     required List<ChatTurn> history,
     required ProfileType profile,
     required ReplyLanguage language,
   }) async {
     final turns = _boundedHistory(history);
-    final uri = Uri.parse('${config.proxyBaseUrl}/api/v1/chat');
+    final uri = config.edgeChatUri;
     late http.Response response;
     try {
       response = await _client
@@ -873,27 +880,27 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
             uri,
             headers: {
               'Content-Type': 'application/json',
-              'X-Api-Key': config.apiKey,
-              'X-Install-Id': installId,
+              'Authorization': 'Bearer ${edgeAccessToken!.trim()}',
+              'apikey': config.supabasePublishableKey,
             },
             body: jsonEncode({
               'messages': [
                 for (final t in turns) {'role': t.role, 'content': t.content},
               ],
-              'profile': profile.displayName,
-              'language': language.label,
+              'style': profile.answerStyle,
+              'language': language.code,
               'clientVersion': kAppVersion,
             }),
           )
-          .timeout(proxyTimeout);
+          .timeout(edgeTimeout);
     } on TimeoutException {
       throw const AiProviderException(
         AiFailureKind.timeout,
-        'The server proxy did not answer in time.',
+        'The cloud AI service did not answer in time.',
       );
     }
     if (response.statusCode != 200) {
-      throw _mapProxyError(response);
+      throw _mapEdgeError(response);
     }
     final Map<String, dynamic> data;
     try {
@@ -902,20 +909,20 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
     } on Object {
       throw const AiProviderException(
         AiFailureKind.malformed,
-        'The server proxy sent a reply that could not be read.',
+        'The cloud AI service sent a reply that could not be read.',
       );
     }
     final reply = data['reply'];
     if (reply is! String || reply.trim().isEmpty) {
       throw const AiProviderException(
         AiFailureKind.malformed,
-        'The server proxy sent an empty reply.',
+        'The cloud AI service sent an empty reply.',
       );
     }
     return reply.trim();
   }
 
-  AiProviderException _mapProxyError(http.Response response) {
+  AiProviderException _mapEdgeError(http.Response response) {
     final status = response.statusCode;
     String? code;
     try {
@@ -934,21 +941,21 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
       case 'RATE_LIMITED':
         return AiProviderException(
           AiFailureKind.rateLimited,
-          'The proxy or Gemini free-tier limit was reached.',
+          'The cloud AI or Gemini free-tier limit was reached.',
           retryAfterSeconds: retryAfter ?? 60,
           statusCode: status,
         );
       case 'UPSTREAM_AUTH':
         return const AiProviderException(
           AiFailureKind.auth,
-          'The proxy could not authenticate with Gemini. Check the server key.',
+          'Cloud AI could not authenticate with Gemini. Ask the owner to check the server secret.',
           statusCode: 502,
           permanent: true,
         );
       case 'MODEL_NOT_FOUND':
         return const AiProviderException(
           AiFailureKind.modelNotFound,
-          'The model configured on the server is not available.',
+          'The cloud AI model is not available on the server.',
           statusCode: 502,
           permanent: true,
         );
@@ -956,27 +963,29 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
       case 'INVALID_INPUT':
         return const AiProviderException(
           AiFailureKind.invalidRequest,
-          'The proxy rejected the request as invalid.',
+          'Cloud AI rejected the request.',
           statusCode: 400,
           permanent: true,
         );
       case 'PROXY_NOT_CONFIGURED':
+      case 'AI_NOT_CONFIGURED':
+      case 'BACKEND_NOT_READY':
         return const AiProviderException(
           AiFailureKind.misconfigured,
-          'The server proxy is not configured.',
+          'Cloud AI is not set up on the server.',
           statusCode: 503,
           permanent: true,
         );
       case 'UPSTREAM_TIMEOUT':
         return const AiProviderException(
           AiFailureKind.timeout,
-          'The proxy did not get an answer from Gemini in time.',
+          'Cloud AI did not get an answer from Gemini in time.',
           statusCode: 504,
         );
       case 'UPSTREAM_ERROR':
         return AiProviderException(
           AiFailureKind.server,
-          'The proxy could not get an answer from Gemini.',
+          'Cloud AI could not get an answer from Gemini.',
           retryAfterSeconds: retryAfter,
           statusCode: 502,
         );
@@ -984,7 +993,7 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
     if (status == 429) {
       return AiProviderException(
         AiFailureKind.rateLimited,
-        'The proxy rate limit was reached.',
+        'The cloud AI limit was reached.',
         retryAfterSeconds: retryAfter ?? 60,
         statusCode: 429,
       );
@@ -992,7 +1001,7 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
     if (status == 401 || status == 403) {
       return AiProviderException(
         AiFailureKind.auth,
-        'The server proxy rejected the app key.',
+        'Your session is not accepted by cloud AI. Sign in again.',
         statusCode: status,
         permanent: true,
       );
@@ -1000,7 +1009,7 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
     if (status == 404) {
       return const AiProviderException(
         AiFailureKind.misconfigured,
-        'The server proxy endpoint was not found.',
+        'The cloud AI endpoint was not found.',
         statusCode: 404,
         permanent: true,
       );
@@ -1008,7 +1017,7 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
     if (status == 400) {
       return const AiProviderException(
         AiFailureKind.invalidRequest,
-        'The proxy rejected the request.',
+        'Cloud AI rejected the request.',
         statusCode: 400,
         permanent: true,
       );
@@ -1016,14 +1025,14 @@ When breaking down notes, use markdown headings from this list: ## Big picture, 
     if (status >= 500) {
       return AiProviderException(
         AiFailureKind.server,
-        'The server proxy is temporarily unavailable (HTTP $status).',
+        'Cloud AI is temporarily unavailable (HTTP $status).',
         retryAfterSeconds: status == 503 ? (retryAfter ?? 20) : retryAfter,
         statusCode: status,
       );
     }
     return AiProviderException(
       AiFailureKind.invalidRequest,
-      'The proxy rejected the request (HTTP $status).',
+      'Cloud AI rejected the request (HTTP $status).',
       statusCode: status,
       permanent: status >= 400 && status < 500,
     );

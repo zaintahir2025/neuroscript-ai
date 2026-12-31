@@ -1,43 +1,53 @@
 # Privacy and Security
 
-Date: 2026-12-31.
+Date: 2026-12-31. Version 0.8.0. Approved cloud backend: Supabase (ADR-007).
 
-NeuroScript AI is used by learners who may be children. The public 0.6.0 APK collects no account data and has no ads, analytics or tracking.
+NeuroScript AI may be used by learners who are children. Guest mode collects no account data and the app has no ads, analytics or tracking. Accounts and cloud sync are optional and opt-in.
 
 ## What stays on the device
 
-- Chat sessions, messages, attached extracted text and preferences are stored in an encrypted local SQLite database (Drift + sqlite3mc in SQLCipher-compatible mode).
-- The 256-bit database key and the random install ID are kept in `FlutterSecureStorage`. The database code checks that sqlite3mc is active and throws if encryption setup fails.
-- Photos and PDFs are read on the device. Only extracted text the learner sends is kept in chat history.
-- On-device Qwen model files live in private app storage. No note text is sent anywhere during local inference or when the rule-based coach answers.
+- Chat history, notes, study sets, profile details and reading preferences are stored in an encrypted local SQLite database (Drift + sqlite3mc in SQLCipher-compatible mode). The 256-bit key is in `FlutterSecureStorage`. Encryption setup fails closed.
+- Guest data uses owner id `'local'`. Signed-in accounts use their Supabase user id. Queries filter by owner, so accounts on the same device do not read each other's cached chats, notes, study sets or profile details.
+- Photos and PDFs are read on device (Google ML Kit OCR / PDF text extraction). Only extracted text is saved.
+- Qwen model files live in private app storage and are never uploaded or synced.
 
 ## When data leaves the device
 
-- **Public APK:** no Gemini key, proxy URL credential or backend address is configured. It uses on-device Qwen (English) and the rule-based coach only. Nothing is sent to a server.
-- **Online-configured private build:** after the user sends a message, message history and attached text go to the configured AI service (Gemini directly or through the proxy). The proxy keeps Gemini credentials only in server environment variables. The learner's profile category label is not sent to the backend prompt style step; only a style instruction is used. Such configured builds are private and must not be released publicly with embedded keys.
-- The model download fetches the Qwen3 0.6B GGUF from the pinned Hugging Face URL over HTTPS. It checks exact byte size and SHA-256 before moving the file into place. No personal data is sent in that request.
+- **Cloud AI (optional):** after explicit consent, message text, recent chat turns and attached note text go to Gemini through the approved Supabase Edge Function `ai-chat` (signed-in users, session JWT) or directly with a personal key. The Edge Function receives a study-style instruction and language code, not disability labels. The public APK has no embedded Gemini key. Photos/PDF files are not uploaded.
+- **Account and sync (optional):** when the learner signs in and syncs, Supabase stores profile details, learning preferences, accessibility settings, notes, study sets, chat sessions and messages, scoped by RLS to `auth.uid()`. Personal Gemini keys, model files and raw PDFs/photos are not synced. Email delivery for sign up/reset uses Supabase Auth.
+- **Model download:** fetches the pinned Qwen3 0.6B GGUF over HTTPS from Hugging Face and checks exact size and SHA-256. No personal data is sent.
+
+## Authentication and account deletion
+
+- Supabase publishable key is the only Supabase credential in the client. No service-role key is in the app.
+- `delete_my_account()` is a `security definer` SQL function that checks `auth.uid()`, removes the user's avatar objects and deletes `auth.users` row; owned rows cascade. Execute is granted to `authenticated` only. The app calls it via RPC, then clears that owner's local data and signs out. If the migration is not applied, the app shows an error and does not claim success.
+- Password reset and email change use Supabase Auth flows; raw passwords are never stored or logged by the app.
+
+## Database security (migration 0002)
+
+- RLS enabled on all user tables with `auth.uid()` owner policies.
+- `chat_messages` insert requires the parent `chat_sessions` row to belong to the same user and not be deleted.
+- `anon` table privileges revoked; `authenticated` granted select/insert/update/delete.
+- Size constraints on note content, profile display name and study set payload.
+- Indexes on `(user_id, updated_at)` and message session/created columns.
+
+## Backend security (Supabase Edge Function `ai-chat`)
+
+- Gateway JWT verification (`verify_jwt: true`) plus `auth.getUser()` inside the function; only signed-in users can call it.
+- Input limits: 1–12 turns, 1–6,000 chars per turn, ≤ 48,000 chars total, body ≤ 256 KB, model name regex check.
+- Durable per-user rate limit in Postgres (`consume_ai_rate_limit()`, migration 0003; default 20 requests per 5 minutes). The rate-limit table has RLS enabled and no client grants.
+- Server-side `GEMINI_API_KEY` secret only; no key is returned to clients or logged.
+- Stable error codes; safety blocks mapped to `CONTENT_BLOCKED`; metadata-only logs (no message text).
+- The earlier ASP.NET Core proxy (`X-Api-Key` shared secret) is archived in branch `archive/aspnet-core` / tag `archive-aspnet-core-0.7.0` and is no longer part of the active app.
 
 ## Permissions and backup
 
-Android manifest declares INTERNET, ACCESS_NETWORK_STATE, CAMERA and RECORD_AUDIO (audio only when the user starts dictation; camera only when attaching a photo). `android:allowBackup="false"` prevents Android cloud backup of app data. Storage writes are to private app storage; legacy external storage permission is removed. Runtime permission and denial behavior on a physical device is NOT TESTED YET.
+Android manifest: INTERNET, ACCESS_NETWORK_STATE, CAMERA, RECORD_AUDIO (only on user action). `android:allowBackup="false"`. External storage permission removed. Runtime permission flows on a physical device are NOT TESTED YET.
 
-## Data deletion
+## NOT VERIFIED YET
 
-Settings and About provide privacy text. `AppDatabase.clearAllData()` deletes rows, closes and removes the database file, and deletes the stored database key. Clearing app data or uninstalling also removes private files and the key; old encrypted data cannot be recovered without the key. Device-level deletion testing is NOT TESTED YET.
-
-## Backend security
-
-- `NEUROSCRIPT_PROXY_API_KEY` is required for `/api/v1/*`; comparison is constant-time.
-- Per-install and per-network in-memory rate limits, body size limit (256 KB), line/character limits, request timeout, RFC 7807 errors, correlation IDs and security headers are implemented.
-- Gemini credentials stay server-side. Logs contain metadata only (masked install ID, profile label, counts, status, elapsed time), not note text.
-- Rate limits do not coordinate across multiple instances. Proxy key is a shared client secret, not user authentication. No proxy deployment URL is verified in this repository.
-
-## Public build hygiene
-
-- The release APK is built with no `GEMINI_API_KEY`, `API_KEY` or private `PROXY_URL` define.
-- No secrets, keystores, `.env` files or private server addresses are tracked. The final audit checked current files, Git history patterns and strings in the APK; see `SECURITY_AUDIT.md` and `docs/evidence/`.
-- No TLS bypass or cleartext exception is configured.
-
-## Not verified
-
-Physical-device keystore/hardware backing, screen lock behavior, proxy deployment TLS/secrets, multi-instance limits, Google data retention and privilege extraction tests are NOT TESTED YET. No method can guarantee every future vulnerability is absent.
+- Migrations 0002 and 0003 not yet applied to hosted Supabase; live RLS/cross-account tests not run.
+- Edge Function `ai-chat` not deployed yet; live JWT/rate-limit/safety/secret tests not run.
+- Physical-device keystore, encrypted database extraction resistance, deletion behavior.
+- Supabase project Auth settings (redirect URLs, email templates) and secret rotation.
+- No method can guarantee every future vulnerability is absent.

@@ -1,75 +1,90 @@
 # NeuroScript AI
 
-NeuroScript AI is a privacy-first, AI-powered assistive learning application for students with diverse learning needs studying in inclusive educational settings, initially focusing on ADHD, autism and dyslexia. It supports school, college, university and other learning environments. Profiles are optional presentation preferences, not diagnoses. The app does not diagnose, assess or treat any condition.
+NeuroScript AI is an inclusive, AI-powered learning assistant for students with different learning needs in school, college, university and other learning environments. It supports ADHD, autism, dyslexia and general learners. Profiles are optional presentation preferences, not diagnoses. The app does not diagnose, assess or treat any condition.
 
-Version: **0.7.0** (Android version code 7000). Single universal APK: `NeuroScript.apk` (65,968,925 bytes, SHA-256 `f256cef2057f28429df39157d81bd2652086dfd9365c6dcd119e2a5adfcbf55a`).
-
-## Download and install
-
-- **GitHub Release (recommended):** https://github.com/zaintahir2025/neuroscript-ai/releases/latest
-- **Direct APK:** https://github.com/zaintahir2025/neuroscript-ai/releases/download/v0.6.0/NeuroScript.apk
-- SHA-256: `1c7dd61ad6c3ce0963c0e3d51d7b5260504789c4b3be1c339941b684eb7786b7`
-- Local build output: `apk/NeuroScript.apk` (not tracked in Git; binary is attached to the GitHub Release).
-
-Copy the single APK to an Android phone and open it in the package installer. The user does not need Flutter, Dart, Android Studio, .NET, Python, Ollama, a laptop, ADB or a Wi-Fi link to a developer machine. The package needs Android 8.0 (API 26) or later. It is signed with the existing Android debug key for in-place update compatibility; it is not a store-signed production build.
-
-On first Android start the app offers a one-time in-app download of the Qwen3 0.6B model (about 397 MB) from Hugging Face into private storage. It checks size and SHA-256 before use. After download, on-device AI runs without internet or a server. If memory/storage is low or the device is offline during first use, the rule-based coach still works offline.
+Version: **0.8.0** (Android version code 8000). Package: `ai.neuroscript.app`. Local APK: `apk/NeuroScript.apk` (not tracked in Git).
 
 ## What the app does
 
-- **Chat first.** The student talks to the assistant. Replies save in an encrypted local database.
-- **Notes as text, PDF or photo.** PDF text is extracted on the device and photo text uses on-device Google ML Kit OCR. The learner reviews text before it is sent to a chat.
-- **Study breakdowns.** Big picture, Key ideas, Step by step, Word help, Mind map, Check yourself, Flashcards and Exam focus, depending on the request.
+- **Home dashboard.** Greeting, continue studying, quick actions, real library counts, reading-comfort controls and AI status.
+- **AI Chat.** Ask in your own words or send notes as text, a PDF or a photo. Photo text uses on-device Google ML Kit OCR; PDF text is read on the device. The student checks extracted text before sending.
+- **Interactive study tools.** Assistant replies with Flashcards, Check yourself or Mind map sections show buttons to open a real flashcard player, short-answer quiz or mind map. Sets can be saved to the Study Library. The quiz compares answers by simple word overlap and records the learner's own check, not a grade.
+- **Study Library.** Saved notes and study sets, search and filters, create/edit/delete, PDF or photo import into a note, read-aloud, and "Ask assistant about these notes".
+- **Profile and optional account.** Guest use works fully offline. Sign in with Supabase email/password to sync profile details, reading settings, notes, study sets and chats. Edit profile, change email, reset password, sign out and full account deletion. Guest and account data stay separate on the same device.
+- **Accessibility by choice.** General, ADHD, Dyslexia and Autism presentation presets; text size 100–200%; line spacing 1.3–2.0; letter spacing 0–2.0; reading ruler; focus mode; high contrast; reduced motion; read-aloud with passage highlighting; voice typing. Navigation stays visible at large text sizes.
 - **Reply language.** English, Roman Urdu or Urdu.
-- **Accessibility by choice.** General, ADHD, Dyslexia and Autism presentation presets; text size 100–200%; line spacing 1.3–2.0; letter spacing 0–2.0; reading ruler; focus mode; high contrast; reduced motion; read-aloud with passage highlighting; voice typing. Any preference can combine with any profile.
-- **Honest source labels.** Replies show whether they came from Gemini, the proxy, the on-device model or the on-device coach.
+- **Honest source labels.** Replies show whether they came from the Supabase Edge Function, Gemini (personal key), the on-device Qwen model, the rule-based coach or a safety notice.
+- **AI setup in one place.** A single AI Setup sheet from chat, Home and first-time prompts explains cloud AI, the offline model (Qwen3 0.6B, about 397 MB, downloaded on request) and the always-available rule-based coach.
 
 ## Answer sources and offline behavior
 
-1. **Gemini online (private configured builds only):** direct with a build-time `GEMINI_API_KEY` or through the ASP.NET Core proxy with `PROXY_URL` and `API_KEY`. The public APK has no online credentials, so **Gemini is unavailable in the public build**. A deployed proxy is not verified in this repository.
-2. **On-device Qwen3 0.6B (English):** downloaded inside the app on first local use; runs with `llamadart` on CPU (2 threads, 4096 context, 800 max tokens, 4-minute timeout). Needs enough free memory; otherwise the coach answers.
-3. **On-device rule-based coach:** used for Roman Urdu/Urdu and when Qwen cannot run. It answers only from the learner's notes and works with no network, server, laptop or account.
+1. **Cloud AI (optional, after explicit consent):** signed-in users use the approved Supabase Edge Function `ai-chat` (session JWT, server-side Gemini key). Guests may use the optional personal Gemini key path with a key stored in secure storage. The public APK has no embedded Gemini key.
+2. **On-device Qwen3 0.6B (English):** downloaded inside the app from a pinned Hugging Face URL. Checks size and SHA-256. Resumable, pausable, removable, importable. Runs on CPU with `llamadart`.
+3. **Rule-based coach:** always available offline, answers only from the learner's notes, supports English, Roman Urdu and Urdu.
 
-The backend is optional and stateless. It validates requests, protects Gemini credentials in server environment variables, rate-limits calls and applies schema, citation and a conservative lexical source-support check to generated lessons.
-
-## Screenshots (captured from the 0.6.0 release build on an emulator, offline)
-
-| Onboarding | Offline chat reply | Settings |
-|---|---|---|
-| ![Onboarding](docs/images/01-onboarding.png) | ![Offline chat](docs/images/02-offline-chat.png) | ![Settings](docs/images/03-settings.png) |
-
-The layout is shown on an emulator, not a physical phone. Ruler/focus-mode visual behavior and physical-device performance remain NOT TESTED YET.
+Fallback order: Supabase Edge Function (signed-in) / direct Gemini (personal key) → Qwen (English) → rule-based coach. Safety-blocked cloud replies are never replaced by another provider.
 
 ## Build and test
 
 ```bash
 flutter pub get
-dart format .
-flutter analyze
-flutter test --coverage
-dotnet restore server/NeuroScriptProxy/NeuroScriptProxy.sln
-dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln --configuration Release
-dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln --configuration Release
-flutter build apk --release
+dart run build_runner build
+flutter analyze --no-pub
+flutter test --no-pub
+flutter build apk --release --no-pub
 ```
 
-Final 0.6.0 results: analyzer clean; 34 Flutter tests passed; backend 89 passed, 1 skipped (live Gemini), 0 failed; no vulnerable NuGet packages; universal release APK built and verified; emulator fresh install and offline chat checked. See `docs/TESTING_REPORT.md` and `docs/evidence/20261231-final-release.txt`.
+Current results (2026-12-31): analyzer clean; **54 Flutter tests passed**; Deno type check runs in CI (not run locally; Deno not installed). See `docs/TESTING_REPORT.md` and `docs/evidence/`.
+
+## Supabase setup (approved backend: Auth, Postgres, Storage, Edge Functions)
+
+The app uses the hosted Supabase project through the publishable key only. The repository contains three migrations and one Edge Function:
+
+1. `supabase/migrations/0001_init_neuroscript.sql`
+2. `supabase/migrations/0002_study_sets_and_account_deletion.sql`
+3. `supabase/migrations/0003_ai_rate_limit_and_grants.sql`
+4. `supabase/functions/ai-chat/index.ts` (Deno TypeScript; JWT-gated; per-user rate limit; server-side Gemini key)
+
+The earlier ASP.NET Core proxy was replaced after supervisor approval (see `docs/adr/ADR-007-supabase-edge-functions-approved.md`). Its source is preserved in branch `archive/aspnet-core` and tag `archive-aspnet-core-0.7.0` (commit `e425560`). Microsoft Azure is not required.
+
+Apply migrations and deploy the function with the Supabase CLI after `supabase login`:
+
+```bash
+supabase link --project-ref tzkcgkdfykhhwvenfemc
+supabase db push
+supabase secrets set GEMINI_API_KEY=<key> GEMINI_MODEL=gemini-3.5-flash-lite AI_RATE_LIMIT=20
+supabase functions deploy ai-chat
+```
+
+**NOT DONE YET** by the build agent (no CLI login token). Until then cloud AI through the Edge Function returns a setup error, in-app account deletion reports that the server function is missing, and cloud sync of study sets is not complete.
+
+Email confirmation is disabled in the current development project. The app also handles the confirmation-enabled flow by showing a "check your email" message.
 
 ## Privacy and security
 
-Chat history and preferences stay in encrypted local SQLite (SQLite3MultipleCiphers in SQLCipher-compatible mode; key in `FlutterSecureStorage`). `allowBackup=false`. Photos/PDFs are read on the device. No accounts, ads, analytics or cloud sync. No secrets were found in the repository patterns or the final APK. See `docs/PRIVACY_AND_SECURITY.md` and `docs/SECURITY_AUDIT.md`.
+- Local chats, notes, study sets and preferences are in encrypted Drift/SQLite (sqlite3mc in SQLCipher-compatible mode; key in `FlutterSecureStorage`; fail-closed check).
+- `android:allowBackup="false"`.
+- Photos and PDFs are read on device. Only extracted text is saved.
+- Personal Gemini keys and model files are never synced or logged.
+- Guest data and signed-in account data use separate owner ids on the same device.
+- RLS scopes every cloud row to `auth.uid()`; anonymous table access is revoked in migration 0002.
+- See `docs/PRIVACY_AND_SECURITY.md` and `docs/SECURITY_AUDIT.md`.
 
-## Known limitations
+## Known limitations (honest status)
 
-- **NOT TESTED YET:** physical-phone install, in-app 397 MB model download, real-device Qwen inference speed/quality, camera OCR accuracy, TTS/STT, hardware-backed keystore, keystore/data deletion, visual review of reading ruler/focus mode, and airplane-mode use on real hardware.
-- **NOT TESTED:** live Gemini API, deployed ASP.NET Core proxy, multi-instance rate limits, iOS build (Windows host) and GitHub Actions run at the time of writing.
-- **Signing:** the APK uses the existing debug certificate for in-place update compatibility, not a production release keystore. Store distribution needs a securely held release keystore (future signer changes will not update over this build).
-- Accessibility conformance and learning outcomes are **NOT MEASURED YET**. Backend rate limits are in-memory and the proxy key is a shared client secret, not user authentication.
+- **NOT TESTED YET:** APK install/launch on a physical phone or emulator in this round; live sign up/sign in/session restore/password reset; cross-device sync; account deletion against hosted Supabase; 397 MB model download and Qwen inference on a phone; camera/gallery OCR accuracy; TTS/STT; hardware-backed keystore; iOS build.
+- **NOT VERIFIED YET:** RLS and cross-account tests against live Supabase; GitHub Actions run for the 0.8.0 push.
+- **Signing:** APK uses the existing debug certificate for in-place updates, not a production release keystore.
+- Accessibility conformance, performance benchmarks and learning outcomes are **NOT MEASURED YET**.
+- The API-key BYOK path is for eligible adult/developer testing. Gemini Developer API age terms and school-age suitability must be checked before student-facing cloud use.
+- Supervisor approval for the migration from ASP.NET Core to Supabase Edge Functions is **APPROVED** (reported by the project team on 2026-12-31; recorded in ADR-007). No written approval file is stored in this repository.
+- **NOT DONE YET:** hosted Supabase migrations 0002/0003, Edge Function deployment, live Edge AI request and rate-limit check, Deno local type check.
 
-## Documentation and attribution
+## Documentation
 
+- [Final implementation report (25-point review)](docs/FINAL_IMPLEMENTATION_REPORT.md)
 - [Documentation index](docs/README.md)
 - [Architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [Tech stack](docs/TECH_STACK.md), [Requirements](docs/requirements.md)
-- [Accessibility](docs/ACCESSIBILITY_DESIGN.md), [AI fallback](docs/AI_FALLBACK_ARCHITECTURE.md), [Installation guide](docs/STUDY_ASSISTANT.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md) and [repository integration report](REPOSITORY_INTEGRATION_REPORT.md)
-- [Changelog](CHANGELOG.md)
+- [ADR-007: Supabase Edge Functions approved](docs/adr/ADR-007-supabase-edge-functions-approved.md), [Architecture diagrams](docs/diagrams/architecture.md)
+- [Accessibility](docs/ACCESSIBILITY_DESIGN.md), [AI fallback](docs/AI_FALLBACK_ARCHITECTURE.md), [Study assistant guide](docs/STUDY_ASSISTANT.md)
+- [Testing report](docs/TESTING_REPORT.md), [Changelog](CHANGELOG.md), [Third-party notices](THIRD_PARTY_NOTICES.md)

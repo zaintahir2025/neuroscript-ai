@@ -1,6 +1,6 @@
-# Performance Report — Local Mock Load Test
+# Performance Report — Local Mock Load Test (historical, archived ASP.NET Core service)
 
-Date: 2026-12-31. This measures **backend processing latency with the deterministic mock provider** over loopback. It does not measure Gemini latency, mobile latency, or production networking.
+Date: 2026-12-31. **Historical only.** This load test was run against the earlier ASP.NET Core proxy `server/NeuroScriptProxy` (now archived at branch `archive/aspnet-core`, tag `archive-aspnet-core-0.7.0`). It does not describe the approved Supabase Edge Function `ai-chat`, and Edge Function latency, Gemini latency, mobile latency and production networking for 0.8.0 are **NOT MEASURED YET**.
 
 ## 1. Setup
 

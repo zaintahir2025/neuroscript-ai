@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_palettes.dart';
+import '../../data/repositories/profile_repository.dart';
 import '../providers.dart';
 import '../settings/offline_ai_card.dart';
 
@@ -25,6 +26,26 @@ class ProfileSelectScreen extends ConsumerStatefulWidget {
 class _ProfileSelectScreenState extends ConsumerState<ProfileSelectScreen> {
   ProfileType _selected = ProfileType.general;
   bool _saving = false;
+  final _name = TextEditingController();
+  final _subjects = TextEditingController();
+  final _goals = TextEditingController();
+  String _level = 'General learner';
+  static const _levels = [
+    'Primary school',
+    'Secondary school',
+    'College',
+    'University',
+    'Vocational',
+    'General learner',
+  ];
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _subjects.dispose();
+    _goals.dispose();
+    super.dispose();
+  }
 
   IconData _icon(ProfileType type) => switch (type) {
     ProfileType.general => Icons.school_outlined,
@@ -59,9 +80,27 @@ class _ProfileSelectScreenState extends ConsumerState<ProfileSelectScreen> {
   Future<void> _continue() async {
     setState(() => _saving = true);
     try {
-      await ref.read(profileRepositoryProvider).saveProfile(_selected);
+      final profiles = ref.read(profileRepositoryProvider);
+      await profiles.saveProfile(_selected);
+      final subjects = _subjects.text
+          .split(RegExp(r'[,،\n]'))
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toSet()
+          .take(12)
+          .toList();
+      await profiles.saveAccountProfile(
+        AccountProfile(
+          ownerId: 'local',
+          displayName: _name.text.trim(),
+          educationLevel: _level,
+          subjects: subjects,
+          learningGoals: _goals.text.trim(),
+        ),
+      );
       ref.invalidate(activeProfileProvider);
-      if (mounted) context.go('/chats');
+      ref.invalidate(accountProfileProvider);
+      if (mounted) context.go('/home');
     } on Object {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -210,6 +249,65 @@ class _ProfileSelectScreenState extends ConsumerState<ProfileSelectScreen> {
                         ),
                         const SizedBox(height: 8),
                         const OfflineAiCard(),
+                        const SizedBox(height: 16),
+                        Text(
+                          'About you (optional)',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'You can skip these and add them later in Profile.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _name,
+                          maxLength: 60,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(
+                            labelText: 'Display name (optional)',
+                            counterText: '',
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        DropdownButtonFormField<String>(
+                          initialValue: _level,
+                          decoration: const InputDecoration(
+                            labelText: 'Education level (optional)',
+                          ),
+                          items: [
+                            for (final level in _levels)
+                              DropdownMenuItem(
+                                value: level,
+                                child: Text(level),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => _level = value);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _subjects,
+                          decoration: const InputDecoration(
+                            labelText: 'Subjects of interest (optional)',
+                            hintText: 'Example: Biology, Maths',
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _goals,
+                          maxLength: 200,
+                          decoration: const InputDecoration(
+                            labelText: 'Learning goals (optional)',
+                          ),
+                        ),
                         const SizedBox(height: 10),
                       ],
                     ),

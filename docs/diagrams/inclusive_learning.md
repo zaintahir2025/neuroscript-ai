@@ -1,154 +1,75 @@
-# Inclusive Learning Architecture Diagrams
+# Inclusive Learning System Diagram (0.8.0)
 
-Date: 2026-12-31. These diagrams show the current implemented system.
+Date: 2026-12-31. Version 0.8.0. Approved cloud backend: Supabase (ADR-007). This replaces the earlier M1–M3 diagram that showed the ASP.NET Core proxy and seed lessons.
 
-## 1. Overall system architecture
-
-```mermaid
-flowchart LR
-  Learner[Learner] --> App[Flutter app: chat, notes, settings]
-  App --> Prefs[Accessibility preferences + profile preset]
-  App --> DB[(Encrypted local SQLite)]
-  App --> OCR[On-device ML Kit OCR / PDF text]
-  App --> Chat[AiChatService]
-  Chat --> Gemini[Gemini direct or ASP.NET Core proxy]
-  Chat --> Qwen[On-device Qwen3 0.6B via llamadart]
-  Chat --> Coach[Rule-based OfflineStudyCoach]
-  Gemini --> Proxy[ASP.NET Core proxy]
-  Proxy --> GeminiAPI[Gemini API]
-  Proxy --> SourceCheck[SourceSupport lexical guard]
-```
-
-## 2. Accessible learning workflow
-
-```mermaid
-flowchart TD
-  A[Open app] --> B{First use?}
-  B -- yes --> C[Consent and choose profile: General / ADHD / Dyslexia / Autism]
-  B -- no --> D[Chat screen]
-  C --> D
-  D --> E[Adjust reading prefs: size, line/letter spacing, ruler, focus, contrast, motion]
-  E --> F[Type, paste, or attach PDF/photo]
-  F --> G[On-device text extraction and review]
-  G --> H[Send to AI service]
-  H --> I[Reply label: Gemini / server / on-device model / on-device coach]
-  I --> J[Read, read aloud, or continue studying]
-```
-
-## 3. Personalized presentation preferences
+## 1. Runtime components
 
 ```mermaid
 flowchart LR
-  Profile[Profile preset] --> Theme[Palette and base typography]
-  Prefs[Independent preferences] --> Theme
-  Prefs --> Chat[Chat reply rendering: line height, letter spacing]
-  Prefs --> Ruler[Reading ruler overlay]
-  Prefs --> Focus[Focus mode hides extra prompts]
-  Prefs --> Motion[Reduced motion]
-  Prefs --> Contrast[Stronger outlines]
-  Theme --> UI[All screens]
+    subgraph Device["Android / iOS device"]
+        UI["Flutter UI<br/>Home · AI Chat · Study Library · Profile"]
+        DB[("Encrypted Drift DB<br/>owner-scoped")]
+        AISvc["AiChatService<br/>routing, retries, circuit breaker"]
+        Edge["Supabase Edge Function<br/>ai-chat"]
+        Gemini["Gemini API<br/>server key"]
+        Direct["Gemini API<br/>optional personal key"]
+        Qwen["On-device Qwen3 0.6B<br/>English only"]
+        Coach["OfflineStudyCoach<br/>English · Roman Urdu · Urdu"]
+        Sync["SyncService<br/>pull before push"]
+        OCR["ML Kit OCR + PDF text"]
+        Speech["Read aloud + Dictation"]
+    end
+    subgraph Supabase["Supabase project (approved)"]
+        Auth["Supabase Auth"]
+        PG[("Postgres + RLS<br/>profiles, preferences, notes,<br/>study_sets, chats, messages,<br/>ai_rate_limits")]
+        Storage[("Private Storage<br/>profile-avatars")]
+        RPC["consume_ai_rate_limit()<br/>delete_my_account()"]
+    end
+
+    UI --> DB
+    UI --> OCR --> DB
+    UI --> Speech
+    UI --> AISvc
+    AISvc --> Qwen
+    AISvc --> Coach
+    AISvc -- "session JWT" --> Edge
+    Edge -- "server secret" --> Gemini
+    AISvc -. "optional personal key" .-> Direct
+    UI --> Auth --> Sync
+    Sync <--> DB
+    Sync <--> PG
+    Sync <--> Storage
+    Edge --> RPC --> PG
+    Auth --> RPC
 ```
 
-## 4. Hybrid AI routing
+## 2. Reply routing
 
 ```mermaid
 flowchart TD
-  Req[Study request] --> Online{Online AI configured?}
-  Online -- yes --> Try[Try Gemini direct or proxy with timeout]
-  Try -- success --> Reply[Return reply with source label]
-  Try -- failure / quota / offline --> Local{English reply and local Qwen ready?}
-  Online -- no --> Local
-  Local -- yes --> Qwen[Run on-device Qwen with deadline]
-  Qwen -- success --> Reply
-  Qwen -- unavailable / timeout / memory gate --> Coach[Rule-based OfflineStudyCoach]
-  Local -- no --> Coach
-  Coach --> Reply
+    Req["Student sends message"] --> Lang{"Language?"}
+    Lang -- "Roman Urdu / Urdu" --> Coach["OfflineStudyCoach (source: offline)"]
+    Lang -- "English" --> Online{"Cloud AI allowed and configured?"}
+    Online -- "Signed-in session" --> Edge["Supabase Edge Function ai-chat"]
+    Online -- "Guest with personal key" --> Direct["Gemini direct"]
+    Online -- "None" --> Local
+    Edge -- "OK" --> OK1["Reply: Supabase Edge Function"]
+    Direct -- "OK" --> OK2["Reply: Gemini"]
+    Edge -- "Fail / 429 / 5xx / timeout" --> Local
+    Direct -- "Fail / 429 / 5xx / timeout" --> Local
+    Edge -- "Safety block" --> Safety["Safety notice (no fallback)"]
+    Local["On-device Qwen3 0.6B (English)"] -- "OK" --> OK3["Reply: On-device model"]
+    Local -- "Unavailable / fail / timeout" --> Coach
+    Coach --> OK4["Reply: On-device coach"]
 ```
 
-## 5. Offline Qwen inference
+## 3. Study tools and accessibility
 
-```mermaid
-sequenceDiagram
-  participant Chat as AiChatService
-  participant LLM as LocalLlm
-  participant Store as Private app storage
-  participant Engine as llamadart llama.cpp
+- Assistant replies with study sections are parsed deterministically (no invented facts) into flashcards, quiz questions and a mind map, saved to the Study Library and opened in interactive players.
+- Notes can be typed or imported from PDF/photo using on-device extractors. Only extracted text is saved.
+- All profiles can combine text size, line spacing, letter spacing, reading ruler, focus mode, high contrast, reduced motion, read-aloud and dictation.
+- Personal data stays in the encrypted Drift database unless the learner signs in and enables sync or cloud AI.
 
-  Chat->>LLM: generate(prompt)
-  LLM->>Store: Check model size and SHA-256
-  alt Model missing
-    LLM->>Store: Download Qwen3 0.6B from pinned HTTPS source to .part
-    LLM->>Store: Verify size and hash, then rename
-  end
-  LLM->>LLM: Check free memory and single inference lock
-  LLM->>Engine: Load model and generate with deadline
-  Engine-->>LLM: Text or timeout
-  LLM-->>Chat: Reply text (source: local) or error
-```
+## 4. Preserved history
 
-## 6. OCR and study-material generation
-
-```mermaid
-flowchart TD
-  Camera[Camera or gallery / PDF] --> Prep[Pure Dart preprocessing in isolate]
-  Prep --> OCR[Google ML Kit OCR on device]
-  OCR --> Review[Editable transcript with line numbers]
-  Review --> Save[Save transcript to encrypted DB after consent]
-  Save --> Chat[AiChatService]
-  Chat --> Materials[Breakdown, flashcards, mind map, quiz]
-```
-
-## 7. Source-grounding pipeline
-
-```mermaid
-flowchart TD
-  Lines[Numbered source lines] --> Prompt[Grounded Gemini prompt with line numbers]
-  Prompt --> Raw[Raw generated lesson JSON]
-  Raw --> Schema[Schema and citation-range validation]
-  Schema --> Lexical[SourceSupport: at least one content word shared with cited lines]
-  Lexical -- pass --> Accept[Accept lesson / node / card]
-  Lexical -- fail --> Reject[Reject and require regeneration]
-  Reject --> Raw
-```
-
-## 8. Backend components
-
-```mermaid
-flowchart LR
-  Client[Flutter client] --> Endpoints[Minimal API endpoints: chat, lesson, health]
-  Endpoints --> Guard[ProxyGuard: API key, install/network limits]
-  Endpoints --> Problems[ProblemResults RFC 7807]
-  Endpoints --> ChatSvc[ChatService]
-  Endpoints --> LessonGen[GeminiLessonGenerator / Mock]
-  ChatSvc --> Gemini[Gemini API]
-  LessonGen --> Gemini
-  LessonGen --> SourceSupport[SourceSupport lexical check]
-  Endpoints --> Logs[Metadata-only audit log]
-```
-
-## 9. Database architecture
-
-```mermaid
-erDiagram
-  USER_PROFILES {
-    int id PK
-    string profile_type
-    string theme_settings
-  }
-  CHAT_SESSIONS {
-    int id PK
-    string title
-    datetime created_at
-    datetime updated_at
-  }
-  CHAT_MESSAGES {
-    int id PK
-    int session_id FK
-    string role
-    string content
-    string attachments
-  }
-  CHAT_SESSIONS ||--o{ CHAT_MESSAGES : contains
-```
-
-Personal study data stays in the encrypted local SQLite database; the backend is stateless and stores no chat history.
+The original proposal PDF and midterm execution plan are unchanged. The earlier ASP.NET Core proxy source is preserved in branch `archive/aspnet-core` / tag `archive-aspnet-core-0.7.0` (commit `e425560`). Microsoft Azure is not part of the approved architecture.

@@ -22,7 +22,10 @@ import '../../core/widgets/study_message.dart';
 import '../../data/repositories/chat_repository.dart';
 import '../../services/ai_chat_service.dart';
 import '../../services/image_text_ocr.dart';
+import '../../services/local_llm.dart';
 import '../../services/pdf_extractor.dart';
+import '../../services/study_material_parser.dart';
+import '../common/ai_setup_sheet.dart';
 import '../common/dictation.dart';
 import '../common/read_aloud.dart';
 import '../providers.dart';
@@ -562,11 +565,106 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _newChat() async {
     final profile =
         ref.read(activeProfileProvider).value ?? ProfileType.general;
+    final owner = ref.read(dataOwnerProvider);
     final id = await ref
         .read(chatRepositoryProvider)
-        .createSession(profile: profile.name);
+        .createSession(profile: profile.name, ownerId: owner);
     ref.invalidate(chatSessionsProvider);
     if (mounted) context.pushReplacement('/chat/$id');
+  }
+
+  String _cleanReply(String content) =>
+      content.replaceAll(RegExp(r'\n+---\n+_.*?_\s*$', dotAll: true), '');
+
+  Future<String?> _saveMaterialSet(
+    ParsedStudyMaterial parsed,
+    String type,
+  ) async {
+    Map<String, dynamic>? payload;
+    String label = '';
+    switch (type) {
+      case 'flashcards':
+        if (!parsed.hasFlashcards) return null;
+        payload = {
+          'cards': [for (final card in parsed.flashcards) card.toJson()],
+        };
+        label = 'Flashcards';
+      case 'quiz':
+        if (!parsed.hasQuiz) return null;
+        payload = {
+          'questions': [for (final q in parsed.quiz) q.toJson()],
+        };
+        label = 'Quiz';
+      case 'mindmap':
+        final map = parsed.mindMap;
+        if (map == null) return null;
+        payload = {'map': map.toJson()};
+        label = 'Mind map';
+      default:
+        return null;
+    }
+    final base = (_title == null || _title == 'New chat')
+        ? 'Study notes'
+        : _title!;
+    final owner = ref.read(dataOwnerProvider);
+    final id = await ref
+        .read(studyRepositoryProvider)
+        .saveStudySet(
+          ownerId: owner,
+          type: type,
+          title: '$base — $label',
+          payload: payload,
+          source: 'assistant',
+        );
+    ref.invalidate(studySetsProvider);
+    return id;
+  }
+
+  Future<void> _openMaterial(ChatMessage message, String type) async {
+    final parsed = parseStudyMaterial(_cleanReply(message.content));
+    try {
+      final id = await _saveMaterialSet(parsed, type);
+      if (id == null || !mounted) return;
+      await context.push('/library/set/$id');
+      ref.invalidate(studySetsProvider);
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save this study set. Try again.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _saveAllMaterial(ChatMessage message) async {
+    final parsed = parseStudyMaterial(_cleanReply(message.content));
+    var saved = 0;
+    try {
+      for (final type in const ['flashcards', 'quiz', 'mindmap']) {
+        final id = await _saveMaterialSet(parsed, type);
+        if (id != null) saved++;
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            saved == 0
+                ? 'There is no study material to save in this reply.'
+                : 'Saved $saved study set(s) to your Study Library.',
+          ),
+        ),
+      );
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save to the library. Try again.'),
+          ),
+        );
+      }
+    }
   }
 
   void _copy(String content) {
@@ -619,6 +717,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final cloudReady = ref.watch(cloudAiReadyProvider);
     final a11y = ref.watch(accessibilityPreferencesProvider);
     final a11yNotifier = ref.read(accessibilityPreferencesProvider.notifier);
+    final modelReady =
+        ref.watch(localModelManagerProvider).status.state ==
+        LocalModelState.ready;
     final canSend =
         !_sending &&
         !_attaching &&
@@ -642,6 +743,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'AI setup',
+            icon: const Icon(Icons.auto_awesome_outlined),
+            onPressed: () => showAiSetup(context, ref),
+          ),
           IconButton(
             tooltip: a11y.readingRuler
                 ? 'Turn off reading ruler'
@@ -682,35 +788,45 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             child: Column(
               children: [
                 if (!cloudReady)
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                    child: Material(
                       color: scheme.primary.withValues(alpha: 0.07),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: scheme.outline.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.offline_bolt_outlined,
-                          size: 18,
-                          color: scheme.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: scheme.outline.withValues(alpha: 0.3),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Cloud AI is not active. The app uses the on-device model after you download it, or the rule-based coach. You can set up Gemini or download the offline model in Settings.',
-                            style: theme.textTheme.bodySmall,
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => showAiSetup(context, ref),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.offline_bolt_outlined,
+                                size: 18,
+                                color: scheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  modelReady
+                                      ? 'Online AI is off. The offline model is ready and answers in English. The study coach also works.'
+                                      : 'Online AI is not set up yet. The rule-based study coach works now. Tap to add the offline model or Gemini.',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => showAiSetup(context, ref),
+                                child: const Text('Set up'),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 Expanded(
@@ -759,6 +875,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                   _showAttachmentText,
                                               onCopy: () =>
                                                   _copy(message.content),
+                                              onOpenMaterial: (type) =>
+                                                  _openMaterial(message, type),
+                                              onSaveAll: () =>
+                                                  _saveAllMaterial(message),
                                             ),
                                           ),
                                         if (_sending) const _ThinkingBubble(),
@@ -1001,12 +1121,16 @@ class _MessageView extends StatelessWidget {
     required this.letterSpacing,
     required this.onOpenAttachment,
     required this.onCopy,
+    required this.onOpenMaterial,
+    required this.onSaveAll,
   });
   final ChatMessage message;
   final double lineHeight;
   final double letterSpacing;
   final ValueChanged<ChatAttachment> onOpenAttachment;
   final VoidCallback onCopy;
+  final ValueChanged<String> onOpenMaterial;
+  final VoidCallback onSaveAll;
 
   @override
   Widget build(BuildContext context) {
@@ -1044,7 +1168,8 @@ class _MessageView extends StatelessWidget {
     }
     final label = switch (message.answerSource) {
       'gemini' => 'NeuroScript AI · Gemini',
-      'proxy' => 'NeuroScript AI · Server',
+      'edge' => 'NeuroScript AI · Supabase Edge Function',
+      'proxy' => 'NeuroScript AI · Server (legacy)',
       'local' => 'NeuroScript AI · On-device model',
       'safety' => 'NeuroScript AI · Safety notice',
       _ => 'NeuroScript AI · On-device coach',
@@ -1058,6 +1183,7 @@ class _MessageView extends StatelessWidget {
       dotAll: true,
     ).firstMatch(message.content);
     final scheme = theme.colorScheme;
+    final material = parseStudyMaterial(clean);
     return ChatBubble(
       label: label,
       labelIcon: switch (message.answerSource) {
@@ -1073,6 +1199,57 @@ class _MessageView extends StatelessWidget {
             lineHeight: lineHeight,
             letterSpacing: letterSpacing,
           ),
+          if (!material.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 4),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if (material.hasFlashcards)
+                    ActionChip(
+                      avatar: Icon(
+                        Icons.style_outlined,
+                        size: 17,
+                        color: scheme.primary,
+                      ),
+                      label: Text(
+                        'Study flashcards (${material.flashcards.length})',
+                      ),
+                      onPressed: () => onOpenMaterial('flashcards'),
+                    ),
+                  if (material.hasQuiz)
+                    ActionChip(
+                      avatar: Icon(
+                        Icons.quiz_outlined,
+                        size: 17,
+                        color: scheme.primary,
+                      ),
+                      label: Text('Start quiz (${material.quiz.length})'),
+                      onPressed: () => onOpenMaterial('quiz'),
+                    ),
+                  if (material.hasMindMap)
+                    ActionChip(
+                      avatar: Icon(
+                        Icons.account_tree_outlined,
+                        size: 17,
+                        color: scheme.primary,
+                      ),
+                      label: const Text('Open mind map'),
+                      onPressed: () => onOpenMaterial('mindmap'),
+                    ),
+                  ActionChip(
+                    avatar: Icon(
+                      Icons.library_add_outlined,
+                      size: 17,
+                      color: scheme.primary,
+                    ),
+                    label: const Text('Save to library'),
+                    onPressed: onSaveAll,
+                  ),
+                ],
+              ),
+            ),
           if (noticeMatch != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),

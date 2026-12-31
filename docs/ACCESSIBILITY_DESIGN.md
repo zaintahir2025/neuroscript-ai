@@ -1,40 +1,27 @@
-# Accessibility and Learner Preferences
+# Accessibility Design
 
-Date: 2026-12-31.
+Date: 2026-12-31. Version 0.8.0.
 
-NeuroScript AI is an inclusive study assistant for students with different learning needs at school, college, university and other learning settings. The initial focus areas are ADHD, autism and dyslexia. The app is not a diagnostic, treatment or clinical assessment tool. Presets are optional interface preferences, not diagnoses. Effects on reading, attention, sensory comfort or learning are **NOT MEASURED YET**.
+## Design choices
 
-## Current profile presets
+- Bundled Atkinson Hyperlegible font across all profiles.
+- Four optional presentation presets (General, ADHD, Dyslexia, Autism) plus independent controls: text size 100–200%, line spacing 1.3–2.0, letter spacing 0–2.0, reading ruler, focus mode, high contrast, reduced motion, reply language (English, Roman Urdu, Urdu).
+- Primary navigation (Home, Chat, Library, Profile) uses a clamped label scale and never hides at large text sizes; page content still scales up to 200%.
+- Every primary action has a text label and icon; tooltips exist for icon-only buttons.
+- Flashcards do not reveal answers before "Show answer". Quizzes do not show model answers before an attempt.
+- Mind maps have a visual tree plus a linear "Outline" view for screen readers and sequential reading.
+- Quiz score is self-checked ("I got it right" / "Not yet"), never presented as an automated grade.
+- Empty states guide the next action. Errors use simple words and say what to try.
+- Gentle animations only (typing dots); reduced motion stops them.
+- Read-aloud uses explicit buttons on replies, notes, flashcards and mind maps. One reader speaks at a time.
+- Dictation needs consent, shows a listening state and leaves text editable before sending.
 
-| Profile | Presentation starting point |
-|---|---|
-| General learner | Neutral calm teal/earth palette; Atkinson Hyperlegible; balanced line height 1.5 and letter spacing 0.2; clear, adaptable answer style |
-| ADHD | Indigo/ochre palette; line height 1.45 and letter spacing 0.1; short-chunk answer style |
-| Dyslexia | Warm cream, slate blue/teal; line height 1.6 and letter spacing 0.4; short sentences and word help |
-| Autism | Muted teal/pale neutral; line height 1.5 and letter spacing 0.2; literal language, cause and effect |
+## Automated checks
 
-All profiles use the bundled Atkinson Hyperlegible font. The onboarding default is **General learner**; learners can pick any preset or change it in Settings.
+- `test/app_shell_test.dart`: four navigation destinations visible at 200% text scale.
+- `test/inclusive_preferences_test.dart`: preference JSON round-trip and clamping; study message applies line and letter spacing.
+- `test/study_players_test.dart`: answer gating, quiz flow, mind map outline.
 
-## Independent accessibility preferences
+## NOT MEASURED YET
 
-These settings are stored with the profile in `themeSettings` and combine freely with any profile:
-
-- **Text size:** 100% to 200%, with sample preview.
-- **Line spacing:** 1.3 to 2.0, applied to rendered assistant replies.
-- **Letter spacing:** 0 to 2.0, applied to rendered assistant replies.
-- **Reading ruler:** movable horizontal highlight band over the chat reply area. Toggle in Settings or from the chat app bar.
-- **Focus mode:** hides quick action chips and empty-state prompt cards during study. User-controlled; no timers, streaks or pressure.
-- **Stronger outlines (high contrast):** strengthens card/button outlines.
-- **Reduce motion:** passed to Flutter's animation settings; typing indicator stops animating.
-- **Reply language:** English, Roman Urdu or Urdu.
-- **Read aloud:** device text-to-speech with current-passage highlighting and adjustable speech speed.
-
-Settings are saved in encrypted local storage via the profile row; old saved settings load with safe defaults.
-
-## Current implementation boundaries
-
-- Text scaling is clamped with `MediaQuery.textScaler` in `lib/main.dart`; layout at 2.0x and narrow screens is covered by tests only where present.
-- Focus mode and reading ruler are implemented for the chat screen, the app's current primary learning surface.
-- No visual schedule, AAC board, parent/teacher dashboard or timer is implemented; these were rejected for scope/privacy reasons.
-- No claim of WCAG conformance, screen-reader completeness or student benefit is made. Physical-device testing with assistive technologies is **NOT TESTED YET**.
-- AI answers are described as coming from the actual source label; content accuracy is not verified semantically.
+Full WCAG 2.2 AA audit, contrast measurement of all new screens, screen-reader walkthrough (TalkBack/VoiceOver), physical-device large-text visual review, target-size verification on a device, and student usability testing. Do not claim formal conformance.

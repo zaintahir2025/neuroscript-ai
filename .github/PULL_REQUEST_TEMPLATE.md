@@ -20,7 +20,7 @@
 
 - [ ] **Zero Hallucination Policy:** No fabricated test metrics, benchmark scores, or device claims. Unmeasured items state "NOT MEASURED YET".
 - [ ] **Rule 1 (Vertical Slice):** Changes contribute to a complete, runnable end-to-end slice.
-- [ ] **Rule 2 (Architecture Seam):** External dependencies sit behind Dart/C# interfaces with safe stand-ins.
+- [ ] **Rule 2 (Architecture Seam):** External dependencies sit behind Dart interfaces/HTTP clients with safe stand-ins.
 - [ ] **Rule 3 (Data Contract):** Complies strictly with the frozen Lesson JSON schema contract (`docs/contracts/lesson.schema.json`).
 - [ ] **Rule 4 (Main Demoable):** Verified that `main` branch remains compilable and installable.
 - [ ] **Rule 5 (Feature Flags):** Incomplete or experimental logic is guarded behind `AppConfig` flags.
@@ -36,8 +36,8 @@
 
 - [ ] Formatted code: `dart format .`
 - [ ] Static analysis passed: `flutter analyze` (0 issues)
-- [ ] Flutter automated test suite passed: `flutter test` (110 passed)
-- [ ] Backend proxy tests passed: `dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln`
+- [ ] Flutter automated test suite passed: `flutter test --no-pub`
+- [ ] Edge Function type check passed: `deno check supabase/functions/ai-chat/index.ts`
 - [ ] Markdown linting passed: `npx --yes markdownlint-cli README.md docs/*.md`
 
 ---

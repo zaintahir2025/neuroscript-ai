@@ -58,7 +58,7 @@ void main() {
             profile: profile,
             matchedLocation: '/onboarding',
           ),
-          '/chats',
+          '/home',
         );
         expect(
           evaluateAppRouteGuard(

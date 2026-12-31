@@ -13,13 +13,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/app_config.dart';
 import '../core/models/profile_type.dart';
 import '../core/models/reply_language.dart';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../data/database/database.dart' show AppDatabase;
 import '../data/repositories/chat_repository.dart';
 import '../data/repositories/profile_repository.dart';
+import '../data/repositories/study_repository.dart';
 import '../services/ai_chat_service.dart';
 import '../services/ai_settings_service.dart';
-import '../services/install_id_service.dart';
+import '../services/auth_service.dart';
 import '../services/local_llm.dart';
+import '../services/sync_service.dart';
 
 final appConfigProvider = Provider<AppConfig>((ref) {
   return AppConfig.fromEnvironment();
@@ -39,8 +44,33 @@ final chatRepositoryProvider = Provider<ChatRepository>((ref) {
   return ChatRepository(ref.watch(appDatabaseProvider));
 });
 
-final installIdProvider = FutureProvider<String>((ref) async {
-  return InstallIdService.getOrCreateInstallId();
+final studyRepositoryProvider = Provider<StudyRepository>((ref) {
+  return StudyRepository(ref.watch(appDatabaseProvider));
+});
+
+final authServiceProvider = Provider<AuthService>((ref) => AuthService());
+
+/// Current Supabase auth state (null stream when Supabase is not initialized).
+final authStateProvider = StreamProvider<AuthState?>((ref) {
+  if (!AuthService.isAvailable) return Stream<AuthState?>.value(null);
+  return Supabase.instance.client.auth.onAuthStateChange.map<AuthState?>(
+    (state) => state,
+  );
+});
+
+final currentUserIdProvider = Provider<String?>((ref) {
+  ref.watch(authStateProvider);
+  if (!AuthService.isAvailable) return null;
+  return Supabase.instance.client.auth.currentUser?.id;
+});
+
+/// Local data owner: the signed-in user id, or 'local' for guest use.
+final dataOwnerProvider = Provider<String>((ref) {
+  return ref.watch(currentUserIdProvider) ?? 'local';
+});
+
+final syncServiceProvider = Provider<SyncService>((ref) {
+  return SyncService(db: ref.watch(appDatabaseProvider));
 });
 
 final aiSettingsServiceProvider = Provider<AiSettingsService>((ref) {
@@ -59,24 +89,33 @@ final localModelManagerProvider = Provider<LocalModelManager>((ref) {
   return manager;
 });
 
+/// Session access token for the Supabase Edge Function (null for guests).
+final edgeAccessTokenProvider = Provider<String?>((ref) {
+  ref.watch(authStateProvider);
+  if (!AuthService.isAvailable) return null;
+  return Supabase.instance.client.auth.currentSession?.accessToken;
+});
+
 /// True when a cloud request could be sent right now (configured + consent).
 final cloudAiReadyProvider = Provider<bool>((ref) {
   final config = ref.watch(appConfigProvider);
   final settings = ref.watch(aiSettingsProvider).value;
   if (settings == null || !settings.cloudAllowed) return false;
-  return config.proxyEnabled || settings.hasApiKey;
+  final hasEdge =
+      config.edgeEnabled && ref.watch(edgeAccessTokenProvider) != null;
+  return hasEdge || settings.hasApiKey;
 });
 
 final aiChatServiceProvider = FutureProvider<AiChatService>((ref) async {
   final config = ref.watch(appConfigProvider);
+  final token = ref.watch(edgeAccessTokenProvider);
   final settings = await ref.watch(aiSettingsProvider.future);
-  final id = await ref.watch(installIdProvider.future);
   final manager = ref.watch(localModelManagerProvider);
   if (!ref.mounted) throw StateError('Request cancelled');
   final service = AiChatService(
     config: config,
     settings: settings,
-    installId: id,
+    edgeAccessToken: token,
     localLlm: LocalLlm(manager: manager),
   );
   ref.onDispose(service.close);
@@ -91,7 +130,39 @@ final activeProfileProvider = FutureProvider<ProfileType?>((ref) async {
 final chatSessionsProvider = FutureProvider<List<ChatSessionSummary>>((
   ref,
 ) async {
-  return ref.watch(chatRepositoryProvider).listSessions();
+  final owner = ref.watch(dataOwnerProvider);
+  return ref.watch(chatRepositoryProvider).listSessions(ownerId: owner);
+});
+
+final accountProfileProvider = FutureProvider<AccountProfile>((ref) async {
+  final owner = ref.watch(dataOwnerProvider);
+  return ref.watch(profileRepositoryProvider).getAccountProfile(owner);
+});
+
+final notesProvider = FutureProvider<List<Note>>((ref) async {
+  final owner = ref.watch(dataOwnerProvider);
+  return ref.watch(studyRepositoryProvider).listNotes(owner);
+});
+
+final studySetsProvider = FutureProvider<List<StudySet>>((ref) async {
+  final owner = ref.watch(dataOwnerProvider);
+  return ref.watch(studyRepositoryProvider).listStudySets(owner);
+});
+
+final noteProvider = FutureProvider.autoDispose.family<Note?, String>((
+  ref,
+  noteId,
+) async {
+  final owner = ref.watch(dataOwnerProvider);
+  return ref.watch(studyRepositoryProvider).getNote(noteId, owner);
+});
+
+final studySetProvider = FutureProvider.autoDispose.family<StudySet?, String>((
+  ref,
+  setId,
+) async {
+  final owner = ref.watch(dataOwnerProvider);
+  return ref.watch(studyRepositoryProvider).getStudySet(setId, owner);
 });
 
 final chatMessagesProvider = FutureProvider.autoDispose
@@ -205,6 +276,27 @@ class AccessibilityPreferencesNotifier
 
     restore();
     return const AccessibilityPreferences();
+  }
+
+  /// Reloads saved preferences after a cloud sync.
+  Future<void> reloadFromStorage() async {
+    final db = ref.read(appDatabaseProvider);
+    try {
+      final profile =
+          await (db.select(db.userProfiles)
+                ..orderBy([(p) => OrderingTerm.desc(p.id)])
+                ..limit(1))
+              .getSingleOrNull();
+      if (profile == null || !ref.mounted) return;
+      final values = jsonDecode(profile.themeSettings);
+      if (values is Map) {
+        state = AccessibilityPreferences.fromJson(
+          Map<String, dynamic>.from(values),
+        );
+      }
+    } on Object {
+      // Keep current values when saved settings cannot be read.
+    }
   }
 
   Future<void> persist() async {

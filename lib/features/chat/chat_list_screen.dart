@@ -34,9 +34,10 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     try {
       final profile =
           ref.read(activeProfileProvider).value ?? ProfileType.general;
+      final owner = ref.read(dataOwnerProvider);
       final id = await ref
           .read(chatRepositoryProvider)
-          .createSession(profile: profile.name);
+          .createSession(profile: profile.name, ownerId: owner);
       ref.invalidate(chatSessionsProvider);
       if (mounted) unawaited(context.push('/chat/$id', extra: prompt));
     } on Object {
@@ -174,7 +175,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: const StudyNavBar(index: 0),
+      bottomNavigationBar: const StudyNavBar(index: 1),
       body: SafeArea(
         top: false,
         child: Center(

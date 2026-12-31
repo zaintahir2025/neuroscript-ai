@@ -1,0 +1,54 @@
+NeuroScript AI 0.8.0 final review and release APK evidence (2026-12-31)
+=====================================================================
+
+Approved architecture change
+- Supervisor approved migration from ASP.NET Core to Supabase Edge Functions (reported by the project team 2026-12-31). Recorded in docs/adr/ADR-007-supabase-edge-functions-approved.md.
+- Archived ASP.NET Core source: branch archive/aspnet-core, tag archive-aspnet-core-0.7.0, commit e425560.
+- Proposal PDF and midterm plan unchanged.
+- Active cloud backend: Supabase Auth/Postgres/Storage/Edge Function ai-chat.
+
+Flutter checks
+- dart format lib test: 58 files, 0 changed.
+- flutter --no-version-check analyze --no-pub: No issues found.
+- flutter --no-version-check test --no-pub: 54 passed, 0 failed.
+- New/updated chat tests: Edge Function request headers (Authorization Bearer, apikey publishable key), URL /functions/v1/ai-chat, style/language/clientVersion, source 'edge', Edge 401 fallback to on-device coach.
+
+Edge Function
+- Source: supabase/functions/ai-chat/index.ts (Deno TypeScript).
+- Gateway config: supabase/config.jsonc functions.ai-chat.verify_jwt = true.
+- Migration: supabase/migrations/0003_ai_rate_limit_and_grants.sql (ai_rate_limits + consume_ai_rate_limit).
+- deno check: NOT RUN locally (Deno not installed); CI step added.
+- Deployment/migrations on hosted Supabase: NOT DONE (Supabase CLI not logged in).
+
+Release APK build
+- Command: flutter --no-version-check build apk --release --no-pub
+- Exit code: 0. Gradle assembleRelease completed in 504.5s.
+- Output: build/app/outputs/flutter-apk/app-release.apk (66,710,961 bytes)
+- Copied after verification to: apk/NeuroScript.apk (66,710,961 bytes; only file in apk/)
+- SHA-256 (both files match): 65397efdd15dde726759b41fe6566f79fe752471fe773c0d06c881e61aa2e832
+
+APK metadata (aapt dump badging)
+- package: ai.neuroscript.app, versionCode 8000, versionName 0.8.0
+- minSdkVersion 26, targetSdkVersion 36
+- application-label: NeuroScript AI
+- native-code: arm64-v8a, armeabi-v7a, x86_64
+
+APK signature (apksigner verify --print-certs)
+- Verifies with Android Debug certificate (fallback; no production keystore available).
+- Signer #1 DN: C=US, O=Android, CN=Android Debug
+- Certificate SHA-256: 2df89ba7a928e031a3326d9ef59ff06e0b8c75f836df6446f8a512e251800523
+
+APK content checks (unzipped scan)
+- Secret pattern scan (AIza keys, ghp/github_pat tokens, sb_secret_, service_role, private key blocks): no matches.
+- .env / .gguf / .onnx entries: none.
+- 'functions/v1/ai-chat' present in lib/arm64-v8a/libapp.so (Supabase Edge Function path embedded).
+- 'api/v1/chat' (old ASP.NET proxy path): absent.
+- Supabase publishable key and URL are expected public values.
+
+Historical only (archived branch)
+- ASP.NET Core tests before removal: 94 total, 93 passed, 1 skipped (live Gemini), 0 failed. Not part of 0.8.0 main.
+
+Not tested yet
+- APK install/launch on device (adb devices empty).
+- Hosted migrations 0002/0003, Edge Function deploy, live Edge AI request, rate-limit check, live auth/RLS/sync/account deletion.
+- Deno type check locally. iOS build. Production signing keystore.

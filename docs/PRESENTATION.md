@@ -1,4 +1,4 @@
-# Historical presentation snapshot (build 4023). Superseded by 0.6.0 docs (README, ARCHITECTURE, TESTING_REPORT).
+# Historical presentation snapshot (build 4023). Superseded by 0.8.0 docs. See FINAL_IMPLEMENTATION_REPORT.md, README.md, ARCHITECTURE.md and TESTING_REPORT.md.
 # Presentation Brief — NeuroScript AI
 
 **Project:** NeuroScript AI: Privacy-First Study Application for Neurodivergent Learners

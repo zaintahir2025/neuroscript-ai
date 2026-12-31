@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.8.0] - 2026-12-31
+
+- Navigation restructured to Home, AI Chat, Study Library and Profile. Settings is reachable from Home, Profile and AI setup. Bottom navigation stays visible at 200% text size.
+- Interactive learning tools added: flashcard player (explicit reveal, next/previous, shuffle, read-aloud, review-later marks), short-answer quiz (attempt before model answer, self-check, last check saved) and mind map (visual tree plus accessible outline and read-aloud). Assistant replies with sections open these tools directly or save them to the Library.
+- Study Library added: search/filter, create/edit/delete notes, import PDF or photo with on-device OCR, read-aloud, study set lists and empty states. New Drift schema version 4 adds `account_profiles`, `notes`, `study_sets`; chat sessions gain `owner_id` and soft delete.
+- Auth wired: sign in, sign up, password reset, email change, sign out, guest continue, friendly error messages and duplicate-submit protection. New Profile and Edit Profile screens.
+- Per-account local data isolation via owner ids. Guest data (`local`) and signed-in user data stay separate.
+- Account deletion now calls the security-definer `delete_my_account()` RPC and clears that account's local data. Migration 0002 adds `study_sets`, stricter chat message RLS, revokes anon table grants, adds size checks and indexes.
+- Cloud sync added for profile details, learning preferences, accessibility settings, notes, study sets, chats and messages. Pull-before-push with `updated_at` last-write-wins; personal keys and model files excluded.
+- AI Setup sheet added to chat, Home and first-time guidance with direct offline model download, settings link and skip option. Home dashboard shows real data only.
+- Read-aloud coordination so only one passage speaks at a time; read-aloud now on notes, flashcards and mind maps.
+- Approved backend migration (ADR-007): cloud AI now uses the Supabase Edge Function `supabase/functions/ai-chat/index.ts` with signed-in session JWT, input limits, durable per-user rate limiting (`0003_ai_rate_limit_and_grants.sql`), server-side `GEMINI_API_KEY` secret and stable error codes. `AppConfig` now holds the Supabase URL, publishable key and Edge Function URL; the .NET proxy configuration, install-id header and proxy client path were removed. Optional personal Gemini key path remains for eligible testing.
+- Removed the ASP.NET Core `server/` tree, Azure deployment workflow and old helper scripts from `main`. Preserved for academic traceability at branch `archive/aspnet-core` and tag `archive-aspnet-core-0.7.0` (commit `e425560`). Proposal PDF and midterm plan are unchanged.
+- Architecture, tech stack, diagrams, ADR-006/ADR-007, API, deployment, privacy/security and traceability docs updated for the approved Supabase architecture.
+- Removed dead `profile_sync_service.dart` and `install_id_service.dart`.
+- Version 0.8.0+8000. Checks: `flutter analyze --no-pub` clean; 54 Flutter tests passed. Deno type check of the Edge Function runs in CI (not run locally). Hosted migrations 0002/0003, Edge Function deployment, live auth/sync/Edge AI/account deletion and device checks NOT TESTED YET. Earlier .NET backend results (93 passed, 1 skipped) are historical for the archived branch.
+
 ## [0.7.0] - 2026-12-31
 
 - Secure cloud AI: removed the build-time Gemini key from `AppConfig`; direct Gemini now uses a personal key stored in `FlutterSecureStorage` with explicit consent, offline-only mode, masked display and removal. Proxy path remains preferred. Circuit breaker, connectivity checks, bounded retries, Retry-After handling, and safety-blocked replies that never fall back.

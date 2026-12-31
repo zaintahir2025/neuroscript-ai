@@ -30,20 +30,25 @@ class ReadAloudButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     tooltip: 'Read aloud',
     icon: const Icon(Icons.volume_up_outlined),
-    onPressed: () =>
-        showDialog<void>(context: context, builder: (_) => _ReaderDialog(text)),
+    onPressed: () => showDialog<void>(
+      context: context,
+      builder: (_) => ReadAloudSheet(text),
+    ),
   );
 }
 
-class _ReaderDialog extends StatefulWidget {
-  const _ReaderDialog(this.text);
+/// Read-aloud dialog with passage highlighting and speed control. Only one
+/// reader speaks at a time: a new reader stops the previous one.
+class ReadAloudSheet extends StatefulWidget {
+  const ReadAloudSheet(this.text, {super.key});
   final String text;
 
   @override
-  State<_ReaderDialog> createState() => _ReaderDialogState();
+  State<ReadAloudSheet> createState() => _ReadAloudSheetState();
 }
 
-class _ReaderDialogState extends State<_ReaderDialog> {
+class _ReadAloudSheetState extends State<ReadAloudSheet> {
+  static _ReadAloudSheetState? _active;
   final FlutterTts speaker = FlutterTts();
   bool playing = false;
   bool ready = false;
@@ -55,6 +60,8 @@ class _ReaderDialogState extends State<_ReaderDialog> {
   @override
   void initState() {
     super.initState();
+    _active?._pause();
+    _active = this;
     stop = passageEnd(widget.text, 0);
     unawaited(_init());
   }
@@ -119,6 +126,7 @@ class _ReaderDialogState extends State<_ReaderDialog> {
 
   @override
   void dispose() {
+    if (_active == this) _active = null;
     _pause();
     super.dispose();
   }

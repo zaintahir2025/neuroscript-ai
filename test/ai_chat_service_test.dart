@@ -3,7 +3,7 @@
 // File: test/ai_chat_service_test.dart
 //
 // Checks the on-device fallback, the direct Gemini request/response path,
-// the proxy path, safety blocks and orchestration notices.
+// the Supabase Edge Function path, safety blocks and orchestration notices.
 // ============================================================================
 
 import 'dart:async';
@@ -60,6 +60,7 @@ AiChatService _service({
   AppConfig config = const AppConfig(),
   CloudAiSettings? settings,
   http.Client? client,
+  String? edgeToken,
   LocalLlm? local,
   ConnectivityProbe connectivity = const _FakeConnectivity(),
   Duration localTimeout = const Duration(minutes: 4),
@@ -68,6 +69,7 @@ AiChatService _service({
     config: config,
     settings: settings ?? _cloudSettings(key: null, consent: false),
     httpClient: client ?? MockClient((_) async => http.Response('', 500)),
+    edgeAccessToken: edgeToken,
     localLlm: local,
     connectivity: connectivity,
     sleep: (d) async {},
@@ -182,19 +184,24 @@ void main() {
     expect(system, contains('Urdu script'));
   });
 
-  test('proxy request includes the selected language', () async {
+  test('edge request sends the session token, style and language', () async {
     late Map<String, dynamic> sent;
     final service = _service(
-      config: const AppConfig(
-        proxyBaseUrl: 'https://example.test',
-        apiKey: 'proxy-key',
-      ),
       settings: _cloudSettings(key: null, consent: true),
+      edgeToken: 'session-jwt',
       client: MockClient((request) async {
-        expect(request.url.path, '/api/v1/chat');
+        expect(
+          request.url.toString(),
+          'https://tzkcgkdfykhhwvenfemc.supabase.co/functions/v1/ai-chat',
+        );
+        expect(request.headers['authorization'], 'Bearer session-jwt');
+        expect(request.headers['apikey'], kSupabasePublishableKey);
         sent = jsonDecode(request.body) as Map<String, dynamic>;
         return http.Response(
-          jsonEncode({'reply': 'Theek hai', 'provider': 'Gemini'}),
+          jsonEncode({
+            'reply': 'Theek hai',
+            'provider': 'Supabase Edge Function',
+          }),
           200,
           headers: {'content-type': 'application/json'},
         );
@@ -206,9 +213,33 @@ void main() {
       notesText: '',
       language: ReplyLanguage.romanUrdu,
     );
-    expect(sent['language'], 'Roman Urdu');
-    expect(sent['profile'], 'ADHD');
-    expect(reply.source, 'proxy');
+    expect(sent['language'], 'roman_urdu');
+    expect(sent['style'], ProfileType.adhd.answerStyle);
+    expect(sent['clientVersion'], kAppVersion);
+    expect((sent['messages'] as List).first['role'], 'user');
+    expect(reply.source, 'edge');
+    expect(reply.text, 'Theek hai');
+  });
+
+  test('edge failure falls back to the on-device coach', () async {
+    final service = _service(
+      settings: _cloudSettings(key: null, consent: true),
+      edgeToken: 'session-jwt',
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({'errorCode': 'UNAUTHORIZED', 'message': 'Sign in'}),
+          401,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
+    );
+    final reply = await service.send(
+      history: const [ChatTurn(role: 'user', content: 'Earth: our planet.')],
+      profile: ProfileType.adhd,
+      notesText: 'Earth: our planet.',
+    );
+    expect(reply.source, 'offline');
+    expect(reply.notice, contains('study coach'));
   });
 
   test('uses bundled local model when no online AI is configured', () async {

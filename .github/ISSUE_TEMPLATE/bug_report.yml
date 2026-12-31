@@ -15,7 +15,8 @@ body:
         - "Flutter Mobile App (UI / Themes)"
         - "Local Database (Drift / SQLCipher)"
         - "Camera / OpenCV / OCR"
-        - "ASP.NET Core Proxy"
+        - "Supabase Edge Function (ai-chat)"
+        - "Supabase Auth / Sync"
         - "Gemini AI / Grounding Validator"
         - "On-Device SLM Fallback"
         - "CI / Tooling"
@@ -51,6 +52,6 @@ body:
     id: environment
     attributes:
       label: Environment Info
-      description: OS version, device model, Flutter / .NET SDK versions.
+      description: OS version, device model, Flutter SDK version.
     validations:
       required: false

@@ -23,14 +23,14 @@ Date: 2026-12-31. Metadata was read from the GitHub API and repository README fi
 | [Cboard](https://github.com/cboard-org/cboard) | Cboard | GPL-3.0 | `9855c63` | Reference only (communication support concepts). GPL code not incorporated. |
 | [LocalMind](https://github.com/abdulmominsakib/localmind) | abdulmominsakib | MIT | `89df443` | Reference: local model management, downloads, provider abstraction, memory gates. NeuroScript AI already had download/size/SHA-256 checks and memory gates; docs/architecture reviewed, no code copied. |
 | [llamadart](https://github.com/leehack/llamadart) | leehack | MIT | `13bdde9` | Existing runtime dependency in `pubspec.yaml` (`llamadart 0.13.2`), used for on-device Qwen inference. No source copied into this project. |
-| [nano-NotebookLM](https://github.com/ArthurYangX/nano-NotebookLM) | ArthurYangX | Apache-2.0 | `ed968a7` | Reference: source citations, grounded answering, document retrieval. Independently adapted as a conservative lexical source-support guard (`SourceSupport.cs`). |
+| [nano-NotebookLM](https://github.com/ArthurYangX/nano-NotebookLM) | ArthurYangX | Apache-2.0 | `ed968a7` | Reference: source citations, grounded answering, document retrieval. Idea adapted earlier as a lexical source-support guard (archived with the .NET branch; not part of active `main`). |
 | [StudyBuddy](https://github.com/DarrenSuw/study-helper) | DarrenSuw | MIT | `dccc7d2` | Reference: Flutter AI chat, document processing and flashcards. No code reused. |
 | [Google AI Edge Gallery](https://github.com/google-ai-edge/gallery) | Google AI Edge | Apache-2.0 | `8f9a716` | Reference: on-device model lifecycle and device resource management. No code reused. |
 | [Dart-FSRS](https://github.com/open-spaced-repetition/dart-fsrs) | Open Spaced Repetition | MIT | `cd3df9c` | Evaluated for spaced repetition; not integrated. The current worktree chat app has no scheduler, so replacing it was not justified. No code reused. |
 
 ## Existing third-party dependencies
 
-NeuroScript AI uses the packages already declared in `pubspec.yaml` and the .NET project files (Flutter, Riverpod, GoRouter, Drift, sqlite3/sqlite3mc, flutter_secure_storage, http, image_picker, file_selector, syncfusion_flutter_pdf, google_mlkit_text_recognition, speech_to_text, flutter_tts, llamadart, etc.). Their own licenses and notices apply. No new third-party code was added by this change beyond the existing dependencies.
+NeuroScript AI uses the packages already declared in `pubspec.yaml` (Flutter, Riverpod, GoRouter, Drift, sqlite3/sqlite3mc, flutter_secure_storage, supabase_flutter, http, image_picker, file_selector, syncfusion_flutter_pdf, google_mlkit_text_recognition, speech_to_text, flutter_tts, llamadart, etc.) plus the Supabase Edge Function runtime import `jsr:@supabase/supabase-js@2` (MIT). Their own licenses and notices apply. No new third-party code was added by this change beyond existing dependencies and the Supabase client library.
 
 ## Required attribution
 

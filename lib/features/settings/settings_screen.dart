@@ -16,7 +16,6 @@ import '../../core/models/reply_language.dart';
 import '../../core/widgets/section_header.dart';
 import '../../services/ai_orchestration.dart';
 import '../../services/ai_settings_service.dart';
-import '../common/study_nav.dart';
 import '../providers.dart';
 import 'offline_ai_card.dart';
 
@@ -149,7 +148,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
     final config = ref.read(appConfigProvider);
     final settings = ref.read(aiSettingsProvider).value;
-    final hasProvider = config.proxyEnabled || (settings?.hasApiKey ?? false);
+    final hasEdge =
+        config.edgeEnabled && ref.read(edgeAccessTokenProvider) != null;
+    final hasProvider = hasEdge || (settings?.hasApiKey ?? false);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -160,7 +161,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'When cloud AI is on, your message text, recent chat turns and attached note text are sent to Google Gemini (directly or through the configured server).',
+              'When cloud AI is on, your message text, recent chat turns and attached note text are sent to Google Gemini (directly, or through the approved Supabase Edge Function when you are signed in).',
             ),
             const SizedBox(height: 10),
             const Text(
@@ -170,7 +171,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Text(
               hasProvider
                   ? 'You can turn cloud AI off at any time. Offline-only stops all cloud calls.'
-                  : 'No Gemini key or server is set up yet. Add your own key below, or keep using the offline options.',
+                  : 'Sign in to use cloud AI through the Supabase Edge Function, or add your own Gemini key below. You can also keep using the offline options.',
             ),
           ],
         ),
@@ -250,7 +251,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               'Do not send private details to any AI service.',
             ),
             SizedBox(height: 10),
-            Text('Account sign-in and cloud sync are not available yet.'),
+            Text(
+              'Signing in is optional. When you are signed in and tap Sync now, your profile details, reading settings, notes, study sets and chats are stored in your account (Supabase) so you can use them on other compatible devices. Guest data stays local and separate.',
+            ),
           ],
         ),
         actions: [
@@ -301,28 +304,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   String _cloudStatusTitle(AppConfig config, CloudAiSettings settings) {
+    final hasEdge =
+        config.edgeEnabled && ref.read(edgeAccessTokenProvider) != null;
     if (settings.offlineOnly) return 'Offline only — cloud calls are off';
-    if (!config.proxyEnabled && !settings.hasApiKey) {
+    if (!hasEdge && !settings.hasApiKey) {
       return 'No cloud AI is set up';
     }
     if (!settings.cloudConsent) return 'Cloud AI needs your consent';
-    return config.proxyEnabled
-        ? 'Cloud AI is on through the server proxy'
+    return hasEdge
+        ? 'Cloud AI is on through the Supabase Edge Function'
         : 'Cloud AI is on with your personal Gemini key';
   }
 
   String _cloudStatusDetail(AppConfig config, CloudAiSettings settings) {
+    final hasEdge =
+        config.edgeEnabled && ref.read(edgeAccessTokenProvider) != null;
     if (settings.offlineOnly) {
       return 'Only the on-device model and rule-based coach will answer.';
     }
-    if (!config.proxyEnabled && !settings.hasApiKey) {
-      return 'Add a personal Gemini key below, or prepare the offline model. The rule-based coach always works.';
+    if (!hasEdge && !settings.hasApiKey) {
+      return 'Sign in to use cloud AI through the Supabase Edge Function, or add a personal Gemini key below. The rule-based coach always works.';
     }
     if (!settings.cloudConsent) {
       return 'Turn on “Allow cloud AI” after reading what is sent. Until then the app stays offline.';
     }
-    if (config.proxyEnabled) {
-      return 'Requests go to your configured server first, then the on-device model, then the rule-based coach.';
+    if (hasEdge) {
+      return 'Requests go to the Supabase Edge Function first (signed-in accounts), then the on-device model, then the rule-based coach.';
     }
     return 'Model: ${config.geminiModel}. If Gemini fails or reaches its limit, the on-device model answers, then the rule-based coach.';
   }
@@ -347,8 +354,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     switch (source) {
       case 'gemini':
         return 'Gemini';
+      case 'edge':
+        return 'Supabase Edge Function';
       case 'proxy':
-        return 'Server proxy';
+        return 'Server (legacy proxy)';
       case 'local':
         return 'On-device model';
       case 'offline':
@@ -377,7 +386,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      bottomNavigationBar: const StudyNavBar(index: 1),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -667,9 +675,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          config.proxyEnabled
-                              ? 'This build has a server proxy, so the proxy is used first. A personal key is kept for personal testing only.'
-                              : 'For personal testing. Keep the key on this device only and never share it. A shared backend proxy is safer when many students use one app build.',
+                          config.edgeEnabled
+                              ? 'Signed-in accounts use the Supabase Edge Function first. A personal key is kept for personal testing only.'
+                              : 'For personal testing. Keep the key on this device only and never share it.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -744,10 +752,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                           ],
                         ),
-                        if (config.proxyEnabled) ...[
+                        if (config.edgeEnabled) ...[
                           const SizedBox(height: 8),
                           Text(
-                            'Server proxy: ${config.proxyBaseUrl}',
+                            'Supabase Edge Function: ${config.edgeChatUri}',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
@@ -820,12 +828,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const SectionHeader(title: 'Account and sync'),
                 Card(
                   child: ListTile(
-                    leading: Icon(Icons.cloud_outlined, color: scheme.primary),
-                    title: const Text('Sign in and sync — coming later'),
-                    subtitle: const Text(
-                      'Right now your chats stay on this device only. '
-                      'Account sign-in and cloud backup are planned for a future update.',
+                    leading: Icon(
+                      Icons.person_outline_rounded,
+                      color: scheme.primary,
                     ),
+                    title: const Text('Profile and account'),
+                    subtitle: const Text(
+                      'Sign in, edit your learning profile, sync data or manage your account.',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.go('/profile'),
                   ),
                 ),
                 const SizedBox(height: 14),

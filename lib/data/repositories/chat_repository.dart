@@ -3,6 +3,8 @@
 // File: lib/data/repositories/chat_repository.dart
 //
 // Chat history storage. All data stays on the device in the encrypted database.
+// Sessions belong to an owner (signed-in user id or 'local' guest) so separate
+// accounts on the same device do not see each other's chats.
 // ============================================================================
 
 import 'dart:convert';
@@ -58,7 +60,7 @@ class ChatMessage {
   final String content;
   final List<ChatAttachment> attachments;
 
-  /// 'offline', 'local', 'proxy', 'gemini' or 'none'.
+  /// 'offline', 'local', 'edge', 'gemini' or 'none' ('proxy' is legacy).
   final String answerSource;
   final DateTime createdAt;
 
@@ -87,7 +89,10 @@ class ChatRepository {
   final Uuid _uuid;
 
   /// Creates an empty chat. The title is set from the first message.
-  Future<String> createSession({required String profile}) async {
+  Future<String> createSession({
+    required String profile,
+    String ownerId = 'local',
+  }) async {
     final id = _uuid.v4();
     final now = DateTime.now();
     await db
@@ -95,6 +100,7 @@ class ChatRepository {
         .insert(
           ChatSessionsCompanion.insert(
             sessionId: id,
+            ownerId: Value(ownerId),
             profile: Value(profile),
             createdAt: Value(now),
             updatedAt: Value(now),
@@ -103,10 +109,14 @@ class ChatRepository {
     return id;
   }
 
-  Future<List<ChatSessionSummary>> listSessions() async {
-    final sessions = await (db.select(
-      db.chatSessions,
-    )..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])).get();
+  Future<List<ChatSessionSummary>> listSessions({
+    String ownerId = 'local',
+  }) async {
+    final sessions =
+        await (db.select(db.chatSessions)
+              ..where((t) => t.ownerId.equals(ownerId) & t.deletedAt.isNull())
+              ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+            .get();
     final result = <ChatSessionSummary>[];
     for (final session in sessions) {
       final messages =
@@ -132,13 +142,21 @@ class ChatRepository {
   }
 
   Future<String?> getSessionTitle(String sessionId) async {
-    final row = await (db.select(
-      db.chatSessions,
-    )..where((t) => t.sessionId.equals(sessionId))).getSingleOrNull();
+    final row =
+        await (db.select(db.chatSessions)..where(
+              (t) => t.sessionId.equals(sessionId) & t.deletedAt.isNull(),
+            ))
+            .getSingleOrNull();
     return row?.title;
   }
 
   Future<List<ChatMessage>> getMessages(String sessionId) async {
+    final session =
+        await (db.select(db.chatSessions)..where(
+              (t) => t.sessionId.equals(sessionId) & t.deletedAt.isNull(),
+            ))
+            .getSingleOrNull();
+    if (session == null) return const [];
     final rows =
         await (db.select(db.chatMessages)
               ..where((m) => m.sessionId.equals(sessionId))
@@ -224,10 +242,11 @@ class ChatRepository {
         .write(ChatSessionsCompanion(title: Value(clean)));
   }
 
+  /// Soft-deletes a session so the deletion can also be synced to the cloud.
   Future<void> deleteSession(String sessionId) async {
-    await (db.delete(
-      db.chatSessions,
-    )..where((t) => t.sessionId.equals(sessionId))).go();
+    await (db.update(db.chatSessions)
+          ..where((t) => t.sessionId.equals(sessionId)))
+        .write(ChatSessionsCompanion(deletedAt: Value(DateTime.now())));
   }
 
   List<ChatAttachment> _decodeAttachments(String raw) {

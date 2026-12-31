@@ -1,6 +1,6 @@
 # Repository Integration Report
 
-Date: 2026-12-31. Scope: inspection of the listed open-source repositories and selective improvements to the existing Flutter + ASP.NET Core NeuroScript AI worktree. No reference repository code or assets were copied. License metadata was checked with the GitHub API; repositories with no verified license were used only for general ideas.
+Date: 2026-12-31. Scope: inspection of the listed open-source repositories and selective improvements to the existing Flutter + Supabase NeuroScript AI worktree (approved backend, ADR-007). The .NET source-support file mentioned below is archived in branch `archive/aspnet-core` / tag `archive-aspnet-core-0.7.0` and is not part of `main`. No reference repository code or assets were copied. License metadata was checked with the GitHub API; repositories with no verified license were used only for general ideas.
 
 ## 1. Summary of selected changes
 
@@ -11,15 +11,15 @@ Date: 2026-12-31. Scope: inspection of the listed open-source repositories and s
 | Reading ruler | Movable horizontal highlight band over the chat reply area, toggled from chat and Settings. | Beyond Words, ReadAble |
 | Focus mode | Hides extra quick prompts and suggestion cards while studying; optional and user-controlled. | Ignite, FocusFlow |
 | Inclusive language | Updated onboarding, About, prompts and docs from "students with dyslexia, ADHD or autism" to learners with different learning needs at school, college and university. | NeuroBuddy, Kolibri, UDL |
-| Source support guard | Added conservative lexical check in Gemini lesson validation: generated nodes/cards must share at least one content word with cited lines. | nano-NotebookLM, LearnAbility, StudyBuddy |
-| Privacy of prompts | Removed disability category name from backend chat prompt; only the chosen style instruction is sent. | Privacy requirement; LocalMind/Edge Gallery config separation |
+| Source support guard | Added conservative lexical check in Gemini lesson validation (archived with the .NET branch); the client keeps its lexical grounding check and deterministic reply parsing. | nano-NotebookLM, LearnAbility, StudyBuddy |
+| Privacy of prompts | Removed disability category name from cloud prompts; only the chosen study-style instruction and language code are sent (Edge Function `ai-chat` and direct Gemini path). | Privacy requirement; LocalMind/Edge Gallery config separation |
 
 ## 2. Per-repository evaluation
 
 | Repository | Relevance | License status | Components evaluated | Features selected | Integration method | Reasons selected or rejected | Affected files | Testing evidence | Remaining limitations |
 |---|---|---|---|---|---|---|---|---|---|
 | LearnAbility | High: accessible personalized learning | No license file | Learning flow, accessible lesson UI, AI content | General profile concept, source-grounding idea | Design/architecture reference only | Useful concepts; code not reusable due to unverified license | `lib/core/models/profile_type.dart`, docs | `flutter test`, `flutter analyze` | No code reuse; full adaptive workflow not implemented |
-| LearnAbility-backend | Medium: RAG backend | No license file (README badge GPLv3) | Retrieval, grounded generation | Lexical source-support idea | Algorithm reimplemented in C# | No verified license; existing .NET backend adapted | `server/NeuroScriptProxy/Services/SourceSupport.cs`, generator | `dotnet test` 89 passed | Not full RAG/vector retrieval |
+| LearnAbility-backend | Medium: RAG backend | No license file (README badge GPLv3) | Retrieval, grounded generation | Lexical source-support idea | Algorithm reimplemented in C#; now archived in Git branch `archive/aspnet-core` / tag `archive-aspnet-core-0.7.0` | No verified license; old .NET backend archived | `docs/evidence/` history | Historical `dotnet test` 89 passed (archived branch) | Not full RAG/vector retrieval; not part of active `main` |
 | Tamkeen | High: accessible learning UI | No license file | Preferences, navigation, focus design | General profile default, predictable preferences | Design reference only | No license verification; no code copied | Settings/onboarding | Analyze/tests | No visual device review |
 | Beyond Words | High: reading accessibility | No license file | Reading ruler, typography settings | Reading ruler, line/letter spacing | Independent implementation | Directly addresses dyslexia reading comfort; code not reused | `providers.dart`, `chat_screen.dart`, `study_message.dart`, `settings_screen.dart` | New widget/model tests | No claim of learning outcome; no physical device view |
 | NeuroBuddy | Medium: routines, sensory-friendly UI | MIT | Visual schedules, calm UI | Inclusive wording, calm options | Reference only | Relevant, but schedule feature not needed for chat scope | Onboarding/About text | Analyze/tests | No visual schedule added |
@@ -61,9 +61,8 @@ Date: 2026-12-31. Scope: inspection of the listed open-source repositories and s
 
 ## 5. Verification status
 
-- Flutter analyze: no issues; Flutter tests: 34 passed (5 new).
-- Backend tests: 89 passed, 1 skipped (live Gemini); 6 new source-support tests.
-- Android release build: recorded in `docs/evidence/` after completion.
+- Historical round: Flutter tests 34 passed; archived .NET backend tests 89 passed, 1 skipped (live Gemini).
+- Current 0.8.0 state: `flutter analyze --no-pub` clean; 54 Flutter tests passed; Edge Function `ai-chat` source and migrations 0002/0003 added; see `docs/TESTING_REPORT.md` and `docs/EVALUATION.md`.
 - Physical-device UI/visual review of new reading ruler/focus mode: **NOT TESTED YET**.
 - Accessibility conformance certification: **NOT MEASURED**; no claim of WCAG compliance.
 - Learning outcomes: **NOT MEASURED**.

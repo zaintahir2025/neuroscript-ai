@@ -1,50 +1,38 @@
-# Testing Report — 0.6.0 Final Release
+# Testing Report — 0.8.0
 
-Date: 2026-12-31. Environment: Windows host, .NET SDK 10.0.405, project Flutter/Dart SDK, Android build-tools 36.0.0. Full raw details are in `docs/evidence/20261231-final-release.txt`.
+Date: 2026-12-31. Environment: Windows host, Flutter 3.47.5 / Dart 3.13.4, Android build-tools 36.0.0. Raw details are recorded in `docs/evidence/`.
 
 ## Commands and results
 
 | Check | Command | Result |
 |---|---|---|
-| Dependencies | `flutter pub get` | Changed 1 dependency (removed unused `mocktail`) |
-| Format | `dart format .` | Formatted 38 files (1 changed) |
-| Static analysis | `flutter analyze` | **No issues found** |
-| Flutter tests | `flutter test --coverage` | **34 passed, 0 failed** |
-| Dart line coverage | `coverage/lcov.info` | 896 / 4,194 lines (21.4%) |
-| Backend restore/build | `dotnet restore` / `dotnet build ... --configuration Release` | **0 warnings, 0 errors** |
-| Backend tests | `dotnet test ... --configuration Release` with coverage | **89 passed, 1 skipped, 0 failed** (90 total) |
-| Skipped backend test | `GeminiTests.LiveSyntheticLesson` | Live Gemini test skipped; no quota used |
-| Backend coverage | Cobertura XML | Line **87.67%**, branch **71.08%** |
-| Dependency vulnerabilities | `dotnet list ... package --vulnerable --include-transitive` | No vulnerable packages reported |
-| Release APK | `flutter clean && flutter pub get && flutter build apk --release` | Built universal APK, 64,088,892 bytes |
-| APK integrity/signing | `apksigner verify --print-certs`, `aapt2 dump badging` | Verifies (v2 scheme); `ai.neuroscript.app`, 0.6.0+6000, minSdk 26, target 36, ABIs arm64-v8a/armeabi-v7a/x86_64 |
-| Emulator fresh install | `adb install -r apk/NeuroScript.apk` (emulator-5554, network disabled) | Success; onboarding displayed |
-| Offline chat | Emulator UI: General profile → New chat → "Explain cell parts" | Reply labelled "On-device coach" shown offline |
-| In-place update | Installed tracked 0.4.2 APK, then `adb install -r` 0.6.0 | Success; version 6000 launched, no FATAL EXCEPTION |
+| Code generation | `dart run build_runner build` | Built; schema version 4 generated |
+| Format | `dart format lib test` | 59 files, 0 changed |
+| Static analysis | `flutter --no-version-check analyze --no-pub` | **No issues found** |
+| Flutter tests | `flutter --no-version-check test --no-pub` | **54 passed, 0 failed** |
+| Edge Function type check | `deno check supabase/functions/ai-chat/index.ts` | NOT RUN locally (Deno not installed); CI step added |
+| Release APK | `flutter build apk --release --no-pub` | Result and checksum in final evidence log |
 
-## Flutter test inventory (34 tests)
+Historical only (archived branch `archive/aspnet-core`, tag `archive-aspnet-core-0.7.0`, commit `e425560`): `dotnet build` 0 warnings/0 errors; `dotnet test` 94 total, 93 passed, 1 skipped (live Gemini), 0 failed. These are not part of the 0.8.0 `main` tree.
 
-- `test/ai_chat_service_test.dart`: fallback ordering, language handling, proxy/Gemini parsing, mocked clients.
-- `test/chat_repository_test.dart`: session/message persistence and ordering.
-- `test/offline_study_coach_test.dart`: rule-based breakdown/answer behavior.
-- `test/router_guard_test.dart`: splash/onboarding routing.
-- `test/inclusive_preferences_test.dart`: general profile, themes, preference JSON round-trip/clamp/defaults, line/letter spacing widget rendering.
+## Flutter test inventory (54 tests)
 
-## Backend test inventory (90 total)
-
-Includes `ProxyEndpointTests`, `BackendHardeningTests`, `ChatServiceTests`, `ProxyGuardTests`, `RateLimiterConcurrencyTests`, `GeminiTests`, `RateLimiterTests`, and new `SourceSupportTests` (conservative lexical source-support check). Failure simulations cover 429/503/500/400, malformed/empty responses, safety block, timeout, auth, rate limits, oversized bodies, retries and cancellation.
-
-## Screenshots from the running emulator build
-
-- `docs/images/01-onboarding.png`
-- `docs/images/02-offline-chat.png`
-- `docs/images/03-settings.png`
-
-The emulator showed an Android system "Process system isn't responding" dialog once on first slow launch; it was dismissed with Wait and the app rendered correctly. This was a system dialog on the slow emulator, not an app crash.
+- `test/ai_chat_service_test.dart` (15): Edge Function request headers/body and source label, Edge error fallback, direct Gemini path, local/coach fallback ordering, language handling, safety blocks, offline-only, mocked HTTP clients.
+- `test/chat_repository_test.dart` (6): session/message persistence, title, attachments, soft delete, ordering.
+- `test/offline_study_coach_test.dart` (7): rule-based breakdown answers in English, Roman Urdu and Urdu.
+- `test/router_guard_test.dart` (4): splash/onboarding routing to Home.
+- `test/inclusive_preferences_test.dart` (5): profile preset, themes, preference JSON round-trip, widget spacing.
+- `test/study_material_parser_test.dart` (5): parsing flashcards/quiz/mind map, multilingual labels, empty reply, flatten outline, answer overlap.
+- `test/study_repository_test.dart` (4): notes CRUD and soft delete, study set payloads, per-owner isolation, profile separation.
+- `test/auth_service_test.dart` (4): email/password/name validation and friendly error mapping.
+- `test/study_players_test.dart` (3): flashcard reveal gating, quiz attempt gating and score callback, mind map outline.
+- `test/app_shell_test.dart` (1): four navigation destinations visible at 200% text scale.
 
 ## NOT TESTED YET / NOT MEASURED YET
 
-- Physical Android phone: normal package-installer flow, in-app 397 MB Qwen download, model integrity failure path, Qwen inference speed/reply quality, low-memory gate, camera/photo OCR accuracy, TTS/STT, keystore backing, reading ruler/focus mode visual review, airplane-mode use.
+- Physical Android device or emulator for 0.8.0: APK install/launch, auth flow, sync, account deletion, camera OCR, TTS/STT, reading ruler/focus mode, large-text visual review.
+- Hosted Supabase: applying migrations 0002/0003, deploying `ai-chat`, live sign up/sign in/session restore/password reset/email change, RLS and cross-account tests, cross-device sync, actual account deletion, live Edge AI request, rate-limit check and safety check.
+- Deno local type check; live Gemini through the Edge Function.
+- Dart coverage percentage and performance benchmarks for 0.8.0.
 - iOS build and device run (Windows host).
-- Live Gemini API, deployed ASP.NET Core proxy, TLS/HSTS, multi-instance rate limits, GitHub Actions run (checked after push if available).
 - Full accessibility/WCAG audit, student usability and learning outcomes.

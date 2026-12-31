@@ -24,8 +24,8 @@ Guidelines and rules for AI assistants, agents, and contributors working in `neu
 - **Database:** Drift (`2.35.4`) on SQLite with `sqlite3mc` (SQLite3MultipleCiphers `3.9.1`) in SQLCipher-compatible mode (`PRAGMA cipher = 'sqlcipher'`). Master key in `FlutterSecureStorage` (`11.2.0`). Must fail closed on cipher inactive.
 - **OCR:** Google ML Kit Text Recognition (`google_mlkit_text_recognition 1.0.3`) is the sole OCR engine. No Tesseract.js, web bridges, or vision Gemini OCR in client code.
 - **Image Preprocessing:** Pure Dart (`image 4.13.1`) executed in a background isolate (grayscale, contrast adjustment, smoothing, tilt estimation; binarization OFF by default). CLAHE is not implemented in the current pipeline.
-- **Backend:** ASP.NET Core (.NET 10 LTS) in `server/NeuroScriptProxy/`. Default provider is deterministic mock; `LESSON_PROVIDER=gemini` enables Gemini through the proxy with a configurable model name and server-side `GEMINI_API_KEY`. The proxy is optional; the public APK has no online credentials and uses on-device Qwen/rule-based coach.
-- **Current runtime:** includes `llamadart`/Qwen download-on-demand fallback, Google ML Kit OCR, read-aloud and dictation. The current chat-first worktree does not include seed lessons, camera-screen capture, Leitner scheduler or MiniLM/ONNX. Record future items only in `docs/TECH_STACK.md` and do not implement them prematurely.
+- **Backend (approved, ADR-007):** Supabase (Auth, Postgres with RLS, Storage, Edge Functions). The managed cloud AI endpoint is `supabase/functions/ai-chat/index.ts` (Deno TypeScript, JWT-gated, server-side `GEMINI_API_KEY`, durable per-user rate limit in migration 0003). Microsoft Azure and separately hosted ASP.NET Core services are no longer required. The earlier ASP.NET Core source is preserved at branch `archive/aspnet-core` / tag `archive-aspnet-core-0.7.0` (commit `e425560`) and must not be restored to `main`.
+- **Current runtime:** includes Home / AI Chat / Study Library / Profile navigation, notes, interactive flashcards/quiz/mind map, per-account owner isolation, Supabase auth and sync, `llamadart`/Qwen download-on-demand fallback, Google ML Kit OCR, read-aloud and dictation. The current worktree does not include seed lessons, camera-screen capture, Leitner scheduler or MiniLM/ONNX. Record future items only in `docs/TECH_STACK.md` and do not implement them prematurely.
 
 ---
 
@@ -38,8 +38,8 @@ neuro_script/
 │   ├── branding/            # App icons and logos
 │   └── seed/                # Seed study units (JSON)
 ├── docs/
-│   ├── adr/                 # Architecture Decision Records (ADR-001 through ADR-005)
-│   ├── contracts/           # Lesson JSON schema & OpenAPI contracts
+│   ├── adr/                 # Architecture Decision Records (ADR-001 through ADR-007)
+│   ├── contracts/           # Lesson JSON schema (proxy OpenAPI archived in Git)
 │   ├── diagrams/            # Architecture and database ER diagrams
 │   ├── images/              # App screenshots used in documentation
 │   ├── proposal/            # Project proposal and milestone documentation
@@ -52,10 +52,10 @@ neuro_script/
 │   ├── core/                # Models, tokens, utilities, and base widgets
 │   ├── data/                # Drift database, schema tables, and repositories
 │   ├── features/            # Feature-first screens and sub-widgets
-│   └── services/            # OCR, isolate preprocessing, proxy, scheduler, seed
-├── server/
-│   ├── NeuroScriptProxy/    # ASP.NET Core .NET 10 LTS rate-limiting proxy
-│   └── NeuroScriptProxy.Tests/ # xUnit proxy integration tests
+│   └── services/            # AI routing, Qwen, coach, OCR, auth, sync, parser
+├── supabase/
+│   ├── migrations/          # SQL migrations 0001-0003
+│   └── functions/ai-chat/   # Approved Edge Function (Deno TypeScript)
 └── test/                    # Unit, widget, and golden test suites mirroring lib/
 ```
 
@@ -73,11 +73,10 @@ dart format .
 flutter analyze
 
 # Flutter unit and widget tests
-flutter test
+flutter test --no-pub
 
-# Backend build and test
-dotnet build server/NeuroScriptProxy/NeuroScriptProxy.sln
-dotnet test server/NeuroScriptProxy/NeuroScriptProxy.sln
+# Optional Edge Function type check (requires Deno 2)
+deno check supabase/functions/ai-chat/index.ts
 
 # Android debug APK build
 flutter build apk --debug
