@@ -616,7 +616,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final scheme = theme.colorScheme;
     final profile =
         ref.watch(activeProfileProvider).value ?? ProfileType.general;
-    final online = ref.watch(appConfigProvider).onlineEnabled;
+    final cloudReady = ref.watch(cloudAiReadyProvider);
     final a11y = ref.watch(accessibilityPreferencesProvider);
     final a11yNotifier = ref.read(accessibilityPreferencesProvider.notifier);
     final canSend =
@@ -681,7 +681,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             constraints: const BoxConstraints(maxWidth: 760),
             child: Column(
               children: [
-                if (!online)
+                if (!cloudReady)
                   Container(
                     width: double.infinity,
                     margin: const EdgeInsets.fromLTRB(12, 6, 12, 0),
@@ -706,7 +706,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Online AI is not set up in this build. The app answers with the on-device model, or a rule-based coach on phones with low memory.',
+                            'Cloud AI is not active. The app uses the on-device model after you download it, or the rule-based coach. You can set up Gemini or download the offline model in Settings.',
                             style: theme.textTheme.bodySmall,
                           ),
                         ),
@@ -1046,6 +1046,7 @@ class _MessageView extends StatelessWidget {
       'gemini' => 'NeuroScript AI · Gemini',
       'proxy' => 'NeuroScript AI · Server',
       'local' => 'NeuroScript AI · On-device model',
+      'safety' => 'NeuroScript AI · Safety notice',
       _ => 'NeuroScript AI · On-device coach',
     };
     final clean = message.content.replaceAll(
@@ -1059,10 +1060,11 @@ class _MessageView extends StatelessWidget {
     final scheme = theme.colorScheme;
     return ChatBubble(
       label: label,
-      labelIcon:
-          message.answerSource == 'offline' || message.answerSource == 'local'
-          ? Icons.memory
-          : Icons.auto_awesome_outlined,
+      labelIcon: switch (message.answerSource) {
+        'offline' || 'local' => Icons.memory,
+        'safety' => Icons.shield_outlined,
+        _ => Icons.auto_awesome_outlined,
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

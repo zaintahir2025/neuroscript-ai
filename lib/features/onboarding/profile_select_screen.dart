@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_palettes.dart';
 import '../providers.dart';
+import '../settings/offline_ai_card.dart';
 
 class ProfileSelectScreen extends ConsumerStatefulWidget {
   const ProfileSelectScreen({super.key});
@@ -193,6 +194,23 @@ class _ProfileSelectScreenState extends ConsumerState<ProfileSelectScreen> {
                             padding: const EdgeInsets.only(bottom: 10),
                             child: card(p, large: true),
                           ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Prepare offline AI (optional)',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Download the English model now over Wi-Fi, or skip and add it later in Settings. Nothing large downloads unless you tap the button.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const OfflineAiCard(),
+                        const SizedBox(height: 10),
                       ],
                     ),
                   ),

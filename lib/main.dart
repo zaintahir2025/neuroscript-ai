@@ -6,8 +6,7 @@
 // the router. Chat history is stored locally in an encrypted database.
 // ============================================================================
 
-import 'dart:async';
-import 'dart:io' show Platform;
+import 'dart:async' show runZonedGuarded;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
@@ -17,7 +16,6 @@ import 'core/models/profile_type.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/providers.dart';
-import 'services/local_llm.dart';
 
 void main() {
   runZonedGuarded(
@@ -31,14 +29,9 @@ void main() {
         return true;
       };
       ErrorWidget.builder = (_) => const _FriendlyError();
+      // The on-device model is never downloaded silently. The learner starts
+      // the download in initial setup or in Settings > Offline AI.
       runApp(const ProviderScope(child: NeuroScriptApp()));
-      if (Platform.isAndroid) {
-        // Download the Qwen3 model to private storage before the first
-        // fallback. The first download needs an internet connection.
-        unawaited(
-          const LocalLlm().prepare().then<void>((_) {}, onError: (_) {}),
-        );
-      }
     },
     (error, stack) {
       debugPrint('Unhandled zone error: ${error.runtimeType}');

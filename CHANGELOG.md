@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.7.0] - 2026-12-31
+
+- Secure cloud AI: removed the build-time Gemini key from `AppConfig`; direct Gemini now uses a personal key stored in `FlutterSecureStorage` with explicit consent, offline-only mode, masked display and removal. Proxy path remains preferred. Circuit breaker, connectivity checks, bounded retries, Retry-After handling, and safety-blocked replies that never fall back.
+- On-device Qwen manager: pinned Hugging Face revision/size/SHA-256, resumable HTTP Range download with progress/speed/pause/cancel/retry, partial-file handling, import verification, remove, storage/memory checks, single download job, no silent or first-inference auto-download. Qwen inference is single-flight with timeout and cancellation; English only; Roman Urdu/Urdu use the rule-based coach.
+- Orchestration order: proxy/direct Gemini (with consent) → Qwen (English) → deterministic coach. Safety blocks do not fall back.
+- Settings and onboarding: Online AI consent/key management and diagnostics; Offline AI status/progress/download/resume/verify/remove/import; offline AI explanation in onboarding and profile setup.
+- Backend: default model changed to `gemini-3.5-flash-lite`; shared Gemini error mapping; updated prompts; chat max output tokens 2048; safe error codes.
+- Verification: `flutter analyze` clean; 36 Flutter tests passed; backend 93 passed, 1 skipped (live Gemini); live guarded backend Gemini lesson test passed (TEST_LIVE_GEMINI=1). Universal release APK built: 64,280,584 bytes, SHA-256 `57faf08fef0bab42c8d07bb739999da292586187702c3caf4e243364cc8e8b4d`; no API keys or proxy credentials found in APK; installed and launched on Android 14 emulator (API 34) with network on and off. Backend deployment remains blocked (no Azure credentials/secrets/CLI login); production signing keystore unavailable (debug signing fallback). Physical-device Qwen download/inference, camera OCR, TTS/STT, iOS, and Qwen download UI flow are NOT TESTED YET. APK is debug-signed.
+
 ## [0.6.0] - 2026-12-31
 
 - Final distribution release: version 0.6.0, version code 6000, single universal release APK (arm64-v8a, armeabi-v7a, x86_64) at `apk/NeuroScript.apk`, 64,088,892 bytes, SHA-256 `1c7dd61ad6c3ce0963c0e3d51d7b5260504789c4b3be1c339941b684eb7786b7`. Built with no API keys or proxy credentials. Published on GitHub Releases; the APK is no longer tracked in source control.

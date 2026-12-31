@@ -69,10 +69,10 @@ var provider = builder.Configuration["LESSON_PROVIDER"] ?? "mock";
 if (provider == "gemini")
 {
     var key = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
-    var model = builder.Configuration["GEMINI_MODEL"];
+    var model = builder.Configuration["GEMINI_MODEL"] ?? "gemini-3.5-flash-lite";
     if (string.IsNullOrWhiteSpace(key) || key == proxyApiKey ||
-        !Regex.IsMatch(model ?? "", @"\Agemini-[a-zA-Z0-9.-]+\z"))
-        throw new InvalidOperationException("Set GEMINI_MODEL and a separate GEMINI_API_KEY.");
+        !Regex.IsMatch(model, @"\Agemini-[a-zA-Z0-9.-]+\z"))
+        throw new InvalidOperationException("Set a valid GEMINI_MODEL and a separate GEMINI_API_KEY.");
 
     builder.Services.AddHttpClient("Gemini")
         // The generators own the overall deadlines. Keep connect timeouts distinct.

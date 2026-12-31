@@ -125,7 +125,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     final sessionsAsync = ref.watch(chatSessionsProvider);
     final profile =
         ref.watch(activeProfileProvider).value ?? ProfileType.general;
-    final online = ref.watch(appConfigProvider).onlineEnabled;
+    final cloudReady = ref.watch(cloudAiReadyProvider);
     final sessions =
         sessionsAsync.asData?.value ?? const <ChatSessionSummary>[];
 
@@ -195,7 +195,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    online
+                    cloudReady
                         ? 'Ask in your own words. Send notes as text, a PDF or a photo.'
                         : 'Ask in your own words. Send notes as text, a PDF or a photo. On-device coach is ready.',
                     style: theme.textTheme.bodyMedium?.copyWith(

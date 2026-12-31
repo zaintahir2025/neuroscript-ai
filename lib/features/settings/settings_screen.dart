@@ -2,7 +2,8 @@
 // NeuroScript AI: Chat Learning Assistant
 // File: lib/features/settings/settings_screen.dart
 //
-// Profile preset, reading comfort settings, privacy details and data reset.
+// Profile preset, reading comfort settings, cloud AI consent and personal key,
+// offline model manager, diagnostics and data reset.
 // ============================================================================
 
 import 'package:flutter/material.dart';
@@ -13,8 +14,11 @@ import '../../core/app_config.dart';
 import '../../core/models/profile_type.dart';
 import '../../core/models/reply_language.dart';
 import '../../core/widgets/section_header.dart';
+import '../../services/ai_orchestration.dart';
+import '../../services/ai_settings_service.dart';
 import '../common/study_nav.dart';
 import '../providers.dart';
+import 'offline_ai_card.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -24,6 +28,18 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  final TextEditingController _keyController = TextEditingController();
+  bool _obscureKey = true;
+  bool _savingKey = false;
+  String? _keyMessage;
+  bool _keyMessageIsError = false;
+
+  @override
+  void dispose() {
+    _keyController.dispose();
+    super.dispose();
+  }
+
   Future<void> _confirmDeleteAll() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -65,6 +81,141 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) context.go('/splash');
   }
 
+  Future<void> _saveKey() async {
+    setState(() {
+      _savingKey = true;
+      _keyMessage = null;
+      _keyMessageIsError = false;
+    });
+    try {
+      await ref.read(aiSettingsServiceProvider).saveApiKey(_keyController.text);
+      _keyController.clear();
+      if (!mounted) return;
+      setState(() {
+        _keyMessage = 'Key saved in this device’s secure storage. It is not in the app file.';
+      });
+      ref.invalidate(aiSettingsProvider);
+      ref.invalidate(aiChatServiceProvider);
+    } on FormatException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _keyMessage = error.message;
+        _keyMessageIsError = true;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _keyMessage = 'Could not save the key on this device. Try again.';
+        _keyMessageIsError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _savingKey = false);
+    }
+  }
+
+  Future<void> _clearKey() async {
+    try {
+      final service = ref.read(aiSettingsServiceProvider);
+      await service.clearApiKey();
+      await service.setCloudConsent(false);
+      if (!mounted) return;
+      setState(() {
+        _keyMessage = 'The saved key was removed from this device.';
+        _keyMessageIsError = false;
+      });
+      ref.invalidate(aiSettingsProvider);
+      ref.invalidate(aiChatServiceProvider);
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _keyMessage = 'Could not remove the saved key. Try again.';
+        _keyMessageIsError = true;
+      });
+    }
+  }
+
+  Future<void> _applyConsent(bool allowed) async {
+    final service = ref.read(aiSettingsServiceProvider);
+    await service.setCloudConsent(allowed);
+    if (!mounted) return;
+    ref.invalidate(aiSettingsProvider);
+    ref.invalidate(aiChatServiceProvider);
+  }
+
+  Future<void> _toggleConsent(bool allowed) async {
+    if (!allowed) {
+      await _applyConsent(false);
+      return;
+    }
+    final config = ref.read(appConfigProvider);
+    final settings = ref.read(aiSettingsProvider).value;
+    final hasProvider = config.proxyEnabled || (settings?.hasApiKey ?? false);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('Allow cloud AI?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'When cloud AI is on, your message text, recent chat turns and attached note text are sent to Google Gemini (directly or through the configured server).',
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Photos, PDF files, your profile choice and chats stored on this device are not uploaded. Do not send private details.',
+            ),
+            const SizedBox(height: 10),
+            Text(
+              hasProvider
+                  ? 'You can turn cloud AI off at any time. Offline-only stops all cloud calls.'
+                  : 'No Gemini key or server is set up yet. Add your own key below, or keep using the offline options.',
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep cloud off'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Allow cloud AI'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _applyConsent(true);
+  }
+
+  Future<void> _toggleOfflineOnly(bool offlineOnly) async {
+    final service = ref.read(aiSettingsServiceProvider);
+    await service.setOfflineOnly(offlineOnly);
+    if (!mounted) return;
+    ref.invalidate(aiSettingsProvider);
+    ref.invalidate(aiChatServiceProvider);
+  }
+
+  Future<void> _resetAiStatus() async {
+    try {
+      final service = await ref.read(aiChatServiceProvider.future);
+      service.resetProviderState();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('AI status cleared. The next message can try Gemini.'),
+        ),
+      );
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not clear AI status.')),
+      );
+    }
+  }
+
   void _showPrivacy() {
     showDialog<void>(
       context: context,
@@ -87,9 +238,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             SizedBox(height: 10),
             Text(
-              'When you send a message, its text and attached text go to the '
-              'configured AI service (Gemini directly, or your own server). '
-              'Do not send private details.',
+              'Cloud AI is off until you allow it. When allowed, your message '
+              'text, recent chat turns and attached note text go to Gemini '
+              '(directly or through the configured server). Your profile '
+              'choice and raw files stay on this device.',
+            ),
+            SizedBox(height: 10),
+            Text(
+              'A personal Gemini key is kept in this device’s secure storage. '
+              'The offline Qwen model runs on this device without internet. '
+              'Do not send private details to any AI service.',
             ),
             SizedBox(height: 10),
             Text('Account sign-in and cloud sync are not available yet.'),
@@ -142,6 +300,68 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  String _cloudStatusTitle(AppConfig config, CloudAiSettings settings) {
+    if (settings.offlineOnly) return 'Offline only — cloud calls are off';
+    if (!config.proxyEnabled && !settings.hasApiKey) {
+      return 'No cloud AI is set up';
+    }
+    if (!settings.cloudConsent) return 'Cloud AI needs your consent';
+    return config.proxyEnabled
+        ? 'Cloud AI is on through the server proxy'
+        : 'Cloud AI is on with your personal Gemini key';
+  }
+
+  String _cloudStatusDetail(AppConfig config, CloudAiSettings settings) {
+    if (settings.offlineOnly) {
+      return 'Only the on-device model and rule-based coach will answer.';
+    }
+    if (!config.proxyEnabled && !settings.hasApiKey) {
+      return 'Add a personal Gemini key below, or prepare the offline model. The rule-based coach always works.';
+    }
+    if (!settings.cloudConsent) {
+      return 'Turn on “Allow cloud AI” after reading what is sent. Until then the app stays offline.';
+    }
+    if (config.proxyEnabled) {
+      return 'Requests go to your configured server first, then the on-device model, then the rule-based coach.';
+    }
+    return 'Model: ${config.geminiModel}. If Gemini fails or reaches its limit, the on-device model answers, then the rule-based coach.';
+  }
+
+  String _circuitLabel(AiDiagnostics d) {
+    switch (d.circuitState) {
+      case CircuitState.closed:
+        return 'Ready';
+      case CircuitState.open:
+        final until = d.retryAt;
+        if (until == null) return 'Cooling down';
+        final local = TimeOfDay.fromDateTime(until.toLocal()).format(context);
+        return 'Cooling down — next try after $local';
+      case CircuitState.halfOpen:
+        return 'Testing one request after cooldown';
+      case CircuitState.misconfigured:
+        return 'Needs a settings fix (no automatic retries)';
+    }
+  }
+
+  String _sourceLabel(String? source) {
+    switch (source) {
+      case 'gemini':
+        return 'Gemini';
+      case 'proxy':
+        return 'Server proxy';
+      case 'local':
+        return 'On-device model';
+      case 'offline':
+        return 'Rule-based coach';
+      case 'safety':
+        return 'Safety notice';
+      case null:
+        return 'None yet';
+      default:
+        return source;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -151,11 +371,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final a11y = ref.watch(accessibilityPreferencesProvider);
     final notifier = ref.read(accessibilityPreferencesProvider.notifier);
     final config = ref.watch(appConfigProvider);
-    final aiLabel = config.directGemini
-        ? 'Gemini (direct from this phone). If Gemini fails or reaches its limit, the on-device model answers.'
-        : config.proxyEnabled
-        ? 'Your server proxy. If it fails, the on-device model answers.'
-        : 'On-device model, then rule-based coach';
+    final settingsAsync = ref.watch(aiSettingsProvider);
+    final settings = settingsAsync.value ?? const CloudAiSettings();
+    final serviceAsync = ref.watch(aiChatServiceProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -375,6 +593,230 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
+                const SectionHeader(title: 'Online AI (Gemini)'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (settingsAsync.isLoading) ...[
+                          const LinearProgressIndicator(),
+                          const SizedBox(height: 12),
+                        ],
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              settings.cloudAllowed
+                                  ? Icons.cloud_done_outlined
+                                  : settings.offlineOnly
+                                  ? Icons.cloud_off_outlined
+                                  : Icons.cloud_outlined,
+                              color: settings.cloudAllowed
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _cloudStatusTitle(config, settings),
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    _cloudStatusDetail(config, settings),
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Allow cloud AI (Gemini)'),
+                          subtitle: const Text(
+                            'Sends message text, recent chat turns and attached note text to Gemini or your server. Never sends raw photos or PDFs.',
+                          ),
+                          value: settings.cloudConsent && !settings.offlineOnly,
+                          onChanged: settingsAsync.isLoading
+                              ? null
+                              : _toggleConsent,
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Offline only'),
+                          subtitle: const Text(
+                            'Stop all cloud calls. Use the on-device model and rule-based coach.',
+                          ),
+                          value: settings.offlineOnly,
+                          onChanged: settingsAsync.isLoading
+                              ? null
+                              : _toggleOfflineOnly,
+                        ),
+                        const Divider(height: 22),
+                        Text(
+                          'Personal Gemini API key (optional)',
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          config.proxyEnabled
+                              ? 'This build has a server proxy, so the proxy is used first. A personal key is kept for personal testing only.'
+                              : 'For personal testing. Keep the key on this device only and never share it. A shared backend proxy is safer when many students use one app build.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        if (settings.hasApiKey)
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.check_circle_outline,
+                                size: 18,
+                                color: scheme.primary,
+                              ),
+                              const SizedBox(width: 6),
+                              const Expanded(
+                                child: Text(
+                                  'A key is saved in secure storage on this device.',
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _savingKey ? null : _clearKey,
+                                child: const Text('Remove key'),
+                              ),
+                            ],
+                          ),
+                        TextField(
+                          controller: _keyController,
+                          obscureText: _obscureKey,
+                          enabled: !_savingKey,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          maxLines: 1,
+                          decoration: InputDecoration(
+                            labelText: 'Paste Gemini API key',
+                            helperText: 'One line, at least 20 characters. Hidden and never logged.',
+                            suffixIcon: IconButton(
+                              tooltip: _obscureKey ? 'Show key' : 'Hide key',
+                              icon: Icon(
+                                _obscureKey
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _obscureKey = !_obscureKey),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: _savingKey ? null : _saveKey,
+                              icon: const Icon(Icons.save_outlined),
+                              label: const Text('Save key'),
+                            ),
+                            if (_keyMessage != null)
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 360,
+                                ),
+                                child: Text(
+                                  _keyMessage!,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: _keyMessageIsError
+                                        ? scheme.error
+                                        : scheme.primary,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        if (config.proxyEnabled) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            'Server proxy: ${config.proxyBaseUrl}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        const Divider(height: 24),
+                        Text(
+                          'AI diagnostics',
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 6),
+                        serviceAsync.when(
+                          loading: () => const LinearProgressIndicator(),
+                          error: (_, _) =>
+                              const Text('Could not load AI diagnostics.'),
+                          data: (service) => ValueListenableBuilder<AiDiagnostics>(
+                            valueListenable: service.diagnostics,
+                            builder: (context, d, _) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Provider: ${d.providerLabel}${d.cloudModel != null ? ' · ${d.cloudModel}' : ''}',
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    'Circuit: ${_circuitLabel(d)}',
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    'Last answer source: ${_sourceLabel(d.lastSource)}',
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                  if (d.lastError != null) ...[
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      'Last issue: ${d.lastError}',
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(color: scheme.error),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'These details stay on this device. No keys or chat text are shown.',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  if (d.circuitState != CircuitState.closed)
+                                    TextButton.icon(
+                                      onPressed: _resetAiStatus,
+                                      icon: const Icon(Icons.refresh),
+                                      label: const Text('Reset AI status'),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const SectionHeader(title: 'Offline AI (Qwen3 0.6B)'),
+                const OfflineAiCard(),
+                const SizedBox(height: 14),
                 const SectionHeader(title: 'Account and sync'),
                 Card(
                   child: ListTile(
@@ -387,19 +829,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const SectionHeader(title: 'AI and privacy'),
+                const SectionHeader(title: 'Privacy and about'),
                 Card(
                   child: Column(
                     children: [
-                      ListTile(
-                        leading: Icon(
-                          Icons.auto_awesome_outlined,
-                          color: scheme.primary,
-                        ),
-                        title: const Text('Answer source'),
-                        subtitle: Text(aiLabel),
-                      ),
-                      const Divider(height: 1),
                       ListTile(
                         leading: Icon(
                           Icons.lock_outline,

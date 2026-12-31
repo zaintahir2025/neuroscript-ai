@@ -38,6 +38,11 @@ class OnboardingScreen extends StatelessWidget {
         'Made for easy reading',
         'Big buttons, clear text and read-aloud. Choose the look that feels right for you.',
       ),
+      (
+        Icons.offline_bolt_outlined,
+        'Offline AI is optional',
+        'The English offline model is about 397 MB. You can download it in the next step or later in Settings, preferably over Wi-Fi. It then works without internet. The app still works while it downloads.',
+      ),
     ];
     return Scaffold(
       body: SafeArea(

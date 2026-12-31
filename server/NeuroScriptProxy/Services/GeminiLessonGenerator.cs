@@ -92,36 +92,24 @@ public sealed class GeminiLessonGenerator(HttpClient client, string key, string 
         deadline.CancelAfter(TimeSpan.FromSeconds(45));
         using var response = await SendAsync(JsonSerializer.SerializeToUtf8Bytes(payload), deadline.Token);
         if (!response.IsSuccessStatusCode)
-        {
-            if ((int)response.StatusCode == 429)
-            {
-                var retryAfter = 60;
-                if (response.Headers.RetryAfter?.Delta is { } delta)
-                    retryAfter = Math.Max(1, (int)Math.Ceiling(delta.TotalSeconds));
-                else if (response.Headers.RetryAfter?.Date is { } date)
-                    retryAfter = Math.Max(1, (int)Math.Ceiling((date - DateTimeOffset.UtcNow).TotalSeconds));
-                throw new UpstreamException(
-                    "RATE_LIMITED",
-                    "The lesson service is busy. Please try again in a short while.",
-                    429,
-                    retryAfter);
-            }
-            if ((int)response.StatusCode == 503)
-                throw new UpstreamException(
-                    "RATE_LIMITED",
-                    "The lesson service is busy. Please try again in a short while.",
-                    503,
-                    20);
-            response.EnsureSuccessStatusCode();
-        }
+            throw await GeminiErrors.MapAsync(response, cancellationToken);
         var result = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        if (result.TryGetProperty("promptFeedback", out var feedback) &&
+            feedback.ValueKind == JsonValueKind.Object &&
+            feedback.TryGetProperty("blockReason", out var blockReason) &&
+            blockReason.ValueKind == JsonValueKind.String &&
+            !string.IsNullOrWhiteSpace(blockReason.GetString()))
+            throw new UpstreamException(
+                "CONTENT_BLOCKED",
+                "The AI could not create study material from this note. Try editing the text or use offline cards.",
+                400);
         var candidate = result.GetProperty("candidates")[0];
         var finishReason = candidate.TryGetProperty("finishReason", out var finish)
             ? finish.GetString()
             : null;
         if (finishReason != "STOP")
         {
-            if (finishReason is "SAFETY" or "RECITATION" or "BLOCKLIST" or "PROHIBITED_CONTENT" or "SPII" or "IMAGE_SAFETY")
+            if (GeminiErrors.IsSafetyFinishReason(finishReason))
                 throw new UpstreamException(
                     "CONTENT_BLOCKED",
                     "The AI could not create study material from this note. Try editing the text or use offline cards.",

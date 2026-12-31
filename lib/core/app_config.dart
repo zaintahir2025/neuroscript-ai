@@ -2,30 +2,37 @@
 // NeuroScript AI: Chat Learning Assistant
 // File: lib/core/app_config.dart
 //
-// Compile-time configuration. Keys come from --dart-define and are never stored
-// in source control.
+// Compile-time configuration for the optional .NET proxy and the Gemini model
+// name. API keys are never compiled into the app: the proxy key comes from
+// --dart-define for private builds, and a personal Gemini key is entered by
+// the user and kept in FlutterSecureStorage.
 // ============================================================================
 
 /// App display version. Keep in sync with pubspec.yaml.
-const String kAppVersion = '0.6.0';
+const String kAppVersion = '0.7.0';
+
+/// Current Gemini Flash-Lite model on the free tier. Google recommends this
+/// model in place of the deprecated gemini-2.5-flash and gemini-3.1-flash-lite.
+const String kDefaultGeminiModel = 'gemini-3.5-flash-lite';
+
+final RegExp _geminiModelPattern = RegExp(r'^gemini-[a-zA-Z0-9.-]+$');
 
 class AppConfig {
   const AppConfig({
     this.proxyBaseUrl = 'https://localhost:5001',
     this.apiKey = '',
-    this.geminiApiKey = '',
-    this.geminiModel = 'gemini-3.1-flash-lite',
+    this.geminiModel = kDefaultGeminiModel,
   });
 
   final String proxyBaseUrl;
+
+  /// Shared client key for the private .NET proxy. Empty in the public APK.
   final String apiKey;
-  final String geminiApiKey;
+
   final String geminiModel;
 
-  /// True when the build calls Gemini directly from the phone.
-  bool get directGemini =>
-      geminiApiKey.trim().isNotEmpty &&
-      RegExp(r'^gemini-[a-zA-Z0-9.-]+$').hasMatch(geminiModel);
+  /// True when the configured model name is safe to place in the Gemini URL.
+  bool get geminiModelValid => _geminiModelPattern.hasMatch(geminiModel.trim());
 
   /// True when the build calls the .NET proxy with an API key.
   bool get proxyEnabled {
@@ -36,28 +43,19 @@ class AppConfig {
         uri.host.isNotEmpty;
   }
 
-  /// True when an online AI path is configured. Otherwise the app uses the
-  /// on-device rule-based breakdown.
-  bool get onlineEnabled => directGemini || proxyEnabled;
-
   factory AppConfig.fromEnvironment() {
     const proxyUrl = String.fromEnvironment(
       'PROXY_URL',
       defaultValue: 'https://localhost:5001',
     );
     const key = String.fromEnvironment('API_KEY', defaultValue: '');
-    const geminiKey = String.fromEnvironment(
-      'GEMINI_API_KEY',
-      defaultValue: '',
-    );
     const geminiModel = String.fromEnvironment(
       'GEMINI_MODEL',
-      defaultValue: 'gemini-3.1-flash-lite',
+      defaultValue: kDefaultGeminiModel,
     );
     return const AppConfig(
       proxyBaseUrl: proxyUrl,
       apiKey: key,
-      geminiApiKey: geminiKey,
       geminiModel: geminiModel,
     );
   }

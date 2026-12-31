@@ -2,7 +2,7 @@
 
 NeuroScript AI is a privacy-first, AI-powered assistive learning application for students with diverse learning needs studying in inclusive educational settings, initially focusing on ADHD, autism and dyslexia. It supports school, college, university and other learning environments. Profiles are optional presentation preferences, not diagnoses. The app does not diagnose, assess or treat any condition.
 
-Version: **0.6.0** (Android version code 6000). Single universal APK: `NeuroScript.apk` (64,088,892 bytes).
+Version: **0.7.0** (Android version code 7000). Single universal APK: `NeuroScript.apk` (64,280,584 bytes, SHA-256 `57faf08fef0bab42c8d07bb739999da292586187702c3caf4e243364cc8e8b4d`).
 
 ## Download and install
 

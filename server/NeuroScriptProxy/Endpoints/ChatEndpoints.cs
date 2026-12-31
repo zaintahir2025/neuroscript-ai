@@ -101,6 +101,9 @@ public static class ChatEndpoints
                 "RATE_LIMITED" => "Rate Limit Exceeded",
                 "CONTENT_BLOCKED" => "Content Blocked",
                 "UPSTREAM_TIMEOUT" => "Upstream Timeout",
+                "UPSTREAM_AUTH" => "AI Provider Authentication Failed",
+                "MODEL_NOT_FOUND" => "AI Model Not Available",
+                "INVALID_REQUEST" => "Invalid AI Request",
                 _ => "Chat Failed"
             };
             return ProblemResults.Create(ex.StatusCode, title, ex.SafeDetail, ex.ErrorCode);

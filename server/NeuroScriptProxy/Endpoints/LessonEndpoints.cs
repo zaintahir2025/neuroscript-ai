@@ -152,9 +152,19 @@ public static class LessonEndpoints
                 ex.ErrorCode, ex.StatusCode, sw.ElapsedMilliseconds);
             if (ex.RetryAfterSeconds is { } retryAfterSeconds)
                 httpContext.Response.Headers["Retry-After"] = retryAfterSeconds.ToString();
+            var title = ex.ErrorCode switch
+            {
+                "RATE_LIMITED" => "Rate Limit Exceeded",
+                "CONTENT_BLOCKED" => "Content Blocked",
+                "UPSTREAM_AUTH" => "AI Provider Authentication Failed",
+                "MODEL_NOT_FOUND" => "AI Model Not Available",
+                "INVALID_REQUEST" => "Invalid AI Request",
+                "UPSTREAM_TIMEOUT" => "Upstream Timeout",
+                _ => "Generation Failed"
+            };
             return ProblemResults.Create(
                 ex.StatusCode,
-                ex.ErrorCode == "RATE_LIMITED" ? "Rate Limit Exceeded" : "Content Blocked",
+                title,
                 ex.SafeDetail,
                 ex.ErrorCode);
         }

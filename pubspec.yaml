@@ -1,7 +1,7 @@
 name: neuro_script
 description: "Privacy-first assistive study chat for students with diverse learning needs."
 publish_to: none
-version: 0.6.0+6000
+version: 0.7.0+7000
 
 environment:
   sdk: ^3.13.4

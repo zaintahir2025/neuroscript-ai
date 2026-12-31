@@ -17,7 +17,9 @@ import '../data/database/database.dart' show AppDatabase;
 import '../data/repositories/chat_repository.dart';
 import '../data/repositories/profile_repository.dart';
 import '../services/ai_chat_service.dart';
+import '../services/ai_settings_service.dart';
 import '../services/install_id_service.dart';
+import '../services/local_llm.dart';
 
 final appConfigProvider = Provider<AppConfig>((ref) {
   return AppConfig.fromEnvironment();
@@ -41,11 +43,42 @@ final installIdProvider = FutureProvider<String>((ref) async {
   return InstallIdService.getOrCreateInstallId();
 });
 
+final aiSettingsServiceProvider = Provider<AiSettingsService>((ref) {
+  return AiSettingsService();
+});
+
+/// User-controlled cloud consent, offline-only choice and personal key.
+final aiSettingsProvider = FutureProvider<CloudAiSettings>((ref) async {
+  return ref.watch(aiSettingsServiceProvider).load();
+});
+
+/// One shared on-device model manager for onboarding, Settings and chat.
+final localModelManagerProvider = Provider<LocalModelManager>((ref) {
+  final manager = LocalModelManager();
+  ref.onDispose(manager.dispose);
+  return manager;
+});
+
+/// True when a cloud request could be sent right now (configured + consent).
+final cloudAiReadyProvider = Provider<bool>((ref) {
+  final config = ref.watch(appConfigProvider);
+  final settings = ref.watch(aiSettingsProvider).value;
+  if (settings == null || !settings.cloudAllowed) return false;
+  return config.proxyEnabled || settings.hasApiKey;
+});
+
 final aiChatServiceProvider = FutureProvider<AiChatService>((ref) async {
   final config = ref.watch(appConfigProvider);
+  final settings = await ref.watch(aiSettingsProvider.future);
   final id = await ref.watch(installIdProvider.future);
+  final manager = ref.watch(localModelManagerProvider);
   if (!ref.mounted) throw StateError('Request cancelled');
-  final service = AiChatService(config: config, installId: id);
+  final service = AiChatService(
+    config: config,
+    settings: settings,
+    installId: id,
+    localLlm: LocalLlm(manager: manager),
+  );
   ref.onDispose(service.close);
   return service;
 });

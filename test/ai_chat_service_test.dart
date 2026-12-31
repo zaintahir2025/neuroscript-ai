@@ -2,9 +2,11 @@
 // NeuroScript AI: Chat Learning Assistant
 // File: test/ai_chat_service_test.dart
 //
-// Checks the on-device fallback and the direct Gemini request/response path.
+// Checks the on-device fallback, the direct Gemini request/response path,
+// the proxy path, safety blocks and orchestration notices.
 // ============================================================================
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +16,8 @@ import 'package:neuro_script/core/app_config.dart';
 import 'package:neuro_script/core/models/profile_type.dart';
 import 'package:neuro_script/core/models/reply_language.dart';
 import 'package:neuro_script/services/ai_chat_service.dart';
+import 'package:neuro_script/services/ai_orchestration.dart';
+import 'package:neuro_script/services/ai_settings_service.dart';
 import 'package:neuro_script/services/local_llm.dart';
 
 class _FakeLocalLlm extends LocalLlm {
@@ -28,27 +32,54 @@ class _FakeLocalLlm extends LocalLlm {
   Future<String> generate({
     required String systemPrompt,
     required List<Map<String, String>> messages,
+    Duration timeout = const Duration(minutes: 4),
   }) async {
     this.systemPrompt = systemPrompt;
     this.messages = messages;
+    if (delay > timeout) {
+      throw TimeoutException('slow', timeout);
+    }
     if (delay > Duration.zero) await Future<void>.delayed(delay);
     if (fail) throw StateError('no model');
     return '## Big picture\nOn-device reply.';
   }
 }
 
+class _FakeConnectivity implements ConnectivityProbe {
+  const _FakeConnectivity();
+  @override
+  Future<bool> canReach(String host) async => true;
+}
+
+CloudAiSettings _cloudSettings({String? key = 'test-key', bool consent = true}) =>
+    CloudAiSettings(apiKey: key, cloudConsent: consent, offlineOnly: false);
+
+AiChatService _service({
+  AppConfig config = const AppConfig(),
+  CloudAiSettings? settings,
+  http.Client? client,
+  LocalLlm? local,
+  ConnectivityProbe connectivity = const _FakeConnectivity(),
+  Duration localTimeout = const Duration(minutes: 4),
+}) {
+  return AiChatService(
+    config: config,
+    settings: settings ?? _cloudSettings(key: null, consent: false),
+    httpClient: client ?? MockClient((_) async => http.Response('', 500)),
+    localLlm: local,
+    connectivity: connectivity,
+    sleep: (d) async {},
+    jitter: () => 0.0,
+    localTimeout: localTimeout,
+  );
+}
+
 void main() {
   test('uses on-device coach when no online AI is configured', () async {
-    final service = AiChatService(
-      config: const AppConfig(),
-      httpClient: MockClient((_) async => http.Response('', 500)),
-    );
+    final service = _service();
     final reply = await service.send(
       history: const [
-        ChatTurn(
-          role: 'user',
-          content: 'Water: H2O is made of hydrogen and oxygen.',
-        ),
+        ChatTurn(role: 'user', content: 'Water: H2O is made of hydrogen and oxygen.'),
       ],
       profile: ProfileType.dyslexia,
       notesText: 'Water: H2O is made of hydrogen and oxygen.',
@@ -57,55 +88,48 @@ void main() {
     expect(reply.text, contains('## Key ideas'));
   });
 
-  test(
-    'sends history and system prompt to Gemini and returns the reply',
-    () async {
-      late Map<String, dynamic> sent;
-      final service = AiChatService(
-        config: const AppConfig(
-          geminiApiKey: 'test-key',
-          geminiModel: 'gemini-test-model',
-        ),
-        httpClient: MockClient((request) async {
-          sent = jsonDecode(request.body) as Map<String, dynamic>;
-          expect(request.headers['x-goog-api-key'], 'test-key');
-          return http.Response(
-            jsonEncode({
-              'candidates': [
-                {
-                  'content': {
-                    'parts': [
-                      {'text': '## Big picture\nPlants make food.'},
-                    ],
-                  },
+  test('sends history and system prompt to Gemini and returns the reply', () async {
+    late Map<String, dynamic> sent;
+    final service = _service(
+      config: const AppConfig(geminiModel: 'gemini-test-model'),
+      settings: _cloudSettings(),
+      client: MockClient((request) async {
+        sent = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(request.headers['x-goog-api-key'], 'test-key');
+        return http.Response(
+          jsonEncode({
+            'candidates': [
+              {
+                'content': {
+                  'parts': [
+                    {'text': '## Big picture\nPlants make food.'},
+                  ],
                 },
-              ],
-            }),
-            200,
-            headers: {'content-type': 'application/json'},
-          );
-        }),
-      );
-      final reply = await service.send(
-        history: const [ChatTurn(role: 'user', content: 'Break down my notes')],
-        profile: ProfileType.autism,
-        notesText: 'Plants make food.',
-      );
-      expect(reply.source, 'gemini');
-      expect(reply.text, contains('Big picture'));
-      final system = sent['systemInstruction']['parts'][0]['text'] as String;
-      expect(system, contains('literal language'));
-      expect(system, contains('## Mind map'));
-    },
-  );
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+    final reply = await service.send(
+      history: const [ChatTurn(role: 'user', content: 'Break down my notes')],
+      profile: ProfileType.autism,
+      notesText: 'Plants make food.',
+    );
+    expect(reply.source, 'gemini');
+    expect(reply.text, contains('Big picture'));
+    final system = sent['systemInstruction']['parts'][0]['text'] as String;
+    expect(system, contains('literal language'));
+    expect(system, contains('## Mind map'));
+  });
 
   test('falls back to on-device coach when Gemini fails', () async {
-    final service = AiChatService(
-      config: const AppConfig(
-        geminiApiKey: 'test-key',
-        geminiModel: 'gemini-test-model',
-      ),
-      httpClient: MockClient((_) async => http.Response('down', 500)),
+    final service = _service(
+      config: const AppConfig(geminiModel: 'gemini-test-model'),
+      settings: _cloudSettings(),
+      client: MockClient((_) async => http.Response('down', 500)),
     );
     final reply = await service.send(
       history: const [ChatTurn(role: 'user', content: 'Earth: our planet.')],
@@ -113,17 +137,15 @@ void main() {
       notesText: 'Earth: our planet.',
     );
     expect(reply.source, 'offline');
-    expect(reply.notice, contains('on-device'));
+    expect(reply.notice, contains('study coach'));
   });
 
   test('language choice is added to the Gemini system prompt', () async {
     late Map<String, dynamic> sent;
-    final service = AiChatService(
-      config: const AppConfig(
-        geminiApiKey: 'test-key',
-        geminiModel: 'gemini-test-model',
-      ),
-      httpClient: MockClient((request) async {
+    final service = _service(
+      config: const AppConfig(geminiModel: 'gemini-test-model'),
+      settings: _cloudSettings(),
+      client: MockClient((request) async {
         sent = jsonDecode(request.body) as Map<String, dynamic>;
         return http.Response(
           jsonEncode({
@@ -154,12 +176,10 @@ void main() {
 
   test('proxy request includes the selected language', () async {
     late Map<String, dynamic> sent;
-    final service = AiChatService(
-      config: const AppConfig(
-        proxyBaseUrl: 'https://example.test',
-        apiKey: 'proxy-key',
-      ),
-      httpClient: MockClient((request) async {
+    final service = _service(
+      config: const AppConfig(proxyBaseUrl: 'https://example.test', apiKey: 'proxy-key'),
+      settings: _cloudSettings(key: null, consent: true),
+      client: MockClient((request) async {
         expect(request.url.path, '/api/v1/chat');
         sent = jsonDecode(request.body) as Map<String, dynamic>;
         return http.Response(
@@ -182,11 +202,7 @@ void main() {
 
   test('uses bundled local model when no online AI is configured', () async {
     final local = _FakeLocalLlm();
-    final service = AiChatService(
-      config: const AppConfig(),
-      httpClient: MockClient((_) async => http.Response('', 500)),
-      localLlm: local,
-    );
+    final service = _service(local: local);
     final reply = await service.send(
       history: const [ChatTurn(role: 'user', content: 'Break down my notes')],
       profile: ProfileType.dyslexia,
@@ -205,13 +221,11 @@ void main() {
 
   test('slow local model times out and the coach answers', () async {
     final local = _FakeLocalLlm(delay: const Duration(milliseconds: 200));
-    final service = AiChatService(
-      config: const AppConfig(
-        geminiApiKey: 'test-key',
-        geminiModel: 'gemini-test-model',
-      ),
-      httpClient: MockClient((_) async => http.Response('down', 500)),
-      localLlm: local,
+    final service = _service(
+      config: const AppConfig(geminiModel: 'gemini-test-model'),
+      settings: _cloudSettings(),
+      client: MockClient((_) async => http.Response('down', 500)),
+      local: local,
       localTimeout: const Duration(milliseconds: 30),
     );
     final reply = await service.send(
@@ -224,34 +238,23 @@ void main() {
     expect(reply.text, contains('## Key ideas'));
   });
 
-  test(
-    'Roman Urdu uses the coach and skips the English-only local model',
-    () async {
-      final local = _FakeLocalLlm();
-      final service = AiChatService(
-        config: const AppConfig(),
-        httpClient: MockClient((_) async => http.Response('', 500)),
-        localLlm: local,
-      );
-      final reply = await service.send(
-        history: const [ChatTurn(role: 'user', content: 'Break down my notes')],
-        profile: ProfileType.dyslexia,
-        notesText: 'Water: H2O is made of hydrogen and oxygen.',
-        language: ReplyLanguage.romanUrdu,
-      );
-      expect(local.messages, isNull);
-      expect(reply.source, 'offline');
-      expect(reply.text, contains('Bari tasveer'));
-    },
-  );
+  test('Roman Urdu uses the coach and skips the English-only local model', () async {
+    final local = _FakeLocalLlm();
+    final service = _service(local: local);
+    final reply = await service.send(
+      history: const [ChatTurn(role: 'user', content: 'Break down my notes')],
+      profile: ProfileType.dyslexia,
+      notesText: 'Water: H2O is made of hydrogen and oxygen.',
+      language: ReplyLanguage.romanUrdu,
+    );
+    expect(local.messages, isNull);
+    expect(reply.source, 'offline');
+    expect(reply.text, contains('Bari tasveer'));
+  });
 
   test('Urdu uses the coach and skips the English-only local model', () async {
     final local = _FakeLocalLlm();
-    final service = AiChatService(
-      config: const AppConfig(),
-      httpClient: MockClient((_) async => http.Response('', 500)),
-      localLlm: local,
-    );
+    final service = _service(local: local);
     final reply = await service.send(
       history: const [ChatTurn(role: 'user', content: 'Break down my notes')],
       profile: ProfileType.autism,
@@ -265,13 +268,11 @@ void main() {
 
   test('uses local model when Gemini reaches its limit', () async {
     final local = _FakeLocalLlm();
-    final service = AiChatService(
-      config: const AppConfig(
-        geminiApiKey: 'test-key',
-        geminiModel: 'gemini-test-model',
-      ),
-      httpClient: MockClient((_) async => http.Response('rate limited', 429)),
-      localLlm: local,
+    final service = _service(
+      config: const AppConfig(geminiModel: 'gemini-test-model'),
+      settings: _cloudSettings(),
+      client: MockClient((_) async => http.Response('rate limited', 429)),
+      local: local,
     );
     final reply = await service.send(
       history: const [ChatTurn(role: 'user', content: 'Earth: our planet.')],
@@ -285,13 +286,11 @@ void main() {
 
   test('Urdu notice explains the coach when Gemini fails', () async {
     final local = _FakeLocalLlm();
-    final service = AiChatService(
-      config: const AppConfig(
-        geminiApiKey: 'test-key',
-        geminiModel: 'gemini-test-model',
-      ),
-      httpClient: MockClient((_) async => http.Response('rate limited', 429)),
-      localLlm: local,
+    final service = _service(
+      config: const AppConfig(geminiModel: 'gemini-test-model'),
+      settings: _cloudSettings(),
+      client: MockClient((_) async => http.Response('rate limited', 429)),
+      local: local,
     );
     final reply = await service.send(
       history: const [ChatTurn(role: 'user', content: 'Break down my notes')],
@@ -308,13 +307,11 @@ void main() {
 
   test('falls back to rule-based coach when the local model fails', () async {
     final local = _FakeLocalLlm(fail: true);
-    final service = AiChatService(
-      config: const AppConfig(
-        geminiApiKey: 'test-key',
-        geminiModel: 'gemini-test-model',
-      ),
-      httpClient: MockClient((_) async => http.Response('down', 500)),
-      localLlm: local,
+    final service = _service(
+      config: const AppConfig(geminiModel: 'gemini-test-model'),
+      settings: _cloudSettings(),
+      client: MockClient((_) async => http.Response('down', 500)),
+      local: local,
     );
     final reply = await service.send(
       history: const [ChatTurn(role: 'user', content: 'Earth: our planet.')],
@@ -323,5 +320,52 @@ void main() {
     );
     expect(reply.source, 'offline');
     expect(reply.notice, contains('study coach'));
+  });
+
+  test('safety-blocked Gemini reply is not replaced by fallback', () async {
+    final local = _FakeLocalLlm();
+    final service = _service(
+      config: const AppConfig(geminiModel: 'gemini-test-model'),
+      settings: _cloudSettings(),
+      client: MockClient((_) async => http.Response(
+        jsonEncode({
+          'candidates': [
+            {
+              'content': {'parts': [{'text': 'no'}]},
+              'finishReason': 'SAFETY',
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      )),
+      local: local,
+    );
+    final reply = await service.send(
+      history: const [ChatTurn(role: 'user', content: 'something')],
+      profile: ProfileType.adhd,
+      notesText: '',
+    );
+    expect(reply.source, 'safety');
+    expect(local.messages, isNull);
+  });
+
+  test('offline-only settings never call the network', () async {
+    var called = false;
+    final service = _service(
+      config: const AppConfig(geminiModel: 'gemini-test-model'),
+      settings: const CloudAiSettings(apiKey: 'test-key', cloudConsent: false, offlineOnly: true),
+      client: MockClient((_) async {
+        called = true;
+        return http.Response('no', 500);
+      }),
+    );
+    final reply = await service.send(
+      history: const [ChatTurn(role: 'user', content: 'Hello')],
+      profile: ProfileType.adhd,
+      notesText: '',
+    );
+    expect(called, isFalse);
+    expect(reply.source, isNot('gemini'));
   });
 }

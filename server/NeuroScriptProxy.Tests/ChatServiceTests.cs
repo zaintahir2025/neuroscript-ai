@@ -106,7 +106,10 @@ public class ChatServiceTests
     [InlineData(HttpStatusCode.TooManyRequests, "17", "RATE_LIMITED", 429, 17)]
     [InlineData(HttpStatusCode.ServiceUnavailable, null, "RATE_LIMITED", 503, 20)]
     [InlineData(HttpStatusCode.InternalServerError, null, "UPSTREAM_ERROR", 502, null)]
-    [InlineData(HttpStatusCode.BadRequest, null, "UPSTREAM_ERROR", 502, null)]
+    [InlineData(HttpStatusCode.BadRequest, null, "INVALID_REQUEST", 502, null)]
+    [InlineData(HttpStatusCode.Unauthorized, null, "UPSTREAM_AUTH", 502, null)]
+    [InlineData(HttpStatusCode.Forbidden, null, "UPSTREAM_AUTH", 502, null)]
+    [InlineData(HttpStatusCode.NotFound, null, "MODEL_NOT_FOUND", 502, null)]
     public async Task GeminiChat_MapsUpstreamErrors(
         HttpStatusCode status, string? retryAfter, string code, int expectedStatus, int? expectedRetry)
     {
@@ -150,6 +153,20 @@ public class ChatServiceTests
         var handler = new StubHandler(_ => JsonResponse(new
         {
             candidates = new[] { new { finishReason = reason, content = new { parts = new[] { new { text = "" } } } } }
+        }));
+        using var client = new HttpClient(handler);
+        var service = new GeminiChatService(client, "test-only", "gemini-test");
+        var ex = await Assert.ThrowsAsync<UpstreamException>(() => service.ReplyAsync(Request()));
+        Assert.Equal("CONTENT_BLOCKED", ex.ErrorCode);
+        Assert.Equal(400, ex.StatusCode);
+    }
+
+    [Fact]
+    public async Task GeminiChat_PromptFeedbackBlockReason_ReturnsContentBlocked()
+    {
+        var handler = new StubHandler(_ => JsonResponse(new
+        {
+            promptFeedback = new { blockReason = "SAFETY" }
         }));
         using var client = new HttpClient(handler);
         var service = new GeminiChatService(client, "test-only", "gemini-test");
