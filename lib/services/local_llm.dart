@@ -879,21 +879,25 @@ class LocalLlm {
 
       final completer = Completer<String>();
       var timedOut = false;
-      unawaited(adapter
-          .generate(
-            systemPrompt: systemPrompt,
-            messages: messages,
-            maxTokens: 800,
-            temperature: 0.3,
-          )
-          .then(
-            (value) {
-              if (!completer.isCompleted) completer.complete(value);
-            },
-            onError: (Object error, StackTrace stack) {
-              if (!completer.isCompleted) completer.completeError(error, stack);
-            },
-          ));
+      unawaited(
+        adapter
+            .generate(
+              systemPrompt: systemPrompt,
+              messages: messages,
+              maxTokens: 800,
+              temperature: 0.3,
+            )
+            .then(
+              (value) {
+                if (!completer.isCompleted) completer.complete(value);
+              },
+              onError: (Object error, StackTrace stack) {
+                if (!completer.isCompleted) {
+                  completer.completeError(error, stack);
+                }
+              },
+            ),
+      );
 
       final timer = Timer(timeout, () {
         timedOut = true;

@@ -51,8 +51,10 @@ class _FakeConnectivity implements ConnectivityProbe {
   Future<bool> canReach(String host) async => true;
 }
 
-CloudAiSettings _cloudSettings({String? key = 'test-key', bool consent = true}) =>
-    CloudAiSettings(apiKey: key, cloudConsent: consent, offlineOnly: false);
+CloudAiSettings _cloudSettings({
+  String? key = 'test-key',
+  bool consent = true,
+}) => CloudAiSettings(apiKey: key, cloudConsent: consent, offlineOnly: false);
 
 AiChatService _service({
   AppConfig config = const AppConfig(),
@@ -79,7 +81,10 @@ void main() {
     final service = _service();
     final reply = await service.send(
       history: const [
-        ChatTurn(role: 'user', content: 'Water: H2O is made of hydrogen and oxygen.'),
+        ChatTurn(
+          role: 'user',
+          content: 'Water: H2O is made of hydrogen and oxygen.',
+        ),
       ],
       profile: ProfileType.dyslexia,
       notesText: 'Water: H2O is made of hydrogen and oxygen.',
@@ -88,42 +93,45 @@ void main() {
     expect(reply.text, contains('## Key ideas'));
   });
 
-  test('sends history and system prompt to Gemini and returns the reply', () async {
-    late Map<String, dynamic> sent;
-    final service = _service(
-      config: const AppConfig(geminiModel: 'gemini-test-model'),
-      settings: _cloudSettings(),
-      client: MockClient((request) async {
-        sent = jsonDecode(request.body) as Map<String, dynamic>;
-        expect(request.headers['x-goog-api-key'], 'test-key');
-        return http.Response(
-          jsonEncode({
-            'candidates': [
-              {
-                'content': {
-                  'parts': [
-                    {'text': '## Big picture\nPlants make food.'},
-                  ],
+  test(
+    'sends history and system prompt to Gemini and returns the reply',
+    () async {
+      late Map<String, dynamic> sent;
+      final service = _service(
+        config: const AppConfig(geminiModel: 'gemini-test-model'),
+        settings: _cloudSettings(),
+        client: MockClient((request) async {
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(request.headers['x-goog-api-key'], 'test-key');
+          return http.Response(
+            jsonEncode({
+              'candidates': [
+                {
+                  'content': {
+                    'parts': [
+                      {'text': '## Big picture\nPlants make food.'},
+                    ],
+                  },
                 },
-              },
-            ],
-          }),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      }),
-    );
-    final reply = await service.send(
-      history: const [ChatTurn(role: 'user', content: 'Break down my notes')],
-      profile: ProfileType.autism,
-      notesText: 'Plants make food.',
-    );
-    expect(reply.source, 'gemini');
-    expect(reply.text, contains('Big picture'));
-    final system = sent['systemInstruction']['parts'][0]['text'] as String;
-    expect(system, contains('literal language'));
-    expect(system, contains('## Mind map'));
-  });
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      final reply = await service.send(
+        history: const [ChatTurn(role: 'user', content: 'Break down my notes')],
+        profile: ProfileType.autism,
+        notesText: 'Plants make food.',
+      );
+      expect(reply.source, 'gemini');
+      expect(reply.text, contains('Big picture'));
+      final system = sent['systemInstruction']['parts'][0]['text'] as String;
+      expect(system, contains('literal language'));
+      expect(system, contains('## Mind map'));
+    },
+  );
 
   test('falls back to on-device coach when Gemini fails', () async {
     final service = _service(
@@ -177,7 +185,10 @@ void main() {
   test('proxy request includes the selected language', () async {
     late Map<String, dynamic> sent;
     final service = _service(
-      config: const AppConfig(proxyBaseUrl: 'https://example.test', apiKey: 'proxy-key'),
+      config: const AppConfig(
+        proxyBaseUrl: 'https://example.test',
+        apiKey: 'proxy-key',
+      ),
       settings: _cloudSettings(key: null, consent: true),
       client: MockClient((request) async {
         expect(request.url.path, '/api/v1/chat');
@@ -238,19 +249,22 @@ void main() {
     expect(reply.text, contains('## Key ideas'));
   });
 
-  test('Roman Urdu uses the coach and skips the English-only local model', () async {
-    final local = _FakeLocalLlm();
-    final service = _service(local: local);
-    final reply = await service.send(
-      history: const [ChatTurn(role: 'user', content: 'Break down my notes')],
-      profile: ProfileType.dyslexia,
-      notesText: 'Water: H2O is made of hydrogen and oxygen.',
-      language: ReplyLanguage.romanUrdu,
-    );
-    expect(local.messages, isNull);
-    expect(reply.source, 'offline');
-    expect(reply.text, contains('Bari tasveer'));
-  });
+  test(
+    'Roman Urdu uses the coach and skips the English-only local model',
+    () async {
+      final local = _FakeLocalLlm();
+      final service = _service(local: local);
+      final reply = await service.send(
+        history: const [ChatTurn(role: 'user', content: 'Break down my notes')],
+        profile: ProfileType.dyslexia,
+        notesText: 'Water: H2O is made of hydrogen and oxygen.',
+        language: ReplyLanguage.romanUrdu,
+      );
+      expect(local.messages, isNull);
+      expect(reply.source, 'offline');
+      expect(reply.text, contains('Bari tasveer'));
+    },
+  );
 
   test('Urdu uses the coach and skips the English-only local model', () async {
     final local = _FakeLocalLlm();
@@ -327,18 +341,24 @@ void main() {
     final service = _service(
       config: const AppConfig(geminiModel: 'gemini-test-model'),
       settings: _cloudSettings(),
-      client: MockClient((_) async => http.Response(
-        jsonEncode({
-          'candidates': [
-            {
-              'content': {'parts': [{'text': 'no'}]},
-              'finishReason': 'SAFETY',
-            },
-          ],
-        }),
-        200,
-        headers: {'content-type': 'application/json'},
-      )),
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'candidates': [
+              {
+                'content': {
+                  'parts': [
+                    {'text': 'no'},
+                  ],
+                },
+                'finishReason': 'SAFETY',
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
       local: local,
     );
     final reply = await service.send(
@@ -354,7 +374,11 @@ void main() {
     var called = false;
     final service = _service(
       config: const AppConfig(geminiModel: 'gemini-test-model'),
-      settings: const CloudAiSettings(apiKey: 'test-key', cloudConsent: false, offlineOnly: true),
+      settings: const CloudAiSettings(
+        apiKey: 'test-key',
+        cloudConsent: false,
+        offlineOnly: true,
+      ),
       client: MockClient((_) async {
         called = true;
         return http.Response('no', 500);
