@@ -71,39 +71,63 @@ alter table public.chat_sessions enable row level security;
 alter table public.chat_messages enable row level security;
 
 -- profiles policies
+drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own" on public.profiles for select using (auth.uid() = id);
+drop policy if exists "profiles_insert_own" on public.profiles;
 create policy "profiles_insert_own" on public.profiles for insert with check (auth.uid() = id);
+drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
+drop policy if exists "profiles_delete_own" on public.profiles;
 create policy "profiles_delete_own" on public.profiles for delete using (auth.uid() = id);
 
 -- learning_preferences
+drop policy if exists "lp_select_own" on public.learning_preferences;
 create policy "lp_select_own" on public.learning_preferences for select using (auth.uid() = user_id);
+drop policy if exists "lp_insert_own" on public.learning_preferences;
 create policy "lp_insert_own" on public.learning_preferences for insert with check (auth.uid() = user_id);
+drop policy if exists "lp_update_own" on public.learning_preferences;
 create policy "lp_update_own" on public.learning_preferences for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "lp_delete_own" on public.learning_preferences;
 create policy "lp_delete_own" on public.learning_preferences for delete using (auth.uid() = user_id);
 
 -- accessibility_settings
+drop policy if exists "as_select_own" on public.accessibility_settings;
 create policy "as_select_own" on public.accessibility_settings for select using (auth.uid() = user_id);
+drop policy if exists "as_insert_own" on public.accessibility_settings;
 create policy "as_insert_own" on public.accessibility_settings for insert with check (auth.uid() = user_id);
+drop policy if exists "as_update_own" on public.accessibility_settings;
 create policy "as_update_own" on public.accessibility_settings for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "as_delete_own" on public.accessibility_settings;
 create policy "as_delete_own" on public.accessibility_settings for delete using (auth.uid() = user_id);
 
 -- notes
+drop policy if exists "notes_select_own" on public.notes;
 create policy "notes_select_own" on public.notes for select using (auth.uid() = user_id);
+drop policy if exists "notes_insert_own" on public.notes;
 create policy "notes_insert_own" on public.notes for insert with check (auth.uid() = user_id);
+drop policy if exists "notes_update_own" on public.notes;
 create policy "notes_update_own" on public.notes for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "notes_delete_own" on public.notes;
 create policy "notes_delete_own" on public.notes for delete using (auth.uid() = user_id);
 
 -- chat_sessions
+drop policy if exists "cs_select_own" on public.chat_sessions;
 create policy "cs_select_own" on public.chat_sessions for select using (auth.uid() = user_id);
+drop policy if exists "cs_insert_own" on public.chat_sessions;
 create policy "cs_insert_own" on public.chat_sessions for insert with check (auth.uid() = user_id);
+drop policy if exists "cs_update_own" on public.chat_sessions;
 create policy "cs_update_own" on public.chat_sessions for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "cs_delete_own" on public.chat_sessions;
 create policy "cs_delete_own" on public.chat_sessions for delete using (auth.uid() = user_id);
 
 -- chat_messages
+drop policy if exists "cm_select_own" on public.chat_messages;
 create policy "cm_select_own" on public.chat_messages for select using (auth.uid() = user_id);
+drop policy if exists "cm_insert_own" on public.chat_messages;
 create policy "cm_insert_own" on public.chat_messages for insert with check (auth.uid() = user_id);
+drop policy if exists "cm_update_own" on public.chat_messages;
 create policy "cm_update_own" on public.chat_messages for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "cm_delete_own" on public.chat_messages;
 create policy "cm_delete_own" on public.chat_messages for delete using (auth.uid() = user_id);
 
 -- storage bucket for profile avatars
@@ -112,7 +136,11 @@ values ('profile-avatars', 'profile-avatars', false)
 on conflict (id) do nothing;
 
 -- storage policies
+drop policy if exists "avatars_select_own" on storage.objects;
 create policy "avatars_select_own" on storage.objects for select using (bucket_id = 'profile-avatars' and auth.uid()::text = (storage.foldername(name))[1]);
+drop policy if exists "avatars_insert_own" on storage.objects;
 create policy "avatars_insert_own" on storage.objects for insert with check (bucket_id = 'profile-avatars' and auth.uid()::text = (storage.foldername(name))[1]);
+drop policy if exists "avatars_update_own" on storage.objects;
 create policy "avatars_update_own" on storage.objects for update using (bucket_id = 'profile-avatars' and auth.uid()::text = (storage.foldername(name))[1]);
+drop policy if exists "avatars_delete_own" on storage.objects;
 create policy "avatars_delete_own" on storage.objects for delete using (bucket_id = 'profile-avatars' and auth.uid()::text = (storage.foldername(name))[1]);

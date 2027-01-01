@@ -23,12 +23,16 @@ create table if not exists public.study_sets (
 
 alter table public.study_sets enable row level security;
 
+drop policy if exists "study_sets_select_own" on public.study_sets;
 create policy "study_sets_select_own" on public.study_sets
   for select using (auth.uid() = user_id);
+drop policy if exists "study_sets_insert_own" on public.study_sets;
 create policy "study_sets_insert_own" on public.study_sets
   for insert with check (auth.uid() = user_id);
+drop policy if exists "study_sets_update_own" on public.study_sets;
 create policy "study_sets_update_own" on public.study_sets
   for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "study_sets_delete_own" on public.study_sets;
 create policy "study_sets_delete_own" on public.study_sets
   for delete using (auth.uid() = user_id);
 
