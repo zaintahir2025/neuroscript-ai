@@ -26,6 +26,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _syncing = false;
   bool _deleting = false;
   String? _status;
+  DateTime? _lastSync;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLastSync();
+  }
+
+  Future<void> _loadLastSync() async {
+    final owner = ref.read(dataOwnerProvider);
+    if (owner == 'local') return;
+    final at = await ref.read(syncServiceProvider).lastSuccessfulSync(owner);
+    if (mounted) setState(() => _lastSync = at);
+  }
+
+  String _formatTime(DateTime at) {
+    final local = at.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${local.year}-${two(local.month)}-${two(local.day)} ${two(local.hour)}:${two(local.minute)}';
+  }
 
   Future<void> _sync() async {
     if (_syncing) return;
@@ -37,8 +57,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     });
     try {
       final result = await ref.read(syncServiceProvider).syncAll(owner);
+      final at = await ref.read(syncServiceProvider).lastSuccessfulSync(owner);
       if (!mounted) return;
-      setState(() => _status = result.message);
+      setState(() {
+        _status = result.message;
+        _lastSync = at ?? _lastSync;
+      });
       ref.invalidate(accountProfileProvider);
       ref.invalidate(notesProvider);
       ref.invalidate(studySetsProvider);
@@ -353,8 +377,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            'Sync now sends your local changes and brings in changes from your other devices. Conflicts keep the newest saved version.',
+                            'Sync sends your local changes and brings in changes from your other devices. It also runs in the background after changes and when you return to the app. Conflicts keep the newest saved version. Chat history syncs only if you turn it on in Settings.',
                             style: theme.textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _lastSync == null
+                                ? 'Last successful sync: not yet'
+                                : 'Last successful sync: ${_formatTime(_lastSync!)}',
+                            style: theme.textTheme.bodySmall,
                           ),
                           const SizedBox(height: 12),
                           FilledButton.icon(

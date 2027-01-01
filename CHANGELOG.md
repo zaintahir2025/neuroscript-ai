@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.8.1] - 2026-01-01
+
+- Sync reliability: fixed pushed/pulled counters (pulls were counted as pushes), added a single-flight guard so sync jobs never overlap, bounded retries with exponential backoff for temporary network errors, paginated and incremental pulls, and a stored last-sync time shown on Profile.
+- Sync triggers: quiet automatic sync after note, study set, profile and study-session changes, on sign-in and on app resume. Deletes and renames now bump `updated_at` so tombstones and edits are picked up by incremental sync.
+- Privacy split: chat history sync is now opt-in and off by default (Settings > Account and sync > Sync chat history). Notes, study sets and preferences sync without it.
+- Gemini age terms: Gemini API Additional Terms (effective 2026-03-23) require API users to be 18+ and forbid apps likely used by under-18s. Release builds now keep cloud AI off by default (`CLOUD_AI_ADULT_EVALUATION` dart-define only for supervised adult-only evaluation builds). The on-device Qwen model and the rule-based coach remain available.
+- Version 0.8.1+8001. Hosted Supabase: migrations 0001-0004 applied, `ai-chat` Edge Function deployed and verified live with a temporary signed-in account (one message 200, 429 after 20 requests, temp account deleted).
+
 ## [0.8.0] - 2026-12-31
 
 - Navigation restructured to Home, AI Chat, Study Library and Profile. Settings is reachable from Home, Profile and AI setup. Bottom navigation stays visible at 200% text size.

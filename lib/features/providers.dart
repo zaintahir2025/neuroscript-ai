@@ -24,6 +24,7 @@ import '../services/ai_chat_service.dart';
 import '../services/ai_settings_service.dart';
 import '../services/auth_service.dart';
 import '../services/local_llm.dart';
+import '../services/privacy_settings_service.dart';
 import '../services/sync_service.dart';
 
 final appConfigProvider = Provider<AppConfig>((ref) {
@@ -69,12 +70,55 @@ final dataOwnerProvider = Provider<String>((ref) {
   return ref.watch(currentUserIdProvider) ?? 'local';
 });
 
-final syncServiceProvider = Provider<SyncService>((ref) {
-  return SyncService(db: ref.watch(appDatabaseProvider));
+final privacySettingsServiceProvider = Provider<PrivacySettingsService>((ref) {
+  return PrivacySettingsService(vault: const FlutterSecretVault());
 });
 
+/// True only when the learner chose to sync chat history to their account.
+final chatSyncEnabledProvider = FutureProvider<bool>((ref) async {
+  return ref.watch(privacySettingsServiceProvider).chatSyncEnabled();
+});
+
+final syncServiceProvider = Provider<SyncService>((ref) {
+  return SyncService(
+    db: ref.watch(appDatabaseProvider),
+    vault: const FlutterSecretVault(),
+    privacy: ref.watch(privacySettingsServiceProvider),
+  );
+});
+
+/// Runs a quiet background sync after changes, on sign-in and on app resume.
+/// It is debounced and never overlaps another sync job.
+class AutoSync {
+  AutoSync(this._ref);
+
+  final Ref _ref;
+  DateTime _lastRequest = DateTime.fromMillisecondsSinceEpoch(0);
+
+  Future<void> trigger({bool force = false}) async {
+    final owner = _ref.read(dataOwnerProvider);
+    if (owner == 'local') return;
+    final now = DateTime.now();
+    if (!force && now.difference(_lastRequest) < const Duration(seconds: 5)) {
+      return;
+    }
+    _lastRequest = now;
+    try {
+      await _ref.read(syncServiceProvider).syncAll(owner);
+      _ref.invalidate(accountProfileProvider);
+      _ref.invalidate(notesProvider);
+      _ref.invalidate(studySetsProvider);
+      _ref.invalidate(chatSessionsProvider);
+    } on Object {
+      // Automatic sync failures stay quiet. Profile shows manual sync status.
+    }
+  }
+}
+
+final autoSyncProvider = Provider<AutoSync>((ref) => AutoSync(ref));
+
 final aiSettingsServiceProvider = Provider<AiSettingsService>((ref) {
-  return AiSettingsService();
+  return AiSettingsService(vault: const FlutterSecretVault());
 });
 
 /// User-controlled cloud consent, offline-only choice and personal key.
@@ -103,7 +147,8 @@ final cloudAiReadyProvider = Provider<bool>((ref) {
   if (settings == null || !settings.cloudAllowed) return false;
   final hasEdge =
       config.edgeEnabled && ref.watch(edgeAccessTokenProvider) != null;
-  return hasEdge || settings.hasApiKey;
+  final hasKey = settings.hasApiKey && config.allowCloudAi;
+  return hasEdge || hasKey;
 });
 
 final aiChatServiceProvider = FutureProvider<AiChatService>((ref) async {

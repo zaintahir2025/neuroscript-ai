@@ -11,7 +11,7 @@
 // ============================================================================
 
 /// App display version. Keep in sync with pubspec.yaml.
-const String kAppVersion = '0.8.0';
+const String kAppVersion = '0.8.1';
 
 /// Supabase project URL (public).
 const String kSupabaseUrl = 'https://tzkcgkdfykhhwvenfemc.supabase.co';
@@ -30,17 +30,27 @@ class AppConfig {
     this.supabaseUrl = kSupabaseUrl,
     this.supabasePublishableKey = kSupabasePublishableKey,
     this.geminiModel = kDefaultGeminiModel,
+    this.allowCloudAi = true,
   });
 
   final String supabaseUrl;
   final String supabasePublishableKey;
   final String geminiModel;
 
+  /// Gemini API Additional Terms (effective 2026-03-23) require API users to
+  /// be 18 or older and forbid apps directed to, or likely accessed by, people
+  /// under 18. NeuroScript AI is for school learners, so release builds keep
+  /// cloud AI off. Set --dart-define=CLOUD_AI_ADULT_EVALUATION=true only for a
+  /// supervised adult-only evaluation build.
+  final bool allowCloudAi;
+
   /// True when the configured model name is safe to place in the Gemini URL.
   bool get geminiModelValid => _geminiModelPattern.hasMatch(geminiModel.trim());
 
-  /// True when the Supabase URL is a usable HTTPS endpoint.
+  /// True when the Supabase URL is a usable HTTPS endpoint and cloud AI is
+  /// allowed in this build.
   bool get edgeEnabled {
+    if (!allowCloudAi) return false;
     final uri = Uri.tryParse(supabaseUrl);
     return uri != null &&
         uri.scheme == 'https' &&
@@ -67,10 +77,15 @@ class AppConfig {
       'GEMINI_MODEL',
       defaultValue: kDefaultGeminiModel,
     );
+    const allowCloudAi = bool.fromEnvironment(
+      'CLOUD_AI_ADULT_EVALUATION',
+      defaultValue: false,
+    );
     return const AppConfig(
       supabaseUrl: url,
       supabasePublishableKey: key,
       geminiModel: geminiModel,
+      allowCloudAi: allowCloudAi,
     );
   }
 }

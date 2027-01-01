@@ -167,9 +167,11 @@ class StudyRepository {
   }
 
   Future<void> deleteNote(String noteId, String ownerId) async {
+    final now = DateTime.now();
+    // Bump updatedAt so the tombstone is picked up by incremental sync.
     await (db.update(db.notes)
           ..where((t) => t.noteId.equals(noteId) & t.ownerId.equals(ownerId)))
-        .write(NotesCompanion(deletedAt: Value(DateTime.now())));
+        .write(NotesCompanion(deletedAt: Value(now), updatedAt: Value(now)));
   }
 
   Future<List<StudySet>> listStudySets(String ownerId, {String? type}) async {
@@ -240,9 +242,13 @@ class StudyRepository {
   }
 
   Future<void> deleteStudySet(String setId, String ownerId) async {
-    await (db.update(db.studySets)
-          ..where((t) => t.setId.equals(setId) & t.ownerId.equals(ownerId)))
-        .write(StudySetsCompanion(deletedAt: Value(DateTime.now())));
+    final now = DateTime.now();
+    // Bump updatedAt so the tombstone is picked up by incremental sync.
+    await (db.update(
+      db.studySets,
+    )..where((t) => t.setId.equals(setId) & t.ownerId.equals(ownerId))).write(
+      StudySetsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
   }
 
   StudySet _mapSet(StudySetRecord row) {

@@ -79,7 +79,7 @@ class AiChatService {
         jitter: jitter,
       );
       _configurationError = null;
-    } else if (settings.hasApiKey) {
+    } else if (settings.hasApiKey && config.allowCloudAi) {
       if (!config.geminiModelValid) {
         _mode = null;
         _gate = null;
@@ -151,7 +151,11 @@ class AiChatService {
       _OnlineMode.edge => 'Supabase Edge Function',
       _OnlineMode.direct => 'Gemini direct',
       null =>
-        _configurationError != null ? 'Gemini (needs attention)' : 'Not set up',
+        _configurationError != null
+            ? 'Gemini (needs attention)'
+            : (config.allowCloudAi
+                  ? 'Not set up'
+                  : 'Cloud AI off (adult-only evaluation build)'),
     };
     return AiDiagnostics(
       providerLabel: label,

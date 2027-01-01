@@ -98,6 +98,33 @@ void main() {
     expect(await repo.getStudySet(cardId, 'local'), isNull);
   });
 
+  test('soft delete bumps updatedAt so the tombstone syncs', () async {
+    final id = await repo.saveNote(
+      ownerId: 'local',
+      title: 'Cells',
+      content: 'Cells',
+    );
+    await repo.deleteNote(id, 'local');
+    final row = await (db.select(
+      db.notes,
+    )..where((t) => t.noteId.equals(id))).getSingle();
+    expect(row.deletedAt, isNotNull);
+    expect(row.updatedAt.isBefore(row.deletedAt!), isFalse);
+
+    final setId = await repo.saveStudySet(
+      ownerId: 'local',
+      type: 'flashcards',
+      title: 'Deck',
+      payload: const {},
+    );
+    await repo.deleteStudySet(setId, 'local');
+    final setRow = await (db.select(
+      db.studySets,
+    )..where((t) => t.setId.equals(setId))).getSingle();
+    expect(setRow.deletedAt, isNotNull);
+    expect(setRow.updatedAt.isBefore(setRow.deletedAt!), isFalse);
+  });
+
   test('accounts and guest data are isolated on the same device', () async {
     await repo.saveNote(ownerId: 'user-a', title: 'A note', content: 'A');
     await repo.saveNote(ownerId: 'user-b', title: 'B note', content: 'B');

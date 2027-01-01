@@ -64,11 +64,37 @@ class _FriendlyError extends StatelessWidget {
   }
 }
 
-class NeuroScriptApp extends ConsumerWidget {
+class NeuroScriptApp extends ConsumerStatefulWidget {
   const NeuroScriptApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NeuroScriptApp> createState() => _NeuroScriptAppState();
+}
+
+class _NeuroScriptAppState extends ConsumerState<NeuroScriptApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Quiet automatic sync when the app comes back to the foreground.
+    if (state == AppLifecycleState.resumed) {
+      ref.read(autoSyncProvider).trigger();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final profileAsync = ref.watch(activeProfileProvider);
     final a11y = ref.watch(accessibilityPreferencesProvider);

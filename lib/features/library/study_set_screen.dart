@@ -42,6 +42,7 @@ class StudySetScreen extends ConsumerWidget {
     final owner = ref.read(dataOwnerProvider);
     await ref.read(studyRepositoryProvider).deleteStudySet(setId, owner);
     ref.invalidate(studySetsProvider);
+    await ref.read(autoSyncProvider).trigger();
     if (context.mounted) context.pop();
   }
 
@@ -70,6 +71,7 @@ class StudySetScreen extends ConsumerWidget {
         );
     ref.invalidate(studySetsProvider);
     ref.invalidate(studySetProvider(setId));
+    await ref.read(autoSyncProvider).trigger();
   }
 
   @override

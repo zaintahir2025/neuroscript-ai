@@ -125,7 +125,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       ref.invalidate(accountProfileProvider);
       // Push changes to the signed-in account when possible (best effort).
       if (owner != 'local') {
-        await ref.read(syncServiceProvider).syncAll(owner);
+        await ref.read(autoSyncProvider).trigger(force: true);
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context)

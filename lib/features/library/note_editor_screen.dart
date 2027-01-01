@@ -96,6 +96,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
           );
       ref.invalidate(notesProvider);
       ref.invalidate(noteProvider(id));
+      await ref.read(autoSyncProvider).trigger();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Note saved on this device.')),
@@ -139,6 +140,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     final owner = ref.read(dataOwnerProvider);
     await ref.read(studyRepositoryProvider).deleteNote(id, owner);
     ref.invalidate(notesProvider);
+    await ref.read(autoSyncProvider).trigger();
     if (mounted) context.pop();
   }
 

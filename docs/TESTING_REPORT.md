@@ -1,4 +1,20 @@
-# Testing Report — 0.8.0
+# Testing Report
+
+## 0.8.1 — 2026-01-01
+
+| Check | Command | Result |
+|---|---|---|
+| Format | `dart format --output=none --set-exit-if-changed lib test` | 61 files, 0 changed |
+| Static analysis | `flutter analyze` | **No issues found** |
+| Flutter tests | `flutter test` | **66 passed, 0 failed** |
+| Edge Function type check | `deno check supabase/functions/ai-chat/index.ts` | NOT RUN locally (Deno not installed); CI runs it |
+| Release APK | `flutter build apk --release` | Universal APK built; size and SHA-256 in `docs/evidence/20270101-release-notes-v0.8.1.md` |
+
+New in 0.8.1: `test/sync_service_test.dart` (8 tests: pushed/pulled counters, opt-in chat sync, incremental second sync, remote rows and tombstones, transient retry, failed-step accounting, single-flight, wrong-session rejection; plus privacy setting defaults) and `test/cloud_policy_test.dart` (2 tests: release build keeps cloud AI off). Repository tests now cover updatedAt on tombstone and rename.
+
+Hosted Supabase live checks (2027-01-01, temporary account, synthetic data, account deleted after): no-auth POST 401 `UNAUTHORIZED`, OPTIONS 204, one signed-in chat message 200, 21st request in the window 429 `RATE_LIMITED`, `delete_my_account` 204 and old token then 403. Cross-account RLS, cross-device sync from the app, Qwen, OCR, TTS/STT and accessibility on a device are NOT TESTED YET.
+
+## 0.8.0 — 2026-12-31
 
 Date: 2026-12-31. Environment: Windows host, Flutter 3.47.5 / Dart 3.13.4, Android build-tools 36.0.0. Raw details are recorded in `docs/evidence/`.
 

@@ -90,6 +90,26 @@ void main() {
     expect(await repo.getMessages(id), isEmpty);
   });
 
+  test('rename and delete bump updatedAt so changes sync', () async {
+    final id = await repo.createSession(profile: 'dyslexia');
+    final created = await (db.select(
+      db.chatSessions,
+    )..where((t) => t.sessionId.equals(id))).getSingle();
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    await repo.renameSession(id, 'Renamed chat');
+    final renamed = await (db.select(
+      db.chatSessions,
+    )..where((t) => t.sessionId.equals(id))).getSingle();
+    expect(renamed.updatedAt.isAfter(created.updatedAt), isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    await repo.deleteSession(id);
+    final deleted = await (db.select(
+      db.chatSessions,
+    )..where((t) => t.sessionId.equals(id))).getSingle();
+    expect(deleted.deletedAt, isNotNull);
+    expect(deleted.updatedAt.isBefore(deleted.deletedAt!), isFalse);
+  });
+
   test('sessions are listed newest updated first', () async {
     final first = await repo.createSession(profile: 'dyslexia');
     final second = await repo.createSession(profile: 'dyslexia');

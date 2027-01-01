@@ -246,13 +246,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             SizedBox(height: 10),
             Text(
+              'Gemini API terms allow use only by adults aged 18 or older and '
+              'not in apps likely used by people under 18. Release builds '
+              'keep cloud AI off. The on-device model and rule-based coach '
+              'work without cloud AI.',
+            ),
+            SizedBox(height: 10),
+            Text(
               'A personal Gemini key is kept in this device’s secure storage. '
               'The offline Qwen model runs on this device without internet. '
               'Do not send private details to any AI service.',
             ),
             SizedBox(height: 10),
             Text(
-              'Signing in is optional. When you are signed in and tap Sync now, your profile details, reading settings, notes, study sets and chats are stored in your account (Supabase) so you can use them on other compatible devices. Guest data stays local and separate.',
+              'Signing in is optional. When you are signed in, your profile details, reading settings, notes and study sets are synced to your account (Supabase) so you can use them on other compatible devices. Chat history is synced only if you turn on “Sync chat history”. Guest data stays local and separate.',
             ),
           ],
         ),
@@ -306,6 +313,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   String _cloudStatusTitle(AppConfig config, CloudAiSettings settings) {
     final hasEdge =
         config.edgeEnabled && ref.read(edgeAccessTokenProvider) != null;
+    if (!config.allowCloudAi) return 'Cloud AI is off in this build';
     if (settings.offlineOnly) return 'Offline only — cloud calls are off';
     if (!hasEdge && !settings.hasApiKey) {
       return 'No cloud AI is set up';
@@ -319,6 +327,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   String _cloudStatusDetail(AppConfig config, CloudAiSettings settings) {
     final hasEdge =
         config.edgeEnabled && ref.read(edgeAccessTokenProvider) != null;
+    if (!config.allowCloudAi) {
+      return 'Gemini API terms allow use only by adults aged 18 or older and not in apps likely used by people under 18. This release uses the on-device model and the rule-based coach. Cloud AI is enabled only in a supervised adult-only evaluation build.';
+    }
     if (settings.offlineOnly) {
       return 'Only the on-device model and rule-based coach will answer.';
     }
@@ -652,8 +663,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           subtitle: const Text(
                             'Sends message text, recent chat turns and attached note text to Gemini or your server. Never sends raw photos or PDFs.',
                           ),
-                          value: settings.cloudConsent && !settings.offlineOnly,
-                          onChanged: settingsAsync.isLoading
+                          value:
+                              config.allowCloudAi &&
+                              settings.cloudConsent &&
+                              !settings.offlineOnly,
+                          onChanged:
+                              settingsAsync.isLoading || !config.allowCloudAi
                               ? null
                               : _toggleConsent,
                         ),
@@ -732,7 +747,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             FilledButton.icon(
-                              onPressed: _savingKey ? null : _saveKey,
+                              onPressed: _savingKey || !config.allowCloudAi
+                                  ? null
+                                  : _saveKey,
                               icon: const Icon(Icons.save_outlined),
                               label: const Text('Save key'),
                             ),
@@ -827,17 +844,46 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const SizedBox(height: 14),
                 const SectionHeader(title: 'Account and sync'),
                 Card(
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.person_outline_rounded,
-                      color: scheme.primary,
-                    ),
-                    title: const Text('Profile and account'),
-                    subtitle: const Text(
-                      'Sign in, edit your learning profile, sync data or manage your account.',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go('/profile'),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: Icon(
+                          Icons.person_outline_rounded,
+                          color: scheme.primary,
+                        ),
+                        title: const Text('Profile and account'),
+                        subtitle: const Text(
+                          'Sign in, edit your learning profile, sync data or manage your account.',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.go('/profile'),
+                      ),
+                      const Divider(height: 1),
+                      Consumer(
+                        builder: (context, ref, _) {
+                          final chatSync = ref.watch(chatSyncEnabledProvider);
+                          return SwitchListTile(
+                            secondary: Icon(
+                              Icons.chat_bubble_outline,
+                              color: scheme.primary,
+                            ),
+                            title: const Text('Sync chat history'),
+                            subtitle: const Text(
+                              'Off by default. When on, your chat messages and attachments text are stored in your account. Notes and study sets sync without this.',
+                            ),
+                            value: chatSync.value ?? false,
+                            onChanged: chatSync.hasValue
+                                ? (value) async {
+                                    await ref
+                                        .read(privacySettingsServiceProvider)
+                                        .setChatSyncEnabled(value);
+                                    ref.invalidate(chatSyncEnabledProvider);
+                                  }
+                                : null,
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 14),

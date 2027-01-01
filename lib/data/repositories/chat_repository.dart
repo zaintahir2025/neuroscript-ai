@@ -237,16 +237,25 @@ class ChatRepository {
   Future<void> renameSession(String sessionId, String title) async {
     final clean = title.trim();
     if (clean.isEmpty) return;
-    await (db.update(db.chatSessions)
-          ..where((t) => t.sessionId.equals(sessionId)))
-        .write(ChatSessionsCompanion(title: Value(clean)));
+    await (db.update(
+      db.chatSessions,
+    )..where((t) => t.sessionId.equals(sessionId))).write(
+      ChatSessionsCompanion(
+        title: Value(clean),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
   }
 
   /// Soft-deletes a session so the deletion can also be synced to the cloud.
+  /// The fresh updatedAt lets incremental sync pick up the tombstone.
   Future<void> deleteSession(String sessionId) async {
-    await (db.update(db.chatSessions)
-          ..where((t) => t.sessionId.equals(sessionId)))
-        .write(ChatSessionsCompanion(deletedAt: Value(DateTime.now())));
+    final now = DateTime.now();
+    await (db.update(
+      db.chatSessions,
+    )..where((t) => t.sessionId.equals(sessionId))).write(
+      ChatSessionsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
   }
 
   List<ChatAttachment> _decodeAttachments(String raw) {

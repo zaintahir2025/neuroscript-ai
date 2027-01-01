@@ -39,7 +39,7 @@ Assistant replies are parsed deterministically into flashcards (Q/A), quiz quest
 - **Supabase Auth**: email/password, session persistence via SDK, password reset, email change, account deletion.
 - **Supabase Postgres with RLS**: `profiles`, `learning_preferences`, `accessibility_settings`, `notes`, `chat_sessions`, `chat_messages`, `study_sets`, plus internal `ai_rate_limits` (no client grants); private `profile-avatars` bucket. Migration `0002` adds `study_sets`, parent-session check on message inserts, explicit grants and `delete_my_account()`. Migration `0003` adds `ai_rate_limits` and `consume_ai_rate_limit()`.
 - **Supabase Edge Function `supabase/functions/ai-chat/index.ts`**: verifies the signed-in user JWT, validates input limits, calls `consume_ai_rate_limit()`, calls Gemini with the server-side `GEMINI_API_KEY` secret, maps safety and upstream errors to stable codes, and logs metadata only. It never exposes the Gemini key and never sends disability labels.
-- **SyncService**: owner-scoped pull-before-push with `updated_at` last-write-wins for profile, preferences, notes, study sets, chats and messages. Personal API keys and Qwen model files are never synced.
+- **SyncService**: owner-scoped pull-before-push with `updated_at` last-write-wins for profile, preferences, notes and study sets. Chat sessions and messages sync only after explicit opt-in. Sync is incremental, paginated, single-flight and retries temporary errors with bounded backoff; it runs on sign-in, after changes and on app resume. Personal API keys and Qwen model files are never synced.
 - Local data stays in the encrypted Drift database; cloud is optional and guests work offline.
 
 ## Preserved history
