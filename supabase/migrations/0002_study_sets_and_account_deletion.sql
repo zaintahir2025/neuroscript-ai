@@ -99,8 +99,9 @@ grant select, insert, update, delete on public.profiles,
   to authenticated;
 
 -- Full account deletion. Runs as the function owner so it can remove the
--- auth user; it only ever deletes auth.uid(). Linked rows and storage objects
--- for this user are removed in the same transaction.
+-- auth user; it only ever deletes auth.uid(). Linked rows are removed by
+-- cascade. Supabase blocks direct deletes on storage.objects, so avatar files
+-- must be removed through the Storage API by the client before this call.
 create or replace function public.delete_my_account()
 returns void
 language plpgsql
@@ -113,10 +114,6 @@ begin
   if uid is null then
     raise exception 'Not signed in';
   end if;
-
-  delete from storage.objects
-   where bucket_id = 'profile-avatars'
-     and (storage.foldername(name))[1] = uid::text;
 
   delete from auth.users where id = uid;
 end;
